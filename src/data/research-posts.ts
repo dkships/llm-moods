@@ -64,6 +64,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "gpt-6-2-astra-launch-claims-vs-reception-2026",
     title: "The first Astra opened at 69% positive. GPT-6.2 opened at 43%.",
     publishedAt: "2026-11-21",
+    updatedAt: "2026-12-01",
     summary:
       "OpenAI called GPT-6.2 Astra and Sol a new standard for professional work. One early reviewer called them unusable, and Sam Altman's own launch thread said they need to be nicer to work with. In two samples, about 4 in 10 posts that took a side were positive. For the first Astra it was 7 in 10.",
     metaDescription:
@@ -73,7 +74,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     relatedModelSlug: "chatgpt",
     ogImage: "/research/gpt-6-2-astra-launch-claims-vs-reception-2026/og.png",
     dataset: {
-      label: "Daily ChatGPT score + Astra and GPT-6.2 mention tone · Aug 27 – Nov 20, 2026 (CSV)",
+      label: "Daily ChatGPT score + Astra and GPT-6.2 mention tone · Aug 27 – Nov 30, 2026 (CSV)",
       path: "/research/gpt-6-2-astra-launch-claims-vs-reception-2026/data.csv",
       description:
         "Daily ChatGPT sentiment score and eligible posts, plus positive, negative and neutral counts of relevant posts naming Astra or GPT-6.2. Companion files hold the ten-launch comparison, 2,046 independently graded Hacker News and Bluesky posts, and the classifier cross-check.",

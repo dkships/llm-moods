@@ -1,7 +1,8 @@
 /**
  * Body component for /research/gpt-6-2-astra-launch-claims-vs-reception-2026.
  * Charts: one live EmbeddedModelChart (ChatGPT score, pinned to the window)
- * and three ShareBars (pipeline tone, independent sample, complaint mix).
+ * and four ShareBars (pipeline tone, independent sample, complaint mix,
+ * day-14 tone).
  * Every number is a frozen snapshot matching the CSVs in
  * public/research/gpt-6-2-astra-launch-claims-vs-reception-2026/.
  */
@@ -191,6 +192,20 @@ const COMPLAINT_ROWS = [
   },
 ];
 
+// Day-14 update: the same pipeline rule, extended to days 5–14 (Nov 21–30
+// for GPT-6.2, Sep 7–16 for GPT-6 Astra). Days 1–4 are the published rows.
+const DAY_14_TONE_ROWS = [
+  { label: "GPT-6.2 · days 1–4", detail: "131 posts", counts: { positive: 53, neutral: 8, negative: 70 } },
+  { label: "GPT-6.2 · days 5–14", detail: "175 posts", counts: { positive: 78, neutral: 10, negative: 87 } },
+  { label: "GPT-6 Astra · days 1–4", detail: "118 posts", counts: { positive: 74, neutral: 10, negative: 34 } },
+  { label: "GPT-6 Astra · days 5–14", detail: "303 posts", counts: { positive: 179, neutral: 23, negative: 101 } },
+];
+
+const CHAT_ROLLOUT_URL = "https://x.com/ChatGPT/status/2124942186425069836";
+const USAGE_THREAD_URL =
+  "https://community.openai.com/t/codex-used-less-of-your-allowance-than-intended/1420514";
+const PROMPT_GUIDE_URL = "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra";
+
 const Gpt62LaunchBody = () => (
   <>
     <p>
@@ -224,7 +239,8 @@ const Gpt62LaunchBody = () => (
     <p>
       The short version: it's not as bad as the worst reviews. It's also the lowest opening I've measured
       for an OpenAI model, in a near-tie with one much smaller release. And the trait the reviewers complained
-      about most is one OpenAI flagged itself, in its own launch materials.
+      about most is one OpenAI flagged itself, in its own launch materials. I checked again{" "}
+      <a href="#day-14">at day 14</a>. It had warmed a little, to 47%, on about half the volume.
     </p>
 
     <StatCallout
@@ -374,11 +390,12 @@ const Gpt62LaunchBody = () => (
       Start with the broad number. ChatGPT's daily score barely moved.
     </p>
 
-    <EmbeddedModelChart modelSlug="chatgpt" startDate="2026-09-28" endDate="2026-11-20" />
+    <EmbeddedModelChart modelSlug="chatgpt" startDate="2026-09-28" endDate="2026-11-30" />
     <p className="mt-2 text-sm text-text-tertiary">
       <em>
-        ChatGPT's daily sentiment score, September 28 – November 20, 2026. The week before launch averaged
-        60.6. The first four days of GPT-6.2 scored 58, 59, 59 and 60.
+        ChatGPT's daily sentiment score, September 28 – November 30, 2026. The week before launch averaged
+        60.6. The first four days of GPT-6.2 scored 58, 59, 59 and 60. Days 5 through 14 ran between 55
+        and 62.
       </em>
     </p>
     <p>
@@ -614,7 +631,8 @@ const Gpt62LaunchBody = () => (
     <p>
       In November, 62% of complaints are about the model's work or what it's like to work with. Cost
       complaints went from 16 of 50 to 10 of 121. That fits the 20% price cut and the lower token use, though
-      none of those posts mentions the cut.
+      none of those posts mentions the cut. The limits half of that needs a caveat, which is in the{" "}
+      <a href="#day-14">day-14 section</a>.
     </p>
     <p>
       The biggest bucket is plain quality: wrong answers, worse code, "it got dumber." That's 51 of 121. The
@@ -824,6 +842,110 @@ const Gpt62LaunchBody = () => (
       oversold the collaboration, and the people around it said so in public.
     </p>
 
+    <h2 id="day-14">Two weeks later</h2>
+    <p>
+      Everything above covers the first four days. I said I'd look again on day 14. That was November 30.
+      Here's the same pipeline measure, extended.
+    </p>
+
+    <ShareBars
+      title="Tone of posts naming the model · LLM Vibes pipeline · days 1–4 vs days 5–14"
+      legend={TONE_LEGEND}
+      rows={DAY_14_TONE_ROWS}
+      ariaLabel="Share of positive, neutral, and negative posts naming each model in the LLM Vibes pipeline. GPT-6.2: 40% positive and 53% negative in days 1–4, 45% and 50% in days 5–14. GPT-6 Astra in September: 63% positive and 29% negative in days 1–4, 59% and 33% in days 5–14."
+    />
+
+    <p>
+      Of the posts that took a side, 47% were positive in days 5 through 14 (78 to 87). In the first four
+      days it was 43%. The first Astra went the other way over the same stretch, from 69% to 64% (179 to
+      101). So the gap closed from 26 points to 17, and about half of that is the old model cooling off.
+    </p>
+    <p>
+      Was it forgotten? Not yet. Posts naming GPT-6.2 fell from about 33 a day in the first four days to
+      about 18 a day after, and stayed near there through day 14. The first Astra held its volume over the
+      same days, at about 30 a day in both windows. So GPT-6.2 has about half the conversation it opened
+      with, at a slightly warmer split.
+    </p>
+    <p>
+      Two things happened that show up in those posts.
+    </p>
+    <p>
+      <strong>It reached regular Chat.</strong> Above, I wrote that the App Store reviewers behind much of
+      ChatGPT's score had probably never met the model. On November 23,{" "}
+      <ExternalLink href={CHAT_ROLLOUT_URL}>OpenAI started rolling out</ExternalLink> "a version of GPT-6.2
+      Sol in the Chat tab, optimized for everyday conversation" to Plus, Pro, Business and Enterprise
+      users. Free and Go weren't on the list. r/ChatGPT had three posts naming it that took a side in the
+      first four days. From November 23 on it had 13, and 10 were negative. Those are small numbers.
+    </p>
+    <PullQuote
+      text="Is there any way to permanently stay on ChatGPT 6? 6.2 is terrible and keeps giving me worse answers. Any workaround? … Chat Only, no Codex or Work."
+      handle="r/ChatGPT · “Can I lock stay on GPT-6? 6.2 sucks.”"
+      platform="Reddit"
+      timestamp="2026-11-30 03:17 UTC"
+      href="https://www.reddit.com/r/ChatGPT/comments/1y8xgp0/can_i_lock_stay_on_gpt6_62_sucks/"
+    />
+    <p>
+      ChatGPT's daily score sat at 55 for four days, November 26 to 29, then rose to 62 on the 30th. I
+      can't tie that dip to GPT-6.2. Posts naming it were 15% of ChatGPT's relevant posts in days 5 through
+      14, down from about a quarter in the first four.
+    </p>
+    <p>
+      <strong>Subscribers say OpenAI corrected the Codex usage meter.</strong> On the evening of November
+      24, Pacific time, Codex subscribers started posting an email from OpenAI, and a follow-up the next
+      day. I haven't seen the emails myself.{" "}
+      <ExternalLink href={USAGE_THREAD_URL}>As subscribers summarize them</ExternalLink>, some GPT-6.2 Astra
+      and Sol requests in Codex had used less of the allowance than intended. People will now reach their
+      limits 40% faster on Astra and 25% faster on Sol than the week before, and Go, Plus, Pro and Business
+      subscribers get one banked reset.
+    </p>
+    <p>
+      That touches two things above: the praise for slow-moving limits, and the drop in complaints about
+      cost. One of the posts I quoted as praise said five hours of work had burned 7% of a weekly limit. The
+      summaries don't say when the undercount started. If it covered launch day, that 7% was measured while
+      the meter read low, and some of the week-one praise was for a metering error. The API price cut is
+      real either way. Complaints about price and limits in the pipeline went from 2 of 71 to 6 of 87,
+      which is still small. (The first-four-days count is 71 here, not 70, because one more negative post
+      arrived after I published.)
+    </p>
+    <p>
+      The complaints also changed shape. In the first four days the classifier's biggest category was
+      "other," at 27 of 71. In days 5 through 14 that fell to 18 of 87, and the biggest was the category
+      for posts saying a model has gotten worse, at 23 of 87, up from 3 of 71. Some of those are Chat users
+      comparing 6.2 with what they had before. Some are Codex users saying the models were better at
+      launch. I have no evidence the models changed.
+    </p>
+    <p>
+      The platforms moved in different directions. Reddit cooled, from 46% positive (19 to 22) to 31% (21
+      to 46), and that's inside r/codex as well as r/ChatGPT. Bluesky warmed, from 30% (11 to 26) to 63%
+      (33 to 19). I wouldn't read much into Bluesky. Five of its 33 positive posts are one news article
+      reposted, and several more are about cost per task. X and Hacker News were both close to even.
+    </p>
+    <p>
+      I didn't re-measure the "hard to work with" share, because that came from the independent sample.
+      Posts describing it kept arriving, about early stops and replies that are hard to follow. So did
+      posts from people coming back:
+    </p>
+    <PullQuote
+      text="So I went all in on antigravity AI Ultra and Claude 100 plans. Just ended my my openai $100 plan. And I did this based purely on the negative reaction to the 6.2 models. Sol ex high was by far the best orchestrator I've had. …"
+      handle="r/codex · “Regretting leaving CODEX”"
+      platform="Reddit"
+      timestamp="2026-11-30 18:25 UTC"
+      href="https://www.reddit.com/r/codex/comments/1y9fnly/regretting_leaving_codex/"
+    />
+    <p>
+      One person isn't a trend. The most-upvoted r/codex post naming 6.2 in the same stretch was someone
+      cancelling a $200 plan. The second was titled "I crawled back to Astra."
+    </p>
+    <p>
+      OpenAI's own{" "}
+      <ExternalLink href={PROMPT_GUIDE_URL}>developer guide for GPT-6.2</ExternalLink> describes both
+      behaviors. On writing: "The model’s writing tends to be more concise and direct by
+      default. When migrating, revisit instructions like “be concise” in your system prompt." On stopping:
+      "When the user’s intent is unclear, the model may propose a next step and wait for confirmation. For
+      longer tasks, give it room to make reasonable assumptions and keep working." The guide then gives
+      prompt text to counter each one. So the fix OpenAI offers developers is still a prompt.
+    </p>
+
     <h2 id="what-i-take-from-this">What I take from this</h2>
     <p>
       I build products for a living, and I use Codex and Claude Code every day. So here's how I'd read this
@@ -861,10 +983,10 @@ const Gpt62LaunchBody = () => (
       points apart.
     </p>
     <p>
-      What I'll watch from here is day 14. Theo predicted that by then "this model will be mostly forgotten."
-      He also wrote that he hopes he's wrong. Day four was the warmest day in the independent sample, on only
-      15 posts. If the problem really is how the models communicate, that's the kind of thing a point release
-      can fix, and the <a href="/model/chatgpt">live ChatGPT chart</a> will show it.
+      Theo predicted that by day 14 "this model will be mostly forgotten." He also wrote that he hopes he's
+      wrong. At day 14 it had about half the conversation, at a slightly warmer split. If the problem really is how
+      the models communicate, that's the kind of thing a point release can fix, and the{" "}
+      <a href="/model/chatgpt">live ChatGPT chart</a> will show it.
     </p>
 
     <h2 id="confounds">What could be wrong with this</h2>
@@ -872,9 +994,12 @@ const Gpt62LaunchBody = () => (
       A fair amount.
     </p>
     <p>
-      <strong>It's only four days.</strong> The windows are small: 131 relevant posts in the pipeline and
-      224 in the independent sample. The direction is the same everywhere I looked. The exact percentages
-      will move, and day four in particular is thin and can still fill in as late posts arrive.
+      <strong>The main comparison is four days.</strong> The windows are small: 131 relevant posts in the
+      pipeline and 224 in the independent sample. The direction is the same everywhere I looked. The day-14
+      numbers extend the pipeline only. I didn't re-run the independent sample or the second grader for
+      days 5 through 14, so those rest on GPT-6.2 Sol's grading alone. Late posts also keep arriving. Day
+      four's post count grew by about a third after I published, and days 13 and 14 will fill in the same
+      way.
     </p>
     <p>
       <strong>The comparison I chose flatters the gap.</strong> The first Astra was a new generation and 6.2
@@ -913,7 +1038,7 @@ const Gpt62LaunchBody = () => (
     <p>
       <strong>"Astra" is two models now.</strong> A post from November 17 on that says only "Astra" could
       mean the old one. Counting only posts that say "6.2," the pipeline number is 39% positive (41 to 63),
-      not 43%.
+      not 43%. For days 5 through 14 that stricter count is 49% (66 to 68), so by it the warming is larger.
     </p>
     <p>
       <strong>I'm not neutral.</strong> My own benchmark has Fable 5.2 ahead of GPT-6.2 Astra, and that
@@ -953,6 +1078,16 @@ const Gpt62LaunchBody = () => (
       same way.
     </p>
     <p>
+      The day-14 update uses the same pipeline rule for days 5 through 14: November 21–30 for GPT-6.2 and
+      September 7–16 for the first Astra. The days 1–4 figures are the ones published on November 21. One
+      more negative post for that window has arrived since, which would make it 53 to 71, and the day-14
+      section's complaint counts use that 71. In the daily dataset, rows through November 20 are as
+      published and rows from November 21 on were pulled on December 1. I left in four
+      repeat posts of one article and two accounts that mirror X. Removing them gives 74 to 85, still 47%.
+      The Chat rollout quote is from the linked @ChatGPT post, and the developer guide was read on December
+      1.
+    </p>
+    <p>
       Reviewer quotes were read at the source post, not from press coverage, and the timestamps are the
       posts' own. Quotes from OpenAI come from the{" "}
       <ExternalLink href={LAUNCH_POST_URL}>launch post</ExternalLink> and the{" "}
@@ -963,7 +1098,7 @@ const Gpt62LaunchBody = () => (
       Download the{" "}
       <a href="/research/gpt-6-2-astra-launch-claims-vs-reception-2026/data.csv">daily dataset</a> (ChatGPT
       score plus positive, negative and neutral counts of posts naming Astra or GPT-6.2, August 27 –
-      November 20), the{" "}
+      November 30), the{" "}
       <a href="/research/gpt-6-2-astra-launch-claims-vs-reception-2026/launches.csv">ten-launch table</a>,
       the{" "}
       <a href="/research/gpt-6-2-astra-launch-claims-vs-reception-2026/independent-sample.csv">

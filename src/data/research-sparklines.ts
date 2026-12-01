@@ -28,7 +28,7 @@ export interface ResearchSparkline {
 export const RESEARCH_SPARKLINES: Record<string, ResearchSparkline> = {
   "gpt-6-2-astra-launch-claims-vs-reception-2026": {
     startDate: "2026-09-28",
-    caption: "ChatGPT daily score, Sep 28 – Nov 20, 2026",
+    caption: "ChatGPT daily score, Sep 28 – Nov 30, 2026",
     subject: "ChatGPT daily score",
     series: [
       {
@@ -37,7 +37,7 @@ export const RESEARCH_SPARKLINES: Record<string, ResearchSparkline> = {
         scores:
         [54, 53, 58, 54, 62, 59, 58, 59, 63, 64, 61, 58, 62, 57, 59, 60, 61, 64, 63, 61, 63, 60, 55, 54,
         56, 56, 62, 62, 59, 56, 60, 57, 58, 59, 60, 57, 65, 64, 63, 62, 59, 63, 58, 59, 60, 66, 65, 63,
-        57, 54, 58, 59, 59, 60],
+        57, 54, 58, 59, 59, 60, 59, 59, 58, 62, 56, 55, 55, 55, 55, 62],
       },
     ],
     markers: [
