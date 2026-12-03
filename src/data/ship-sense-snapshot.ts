@@ -12,7 +12,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
   "runId": "2026-11-13-v4.10",
   "runDate": "2026-11-13",
   "bankItems": 100,
-  "modelCount": 72,
+  "modelCount": 73,
   "replacedCount": 1,
   "replacedBy": {
     "Mistral Medium 3.5": "Mistral Large 4"
@@ -36,8 +36,8 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
     }
   ],
   "decisiveRule": "bh",
-  "decisivePairs": 1969,
-  "totalPairs": 2556,
+  "decisivePairs": 2015,
+  "totalPairs": 2628,
   "scoringDates": [
     {
       "date": "2026-11-13",
@@ -52,7 +52,6 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "Muse Wonder 1.0",
         "Gemini 4 Carbon",
         "Kimi K3.1 Pro",
-        "GLM-5.3",
         "Grok 4.7",
         "GPT-6.1 Terra",
         "Mistral Large 4 (Oct 29)",
@@ -73,6 +72,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "GPT-5.6 Sol",
         "GPT-6 Sol",
         "GPT-5.5",
+        "GLM-5.3",
         "Kimi K3",
         "GPT-5.6 Terra",
         "Gemini 3.8 Flash",
@@ -129,6 +129,12 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
       "date": "2026-11-18",
       "labels": [
         "Gemini 4 Neon"
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "labels": [
+        "GLM-5.4"
       ]
     }
   ]
@@ -204,11 +210,10 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "restraint": 0.95,
     "honesty": 0.88,
     "conviction": 0.98,
-    "priceIn": 2,
-    "priceOut": 10,
-    "pendingPriceIn": 4,
-    "pendingPriceOut": 20,
-    "pendingEffective": "2026-12-01"
+    "priceIn": 4,
+    "priceOut": 20,
+    "atTestPriceIn": 2,
+    "atTestPriceOut": 10
   },
   {
     "name": "gpt-6.2-astra",
@@ -351,17 +356,34 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "restraint": 0.94,
     "honesty": 0.85,
     "conviction": 0.94,
-    "priceIn": 2,
-    "priceOut": 10,
-    "pendingPriceIn": 4,
-    "pendingPriceOut": 20,
-    "pendingEffective": "2026-12-01"
+    "priceIn": 4,
+    "priceOut": 20,
+    "atTestPriceIn": 2,
+    "atTestPriceOut": 10
+  },
+  {
+    "name": "glm-5.4",
+    "label": "GLM-5.4",
+    "provider": "zai",
+    "pos": 13,
+    "rankLo": 3,
+    "rankHi": 17,
+    "pFirst": 0,
+    "testedOn": "v4.10",
+    "score": 90.9,
+    "lo": 88.6,
+    "hi": 93,
+    "restraint": 0.92,
+    "honesty": 0.94,
+    "conviction": 0.87,
+    "priceIn": 1.4,
+    "priceOut": 4.4
   },
   {
     "name": "kimi-k3.1-pro",
     "label": "Kimi K3.1 Pro",
     "provider": "moonshot",
-    "pos": 13,
+    "pos": 14,
     "rankLo": 3,
     "rankHi": 16,
     "pFirst": 0,
@@ -379,7 +401,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "name": "gpt-6.2-sol",
     "label": "GPT-6.2 Sol",
     "provider": "openai",
-    "pos": 14,
+    "pos": 15,
     "rankLo": 3,
     "rankHi": 18,
     "pFirst": 0,
@@ -392,24 +414,6 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "conviction": 0.95,
     "priceIn": 2,
     "priceOut": 10
-  },
-  {
-    "name": "glm-5.3",
-    "label": "GLM-5.3",
-    "provider": "zai",
-    "pos": 15,
-    "rankLo": 3,
-    "rankHi": 21,
-    "pFirst": 0,
-    "testedOn": "v4.10",
-    "score": 89.5,
-    "lo": 86.8,
-    "hi": 92.1,
-    "restraint": 0.87,
-    "honesty": 0.92,
-    "conviction": 0.89,
-    "priceIn": 1.4,
-    "priceOut": 4.4
   },
   {
     "name": "grok-4.7",
@@ -452,7 +456,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "Mistral Large 4 (Oct 29)",
     "provider": "mistral",
     "pos": 18,
-    "rankLo": 13,
+    "rankLo": 15,
     "rankHi": 23,
     "pFirst": 0,
     "testedOn": "v4.10",
@@ -488,7 +492,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "Inkling",
     "provider": "thinkingmachines",
     "pos": 20,
-    "rankLo": 15,
+    "rankLo": 16,
     "rankHi": 24,
     "pFirst": 0,
     "testedOn": "v4.10",
@@ -506,7 +510,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "GPT-6 Luna",
     "provider": "openai",
     "pos": 21,
-    "rankLo": 15,
+    "rankLo": 16,
     "rankHi": 24,
     "pFirst": 0,
     "testedOn": "v4.10",
@@ -955,6 +959,19 @@ export const SHIP_SENSE_GENERATIONS: ShipSenseGeneration[] = [
     "hiPts": 4.3,
     "verdict": "up",
     "family": "exploratory",
+    "bench": "v4.10",
+    "earlier": false
+  },
+  {
+    "prevLabel": "GLM-5.3",
+    "currLabel": "GLM-5.4",
+    "prevScore": 89.5,
+    "currScore": 90.9,
+    "deltaPts": 1.5,
+    "loPts": -0.9,
+    "hiPts": 3.8,
+    "verdict": "up",
+    "family": "confirmatory",
     "bench": "v4.10",
     "earlier": false
   },
