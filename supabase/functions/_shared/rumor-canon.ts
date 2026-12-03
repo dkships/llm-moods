@@ -471,6 +471,16 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       releasedOn: "2026-09-28",
     },
     {
+      // "Sonnet-Next" is the stealth-test name leakers use for Sonnet 5.6. When
+      // 5.6 ships, drop the "next" aliases and codename: released aliases retire
+      // for good, and the next "Sonnet Next" will be a different model.
+      // releasedOn already retires the old placeholder cards.
+      key: "sonnet56",
+      label: "Sonnet 5.6",
+      codename: "Sonnet Next",
+      aliases: ["sonnet56", "claudesonnet56", "sonnetnext", "claudesonnetnext", "nextsonnet"],
+    },
+    {
       key: "haiku45",
       label: "Haiku 4.5",
       codename: null,

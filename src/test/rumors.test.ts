@@ -1200,6 +1200,20 @@ describe("mergeRumorRows", () => {
     expect(isReleasedVersion("chatgpt", null, "aurora-blue-alpha")).toBe(false);
   });
 
+  it("combines Sonnet Next and Sonnet 5.6 into one unreleased card (live board 2026-12-03)", () => {
+    const out = mergeRumorRows([
+      rrow({ model_slug: "claude", version_label: "Sonnet Next", codename: null, last_seen_at: "2026-12-02",
+        representative_sources: [{ url: "s1", platform: "twitter" }] }),
+      rrow({ model_slug: "claude", version_label: "Sonnet 5.6", codename: null, last_seen_at: "2026-12-02",
+        representative_sources: [{ url: "s2", platform: "reddit" }] }),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].version_label).toBe("Sonnet 5.6");
+    expect(out[0].codename).toBe("Sonnet Next");
+    expect(canonicalVersionKey("claude", null, "Claude Sonnet-Next").key).toBe("sonnet56");
+    expect(isReleasedVersion("claude", "Sonnet Next", null)).toBe(false);
+  });
+
   it("retires the Claude Duet launch card", () => {
     const out = mergeRumorRows([
       rrow({ model_slug: "claude", version_label: null, codename: "Claude Duet", claim_type: "launch",
