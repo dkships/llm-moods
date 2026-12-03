@@ -25,6 +25,7 @@ export type Database = {
           service_tier: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cached_tokens?: number
           calls?: number
@@ -56,6 +57,7 @@ export type Database = {
           id: string
           severity: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           created_at?: string
@@ -83,6 +85,7 @@ export type Database = {
           model_id: string
           tier: string
         }
+        ComputedFields: never
         Insert: {
           context_words?: string | null
           created_at?: string
@@ -127,13 +130,14 @@ export type Database = {
           mention_count: number
           model_slug: string
           platforms: string[]
-          representative_sources: Json
+          representative_sources: NonNullable<Json>
           rumored_benefit: string | null
           signals: string | null
           updated_at: string
           version_key: string
           version_label: string | null
         }
+        ComputedFields: never
         Insert: {
           benefit_verified?: boolean
           claim_summary?: string
@@ -151,7 +155,7 @@ export type Database = {
           mention_count?: number
           model_slug: string
           platforms?: string[]
-          representative_sources?: Json
+          representative_sources?: NonNullable<Json>
           rumored_benefit?: string | null
           signals?: string | null
           updated_at?: string
@@ -175,7 +179,7 @@ export type Database = {
           mention_count?: number
           model_slug?: string
           platforms?: string[]
-          representative_sources?: Json
+          representative_sources?: NonNullable<Json>
           rumored_benefit?: string | null
           signals?: string | null
           updated_at?: string
@@ -192,6 +196,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           created_at?: string
@@ -214,6 +219,7 @@ export type Database = {
           id: number
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -258,6 +264,7 @@ export type Database = {
           title: string | null
           translated_content: string | null
         }
+        ComputedFields: never
         Insert: {
           author_followers?: number | null
           author_handle?: string | null
@@ -338,6 +345,7 @@ export type Database = {
           scraper: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -362,7 +370,7 @@ export type Database = {
           errors: string[] | null
           filtered_candidates: number
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           net_new_rows: number
           parent_run_id: string | null
           posts_classified: number | null
@@ -376,6 +384,7 @@ export type Database = {
           window_label: string | null
           window_local_date: string | null
         }
+        ComputedFields: never
         Insert: {
           apify_items_fetched?: number
           completed_at?: string | null
@@ -383,7 +392,7 @@ export type Database = {
           errors?: string[] | null
           filtered_candidates?: number
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           net_new_rows?: number
           parent_run_id?: string | null
           posts_classified?: number | null
@@ -404,7 +413,7 @@ export type Database = {
           errors?: string[] | null
           filtered_candidates?: number
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           net_new_rows?: number
           parent_run_id?: string | null
           posts_classified?: number | null
@@ -435,6 +444,7 @@ export type Database = {
           owner: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           lock_key: string
           locked_until: string
@@ -461,6 +471,7 @@ export type Database = {
           url: string | null
           vendor: string
         }
+        ComputedFields: never
         Insert: {
           external_id: string
           first_seen_at?: string
@@ -494,6 +505,7 @@ export type Database = {
           status_code: number | null
           vendor: string
         }
+        ComputedFields: never
         Insert: {
           events_seen?: number | null
           processed_at?: string | null
@@ -539,6 +551,7 @@ export type Database = {
           total_posts: number | null
           unclassified_posts: number
         }
+        ComputedFields: never
         Insert: {
           carried_from_period_start?: string | null
           classification_coverage?: number
@@ -607,7 +620,7 @@ export type Database = {
     }
     Functions: {
       get_classification_queue_health: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           failed: number
           next_attempt_at: string
@@ -634,7 +647,7 @@ export type Database = {
         }[]
       }
       get_landing_vibes: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           accent_color: string
           carried_from_period_start: string
@@ -726,7 +739,7 @@ export type Database = {
         }[]
       }
       get_public_rumors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           benefit_verified: boolean
           claim_summary: string
@@ -865,7 +878,7 @@ export type Database = {
         }[]
       }
       get_trending_complaints: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           accent_color: string
           category: string
@@ -877,7 +890,10 @@ export type Database = {
           this_week: number
         }[]
       }
-      ingest_vendor_status_snapshots: { Args: never; Returns: number }
+      ingest_vendor_status_snapshots: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       normalize_public_complaint_category: {
         Args: { p_category: string }
         Returns: string
