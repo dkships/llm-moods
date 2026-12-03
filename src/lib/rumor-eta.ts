@@ -29,6 +29,10 @@ const MONTH_LOOKUP = new Map<string, number>(
 
 const MONTH_PATTERN = MONTHS.map(([long, short]) => `${long}|${short}`).join("|");
 
+// "since Nov 24" says when something already began (usually testing), so it is
+// never a launch estimate.
+const START_DATE_RE = /^since\b/i;
+
 function cleanEtaText(text: string | null | undefined): string | null {
   if (!text) return null;
   const cleaned = text.replace(/\s+/g, " ").trim();
@@ -161,6 +165,10 @@ function quarterFromText(lower: string, reference: Date): string | null {
 
 export function formatRumorEta(eta: RumorEtaInput): string | null {
   const raw = cleanEtaText(eta.eta_text);
+  if (raw && START_DATE_RE.test(raw)) {
+    return null;
+  }
+
   const etaDate = parseDate(eta.eta_date);
   const reference = parseDate(eta.last_seen_at) ?? parseDate(eta.first_seen_at) ?? etaDate;
   if (!raw) return etaDate ? formatDate(etaDate) : null;

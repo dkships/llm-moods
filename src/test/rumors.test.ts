@@ -1467,6 +1467,14 @@ describe("mergeRumorRows", () => {
 });
 
 describe("formatRumorEta", () => {
+  it("hides a start date, which is not a launch date (live board 2026-12-03)", () => {
+    const last_seen_at = "2026-12-02T19:18:52Z";
+    expect(formatRumorEta({ eta_text: "since Nov 24", last_seen_at })).toBeNull();
+    expect(formatRumorEta({ eta_text: "Since Nov 24", eta_date: "2026-11-24", last_seen_at })).toBeNull();
+    // "from" can be a real launch date, so it stays.
+    expect(formatRumorEta({ eta_text: "from December 3", last_seen_at })).toBe("Dec 3, 2026");
+  });
+
   it("turns relative week phrases into absolute week windows", () => {
     expect(formatRumorEta({ eta_text: "next week", last_seen_at: "2026-06-24T03:00:00Z" })).toBe(
       "Week of Jun 29, 2026",
