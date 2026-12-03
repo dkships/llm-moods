@@ -38,9 +38,15 @@
   <!-- lastmod = updatedAt ?? publishedAt from src/data/research-posts.ts; update when a post changes. -->
   <url>
     <loc>https://llmvibes.ai/research</loc>
-    <lastmod>2026-11-21</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://llmvibes.ai/research/google-gemini-4-comeback-2026</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://llmvibes.ai/research/gpt-6-2-astra-launch-claims-vs-reception-2026</loc>

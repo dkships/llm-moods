@@ -26,6 +26,25 @@ export interface ResearchSparkline {
 }
 
 export const RESEARCH_SPARKLINES: Record<string, ResearchSparkline> = {
+  "google-gemini-4-comeback-2026": {
+    startDate: "2026-09-28",
+    caption: "Gemini daily score, Sep 28 – Dec 2, 2026",
+    subject: "Gemini daily score",
+    series: [
+      {
+        label: "Gemini",
+        emphasis: "primary",
+        scores:
+        [58, 54, 58, 59, 55, 63, 64, 57, 58, 63, 57, 51, 56, 57, 58, 64, 59, 64, 68, 63, 58, 57, 63, 63,
+        70, 65, 66, 66, 61, 61, 64, 61, 62, 65, 60, 61, 58, 61, 64, 67, 66, 65, 63, 72, 64, 65, 70, 67,
+        66, 70, 72, 71, 74, 71, 70, 73, 72, 74, 75, 74, 78, 82, 76, 77, 73, 72],
+      },
+    ],
+    markers: [
+      { eventId: "google-gemini-4-argon-launch", label: "Argon" },
+      { eventId: "google-gemini-4-neon-launch", label: "Neon" },
+    ],
+  },
   "gpt-6-2-astra-launch-claims-vs-reception-2026": {
     startDate: "2026-09-28",
     caption: "ChatGPT daily score, Sep 28 – Nov 30, 2026",

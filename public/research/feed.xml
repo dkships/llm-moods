@@ -6,7 +6,17 @@
     <atom:link href="https://llmvibes.ai/research/feed.xml" rel="self" type="application/rss+xml" />
     <description>Independent analysis of AI model quality and incidents from the LLM Vibes data set.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 03 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>In August SemiAnalysis put Google&apos;s odds of leading AI again at zero. The market now says 88%.</title>
+      <link>https://llmvibes.ai/research/google-gemini-4-comeback-2026</link>
+      <guid isPermaLink="true">https://llmvibes.ai/research/google-gemini-4-comeback-2026</guid>
+      <description>Two days after Google reorganized DeepMind, SemiAnalysis wrote that it was no longer a frontier lab. Four months later Gemini 4 holds the top three places on one leaderboard and sits a close second on two others. Posts about Gemini went from 39% positive to 61%. Business spending has barely moved.</description>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate>
+      <category>gemini</category>
+      <category>cross-model</category>
+      <category>case-study</category>
+    </item>
     <item>
       <title>The first Astra opened at 69% positive. GPT-6.2 opened at 43%.</title>
       <link>https://llmvibes.ai/research/gpt-6-2-astra-launch-claims-vs-reception-2026</link>

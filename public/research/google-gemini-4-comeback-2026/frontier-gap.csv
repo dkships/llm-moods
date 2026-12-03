@@ -1,0 +1,11 @@
+date,best_model_overall,best_overall_eci,best_google_model,best_google_eci,gap,source
+2026-02-28,GPT-5.2 Pro,157.33,Gemini 3.1 Pro,156.11,1.22,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-04-30,GPT-5.5 Pro,162.69,Gemini 3.1 Pro,156.11,6.58,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-06-30,Claude Fable 5,163.93,Gemini 3.1 Pro,156.11,7.82,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-08-07,Claude Opus 5,164.41,Gemini 3.1 Pro,156.11,8.3,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-08-31,Claude Opus 5,164.41,Gemini 3.7 Flash,158.21,6.2,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-09-29,GPT-6 Astra,168.87,Gemini 3.8 Flash,158.6,10.27,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-10-13,GPT-6 Astra,168.87,Gemini 4 Argon,166.28,2.59,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-11-10,Claude Fable 5.2,172.87,Gemini 4 Carbon,168.89,3.98,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-11-18,Claude Fable 5.2,172.87,Gemini 4 Neon,171.58,1.29,"Epoch AI eci_scores.csv, downloaded 2026-12-03"
+2026-12-03,Claude Fable 5.2,172.87,Gemini 4 Neon,171.58,1.29,"Epoch AI eci_scores.csv, downloaded 2026-12-03"

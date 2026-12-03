@@ -61,6 +61,27 @@ export interface ResearchPost {
  */
 export const RESEARCH_POSTS: ResearchPost[] = [
   {
+    slug: "google-gemini-4-comeback-2026",
+    title: "In August SemiAnalysis put Google's odds of leading AI again at zero. The market now says 88%.",
+    publishedAt: "2026-12-03",
+    summary:
+      "Two days after Google reorganized DeepMind, SemiAnalysis wrote that it was no longer a frontier lab. Four months later Gemini 4 holds the top three places on one leaderboard and sits a close second on two others. Posts about Gemini went from 39% positive to 61%. Business spending has barely moved.",
+    metaDescription:
+      "Google's Gemini 4 comeback, measured: from 10 points behind the frontier to 1.3, betting odds from 7.5% to 88.5%, and public posts from 39% positive to 61%.",
+    author: "David Kelly",
+    tags: ["gemini", "cross-model", "case-study"],
+    relatedModelSlug: "gemini",
+    ogImage: "/research/google-gemini-4-comeback-2026/og.png",
+    dataset: {
+      label: "Daily Gemini score + Gemini 4 mention tone · Sep 1 – Dec 2, 2026 (CSV)",
+      path: "/research/google-gemini-4-comeback-2026/data.csv",
+      description:
+        "Daily Gemini sentiment score and eligible posts, plus positive and negative counts by source and for relevant posts naming a Gemini 4 model. Companion files hold the launch table, monthly counts for all four models, 361 independently graded Hacker News posts, the Epoch frontier gap and Polymarket prices.",
+      publishedAt: "2026-12-03",
+      license: "MIT",
+    },
+  },
+  {
     slug: "gpt-6-2-astra-launch-claims-vs-reception-2026",
     title: "The first Astra opened at 69% positive. GPT-6.2 opened at 43%.",
     publishedAt: "2026-11-21",
