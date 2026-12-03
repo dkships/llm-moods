@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatRumorEta } from "../lib/rumor-eta";
+import { formatRumorEta, isRumorEtaPast } from "../lib/rumor-eta";
 import {
   isLikelyRumorCandidate,
   isRumorOrReleaseCandidate,
@@ -1518,5 +1518,37 @@ describe("formatRumorEta", () => {
       "Week of Jul 30, 2026",
     );
     expect(formatRumorEta({ eta_date: "2026-07-01" })).toBe("Jul 1, 2026");
+  });
+});
+
+describe("isRumorEtaPast", () => {
+  const now = new Date("2026-12-03T17:00:00Z");
+  const seen = (eta_text: string, last_seen_at: string) => isRumorEtaPast({ eta_text, last_seen_at }, now);
+
+  it("retires a window once all of it has passed (Gemini 4 Helix, live board 2026-12-03)", () => {
+    const helix = "sometime this month; next week or by the end of this month";
+    expect(seen(helix, "2026-11-15T05:45:00Z")).toBe(true);
+    expect(isRumorEtaPast({ eta_text: helix, last_seen_at: "2026-11-15T05:45:00Z" },
+      new Date("2026-11-25T12:00:00Z"))).toBe(false);
+    expect(seen("this week", "2026-11-24T12:00:00Z")).toBe(true);
+    expect(seen("by November 20", "2026-11-10T12:00:00Z")).toBe(true);
+    expect(seen("mid-November", "2026-11-05T12:00:00Z")).toBe(true);
+    expect(seen("Q3", "2026-08-05T12:00:00Z")).toBe(true);
+  });
+
+  it("keeps current, future, open-ended, and vague windows", () => {
+    expect(seen("this week", "2026-12-01T12:00:00Z")).toBe(false);
+    expect(seen("December 3", "2026-12-01T12:00:00Z")).toBe(false);
+    expect(seen("Q4", "2026-11-01T12:00:00Z")).toBe(false);
+    expect(seen("in December", "2026-11-01T12:00:00Z")).toBe(false);
+    expect(seen("as early as next week", "2026-11-01T12:00:00Z")).toBe(false);
+    expect(seen("from November 20", "2026-11-10T12:00:00Z")).toBe(false);
+    expect(seen("soon", "2026-11-01T12:00:00Z")).toBe(false);
+  });
+
+  it("waits until the day is over in US Pacific time", () => {
+    const eta = { eta_text: "December 3", last_seen_at: "2026-12-01T12:00:00Z" };
+    expect(isRumorEtaPast(eta, new Date("2026-12-04T07:30:00Z"))).toBe(false);
+    expect(isRumorEtaPast(eta, new Date("2026-12-04T12:30:00Z"))).toBe(true);
   });
 });

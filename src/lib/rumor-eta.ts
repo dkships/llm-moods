@@ -33,6 +33,25 @@ const MONTH_PATTERN = MONTHS.map(([long, short]) => `${long}|${short}`).join("|"
 // never a launch estimate.
 const START_DATE_RE = /^since\b/i;
 
+/** What the card shows, plus the window's last day (null when it has no known end). */
+interface EtaWindow {
+  label: string;
+  end: Date | null;
+}
+
+// Last day of "early-" and "mid-" month windows; "late-" runs to month end.
+const PART_OF_MONTH_END: Record<string, number | undefined> = { early: 10, mid: 20 };
+
+// These give the earliest possible date, so the window never closes.
+const OPEN_ENDED_RE = /\b(?:as early as|as soon as|from|starting|after|not before|no earlier than)\b/i;
+
+// "next week or by the end of this month" runs to the later of the two.
+const MONTH_END_RE = /\b(?:this month|end[- ]of[- ](?:the[- ])?month)\b/i;
+
+// Window ends are stored at noon UTC; 24 hours later the day is over everywhere
+// in the US.
+const ETA_GRACE_MS = 24 * 60 * 60 * 1000;
+
 function cleanEtaText(text: string | null | undefined): string | null {
   if (!text) return null;
   const cleaned = text.replace(/\s+/g, " ").trim();
@@ -68,6 +87,10 @@ function addMonths(date: Date, months: number): Date {
   return utcDate(date.getUTCFullYear(), date.getUTCMonth() + months, 1);
 }
 
+function endOfMonth(date: Date): Date {
+  return addDays(addMonths(date, 1), -1);
+}
+
 function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
@@ -83,6 +106,18 @@ function formatMonthYear(date: Date): string {
     month: "long",
     year: "numeric",
   }).format(date);
+}
+
+function dayEta(date: Date, prefix = ""): EtaWindow {
+  return { label: `${prefix}${formatDate(date)}`, end: date };
+}
+
+function weekEta(start: Date): EtaWindow {
+  return { label: `Week of ${formatDate(start)}`, end: addDays(start, 6) };
+}
+
+function monthEta(date: Date): EtaWindow {
+  return { label: formatMonthYear(date), end: endOfMonth(date) };
 }
 
 function titleRaw(raw: string): string {
@@ -122,7 +157,7 @@ function monthDateFromText(lower: string, reference: Date): Date | null {
  * and `monthDateFromText` returns the first match, which is the anchor. The
  * range is the target, so it takes precedence.
  */
-function monthRangeFromText(lower: string, reference: Date): string | null {
+function monthRangeFromText(lower: string, reference: Date): EtaWindow | null {
   const match = lower.match(
     new RegExp(`\\b(${MONTH_PATTERN})\\.?\\s+(\\d{1,2})\\s*[-\u2013\u2014]\\s*(\\d{1,2})\\b`, "i"),
   );
@@ -136,34 +171,40 @@ function monthRangeFromText(lower: string, reference: Date): string | null {
     timeZone: "UTC",
     month: "short",
   }).format(utcDate(year, month, start));
-  return `${monthLabel} ${start}\u2013${end}, ${year}`;
+  return { label: `${monthLabel} ${start}\u2013${end}, ${year}`, end: utcDate(year, month, end) };
 }
 
-function monthWindowFromText(lower: string, reference: Date): string | null {
+function monthWindowFromText(lower: string, reference: Date): EtaWindow | null {
   const match = lower.match(new RegExp(`\\b(early|mid|late)[-\\s]+(${MONTH_PATTERN})\\b`, "i"));
   if (!match) return null;
   const month = monthIndex(match[2]);
   if (month === null) return null;
   const year = yearForMonth(reference, month);
   const label = match[1] === "mid" ? "Mid" : match[1][0].toUpperCase() + match[1].slice(1);
-  return `${label}-${formatMonthYear(utcDate(year, month, 1))}`;
+  const lastDay = PART_OF_MONTH_END[match[1].toLowerCase()];
+  return {
+    label: `${label}-${formatMonthYear(utcDate(year, month, 1))}`,
+    end: lastDay ? utcDate(year, month, lastDay) : endOfMonth(utcDate(year, month, 1)),
+  };
 }
 
-function monthOnlyFromText(lower: string, reference: Date): string | null {
+function monthOnlyFromText(lower: string, reference: Date): EtaWindow | null {
   const match = lower.match(new RegExp(`\\b(?:in|into|during|through)\\s+(${MONTH_PATTERN})\\b`, "i"));
   if (!match) return null;
   const month = monthIndex(match[1]);
   if (month === null) return null;
-  return formatMonthYear(utcDate(yearForMonth(reference, month), month, 1));
+  return monthEta(utcDate(yearForMonth(reference, month), month, 1));
 }
 
-function quarterFromText(lower: string, reference: Date): string | null {
+function quarterFromText(lower: string, reference: Date): EtaWindow | null {
   const match = lower.match(/\bq([1-4])(?:\s*(\d{4}))?\b/i);
   if (!match) return null;
-  return `Q${match[1]} ${match[2] ?? reference.getUTCFullYear()}`;
+  const year = Number(match[2] ?? reference.getUTCFullYear());
+  const lastMonth = Number(match[1]) * 3 - 1;
+  return { label: `Q${match[1]} ${year}`, end: endOfMonth(utcDate(year, lastMonth, 1)) };
 }
 
-export function formatRumorEta(eta: RumorEtaInput): string | null {
+function resolveEta(eta: RumorEtaInput): EtaWindow | null {
   const raw = cleanEtaText(eta.eta_text);
   if (raw && START_DATE_RE.test(raw)) {
     return null;
@@ -171,17 +212,17 @@ export function formatRumorEta(eta: RumorEtaInput): string | null {
 
   const etaDate = parseDate(eta.eta_date);
   const reference = parseDate(eta.last_seen_at) ?? parseDate(eta.first_seen_at) ?? etaDate;
-  if (!raw) return etaDate ? formatDate(etaDate) : null;
-  if (!reference) return titleRaw(raw);
+  if (!raw) return etaDate ? dayEta(etaDate) : null;
+  if (!reference) return { label: titleRaw(raw), end: null };
 
   const lower = raw.toLowerCase();
   const explicitDate = monthDateFromText(lower, reference) ?? etaDate;
 
   if (lower.includes("week of") && explicitDate) {
-    return `Week of ${formatDate(explicitDate)}`;
+    return weekEta(explicitDate);
   }
   if (/\bby\b/.test(lower) && explicitDate) {
-    return `By ${formatDate(explicitDate)}`;
+    return dayEta(explicitDate, "By ");
   }
 
   const monthWindow = monthWindowFromText(lower, reference);
@@ -194,25 +235,44 @@ export function formatRumorEta(eta: RumorEtaInput): string | null {
   if (quarter) return quarter;
 
   if (lower.includes("next week")) {
-    const week = formatDate(startOfWeek(addDays(reference, 7)));
-    return lower.includes("as early as") ? `As early as the week of ${week}` : `Week of ${week}`;
+    const week = weekEta(startOfWeek(addDays(reference, 7)));
+    if (lower.includes("as early as")) {
+      return { label: `As early as the w${week.label.slice(1)}`, end: null };
+    }
+
+    const monthEnd = endOfMonth(reference);
+    const end = MONTH_END_RE.test(lower) && week.end && monthEnd > week.end ? monthEnd : week.end;
+    return { label: week.label, end };
   }
 
   if (lower.includes("this week")) {
-    return `Week of ${formatDate(startOfWeek(reference))}`;
+    return weekEta(startOfWeek(reference));
   }
 
   if (lower.includes("next month")) {
-    return formatMonthYear(addMonths(reference, 1));
+    return monthEta(addMonths(reference, 1));
   }
 
   if (lower.includes("this month")) {
-    return formatMonthYear(reference);
+    return monthEta(reference);
   }
 
   const monthRange = monthRangeFromText(lower, reference);
   if (monthRange) return monthRange;
 
-  if (explicitDate) return formatDate(explicitDate);
-  return titleRaw(raw);
+  if (explicitDate) return dayEta(explicitDate);
+  return { label: titleRaw(raw), end: null };
+}
+
+export function formatRumorEta(eta: RumorEtaInput): string | null {
+  return resolveEta(eta)?.label ?? null;
+}
+
+/** True once the whole rumored window is over. Open-ended and vague ones never are. */
+export function isRumorEtaPast(eta: RumorEtaInput, now: Date = new Date()): boolean {
+  const end = resolveEta(eta)?.end;
+  if (!end || OPEN_ENDED_RE.test(eta.eta_text ?? "")) {
+    return false;
+  }
+  return now.getTime() > end.getTime() + ETA_GRACE_MS;
 }

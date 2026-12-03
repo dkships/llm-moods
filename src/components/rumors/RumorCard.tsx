@@ -2,7 +2,7 @@ import Surface from "@/components/Surface";
 import Tag from "@/components/Tag";
 import { formatTimeAgo, formatSourceDisplay } from "@/lib/vibes";
 import { getSafeExternalUrl } from "@/lib/safe-url";
-import { formatRumorEta } from "@/lib/rumor-eta";
+import { formatRumorEta, isRumorEtaPast } from "@/lib/rumor-eta";
 import type { PublicRumorRow, RumorClaimType, RumorSourceRef } from "@/hooks/useRumors";
 import { inferSourceQuality, sourceQualityLabel } from "../../../supabase/functions/_shared/rumor-canon";
 
@@ -27,11 +27,24 @@ function rumorTitle(r: PublicRumorRow): string {
   return version || codename || "Unnamed model";
 }
 
-// Hedged ETA line; null when no source stated a timeframe.
+// Hedged ETA line; null when no source stated a timeframe or it has passed.
 function etaLabel(r: PublicRumorRow): string | null {
+  if (isRumorEtaPast(r)) {
+    return null;
+  }
+
   const eta = formatRumorEta(r);
   if (!eta) return null;
   return `${eta}${r.eta_conflicting ? " (estimates vary)" : " · unconfirmed"}`;
+}
+
+// "Imminent" stops being true once its window passes. When estimates vary,
+// another source may name a later date, so the tag stays.
+function claimDisplay(r: PublicRumorRow) {
+  if (r.claim_type === "imminent" && !r.eta_conflicting && isRumorEtaPast(r)) {
+    return CLAIM_TYPE.other;
+  }
+  return CLAIM_TYPE[r.claim_type] ?? CLAIM_TYPE.other;
 }
 
 function sourceContextLabel(source: RumorSourceRef): string | null {
@@ -52,7 +65,7 @@ interface RumorCardProps {
 }
 
 const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCardProps) => {
-  const claim = CLAIM_TYPE[rumor.claim_type] ?? CLAIM_TYPE.other;
+  const claim = claimDisplay(rumor);
   const eta = etaLabel(rumor);
   const isSingleSource = rumor.mention_count < 2;
   const sources = (rumor.representative_sources ?? []).slice(0, 3);
