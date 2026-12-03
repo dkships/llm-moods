@@ -525,7 +525,9 @@ const GeminiComebackBody = () => (
 
     <p>
       Read literally, the zero was wrong on one board and nearly wrong on two more. On LMArena, where people
-      vote between two anonymous answers, Gemini 4 holds the top three places. That is the board the betting market settles on, which is presumably why the market says 88%. On Epoch's index Neon is 1.3 points behind Claude
+      vote between two anonymous answers, Gemini 4 holds the top three places. That is the board the betting market settles on, in a view that leaves out the adjustment for answer
+      style. There the lead is wider: Carbon 1,539, Argon 1,528 and Neon 1,523, with the best rival, Claude
+      Opus 5.5, at 1,514. That is presumably why the market says 88%. On Epoch's index Neon is 1.3 points behind Claude
       Fable 5.2, and each model's error bar covers the other's score. On Artificial Analysis, Fable 5.2 leads
       by three points. Google says Carbon debuted at number one there on October 28, on a newly updated
       version of the index. Fable 5.2 launched twelve days later and leads it now.
@@ -628,7 +630,7 @@ const GeminiComebackBody = () => (
     <p>
       What people complained about changed too. The classifier tags each complaint. Posts saying Gemini had
       gotten worse fell from 80 in September to 20 in November. Complaints about made-up answers halved, from
-      84 to 42. Praise for its coding went from 40 posts to 99. One complaint grew: speed, from fewer than 8
+      85 to 42. Praise for its coding went from 40 posts to 99. One complaint grew: speed, from 6
       posts to 28, which fits what Kernel measured.
     </p>
     <p>
@@ -893,8 +895,9 @@ const GeminiComebackBody = () => (
       <ExternalLink href={EPOCH_URL}>Epoch AI's public CSV</ExternalLink> as downloaded on December 3. Epoch
       re-estimates scores as benchmarks are added, so the table applies today's estimates to each model's
       release date as Epoch lists it. Polymarket prices are daily points from its public price-history API,
-      in UTC. The LMArena table was last updated November 22 when I read it, in its default view; the Polymarket
-      contract specifies the view with style control off, which I did not check separately. Artificial Analysis and Ramp
+      in UTC. The LMArena table was last updated November 22 when I read it. The scoreboard above uses its default
+      view, which adjusts for answer style; the Polymarket contract specifies the view with that adjustment
+      off, and I read both. Artificial Analysis and Ramp
       were read on December 3. Ship Sense figures are from the <a href="/benchmark">benchmark page</a> on the
       same date.
     </p>
