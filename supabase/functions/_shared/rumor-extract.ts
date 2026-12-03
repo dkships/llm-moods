@@ -126,7 +126,8 @@ export const RUMOR_SYSTEM_PROMPT =
   "- evidence_kind: artifact | firsthand_access | named_source | official_hint | prediction_market | none. " +
   "Use none for unsupported chatter and comparisons.\n" +
   "- eta_text: the raw timeframe phrase if stated or directly implied in the same bullet/sentence as this claim " +
-  "(e.g. 'next week', '2nd week of July', 'mid-July', 'Q3'); NEVER invent one or copy another model's ETA — null if absent.\n" +
+  "(e.g. 'next week', '2nd week of July', 'mid-July', 'Q3'); NEVER invent one or copy another model's ETA — null if absent. " +
+  "Only a future launch timeframe counts: a start date like 'in testing since Nov 24' is null.\n" +
   "- eta_date: ISO date (YYYY-MM-DD) only for an exact calendar day or explicitly stated anchor date " +
   "(e.g. 'by July 1', 'week of July 30'). For vague windows like 'this week', 'next week', 'soon', " +
   "'mid-July', or 'Q3', set eta_date to null and preserve the phrase in eta_text.\n" +

@@ -1,3 +1,5 @@
+import { isStartDateText } from "../../supabase/functions/_shared/rumor-canon";
+
 export interface RumorEtaInput {
   eta_text?: string | null;
   eta_date?: string | null;
@@ -28,10 +30,6 @@ const MONTH_LOOKUP = new Map<string, number>(
 );
 
 const MONTH_PATTERN = MONTHS.map(([long, short]) => `${long}|${short}`).join("|");
-
-// "since Nov 24" says when something already began (usually testing), so it is
-// never a launch estimate.
-const START_DATE_RE = /^since\b/i;
 
 /** What the card shows, plus the window's last day (null when it has no known end). */
 interface EtaWindow {
@@ -134,10 +132,20 @@ function monthIndex(rawMonth: string): number | null {
   return MONTH_LOOKUP.get(lower.slice(0, 3)) ?? MONTH_LOOKUP.get(lower) ?? null;
 }
 
+// A yearless month this close behind the post is past, not next year.
+const RECENT_PAST_MONTHS = 2;
+
 function yearForMonth(reference: Date, month: number, explicitYear?: string): number {
   if (explicitYear) return Number(explicitYear);
   const refYear = reference.getUTCFullYear();
-  return month < reference.getUTCMonth() ? refYear + 1 : refYear;
+  const refMonth = reference.getUTCMonth();
+
+  // "Nov 24" in a December post just passed; "Dec 20" in a January post was last year.
+  const monthsAgo = (refMonth - month + 12) % 12;
+  if (monthsAgo > 0 && monthsAgo <= RECENT_PAST_MONTHS) {
+    return month > refMonth ? refYear - 1 : refYear;
+  }
+  return month < refMonth ? refYear + 1 : refYear;
 }
 
 function monthDateFromText(lower: string, reference: Date): Date | null {
@@ -199,14 +207,18 @@ function monthOnlyFromText(lower: string, reference: Date): EtaWindow | null {
 function quarterFromText(lower: string, reference: Date): EtaWindow | null {
   const match = lower.match(/\bq([1-4])(?:\s*(\d{4}))?\b/i);
   if (!match) return null;
-  const year = Number(match[2] ?? reference.getUTCFullYear());
+  const quartersAgo = Math.floor(reference.getUTCMonth() / 3) + 1 - Number(match[1]);
+
+  // "Q3" in November just passed; "Q1" in December means next year's.
+  const inferredYear = reference.getUTCFullYear() + (quartersAgo > 1 ? 1 : 0);
+  const year = Number(match[2] ?? inferredYear);
   const lastMonth = Number(match[1]) * 3 - 1;
   return { label: `Q${match[1]} ${year}`, end: endOfMonth(utcDate(year, lastMonth, 1)) };
 }
 
 function resolveEta(eta: RumorEtaInput): EtaWindow | null {
   const raw = cleanEtaText(eta.eta_text);
-  if (raw && START_DATE_RE.test(raw)) {
+  if (raw && isStartDateText(raw)) {
     return null;
   }
 

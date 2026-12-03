@@ -17,6 +17,7 @@ import {
   inferSourceQuality,
   isNonFrontierLabel,
   isReleasedVersion,
+  isStartDateText,
   isVettedRumorSource,
   sourceHandleFromUrl,
   sourceQualityRank,
@@ -365,6 +366,9 @@ export function buildContribution(
     ? (raw.claim_type as RumorClaimType)
     : "other");
 
+  // The model sometimes files "in testing since Nov 24" as a launch estimate.
+  const hasLaunchEta = !isStartDateText(raw.eta_text);
+
   return {
     modelSlug: family,
     versionKey: canon.key,
@@ -374,8 +378,8 @@ export function buildContribution(
     claimSummary: cleanStr(raw.claim_summary) ?? "Discussed as an upcoming release.",
     rumoredBenefit: cleanStr(raw.rumored_benefit),
     signals: cleanStr(raw.signals),
-    etaText: cleanStr(raw.eta_text),
-    etaDate: cleanStr(raw.eta_date),
+    etaText: hasLaunchEta ? cleanStr(raw.eta_text) : null,
+    etaDate: hasLaunchEta ? cleanStr(raw.eta_date) : null,
     confidence,
     source: withSourceQuality({
       ...source,

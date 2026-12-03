@@ -946,6 +946,14 @@ function etaKey(v: string | null | undefined): string | null {
 }
 
 /** Lowercase and strip every non-alphanumeric. Matches normalizeVersionKey's core. */
+// "since Nov 24" says when something already began (usually testing), so it is
+// never a launch estimate. Shared by the write path and the card display.
+const START_DATE_RE = /^\s*since\b/i;
+
+export function isStartDateText(text: string | null | undefined): boolean {
+  return START_DATE_RE.test(text ?? "");
+}
+
 export function squash(s: string | null | undefined): string {
   return (s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }

@@ -1521,6 +1521,45 @@ describe("formatRumorEta", () => {
   });
 });
 
+describe("rumor ETA year", () => {
+  const label = (eta_text: string, last_seen_at: string) => formatRumorEta({ eta_text, last_seen_at });
+
+  it("reads a month that just passed as past, not next year", () => {
+    expect(label("Nov 24", "2026-12-02T12:00:00Z")).toBe("Nov 24, 2026");
+    expect(label("by October 30", "2026-12-02T12:00:00Z")).toBe("By Oct 30, 2026");
+    expect(label("Dec 20", "2027-01-05T12:00:00Z")).toBe("Dec 20, 2026");
+  });
+
+  it("still reads a month further back as next year", () => {
+    expect(label("January 15", "2026-12-02T12:00:00Z")).toBe("Jan 15, 2027");
+    expect(label("mid-July", "2026-12-02T12:00:00Z")).toBe("Mid-July 2027");
+    expect(label("Nov 24, 2027", "2026-12-02T12:00:00Z")).toBe("Nov 24, 2027");
+  });
+
+  it("reads an early quarter named late in the year as next year", () => {
+    expect(label("Q1", "2026-12-02T12:00:00Z")).toBe("Q1 2027");
+    expect(label("Q3", "2026-11-02T12:00:00Z")).toBe("Q3 2026");
+    expect(label("Q4", "2027-01-05T12:00:00Z")).toBe("Q4 2027");
+  });
+});
+
+describe("start dates at write time", () => {
+  it("never saves a since date as a launch estimate, but keeps the rumor", () => {
+    const claim = {
+      is_rumor: true, target_family: "claude", version_label: "Sonnet 5.6", is_unreleased: true,
+      claim_type: "in_testing", claim_summary: "Sonnet 5.6 is in stealth testing.",
+      claim_mode: "observed_signal", evidence_kind: "artifact", confidence: 0.9,
+    } as unknown as RawClaim;
+    const source = src("https://x.com/a/status/1", "twitter", "2026-12-02T12:00:00Z");
+    const text = "Sonnet 5.6 checkpoint spotted in the app config";
+    const build = (eta_text: string, eta_date: string | null) =>
+      buildContribution({ ...claim, eta_text, eta_date } as RawClaim, source, text);
+
+    expect(build("since Nov 24", "2026-11-24")).toMatchObject({ etaText: null, etaDate: null });
+    expect(build("from December 10", null)).toMatchObject({ etaText: "from December 10" });
+  });
+});
+
 describe("isRumorEtaPast", () => {
   const now = new Date("2026-12-03T17:00:00Z");
   const seen = (eta_text: string, last_seen_at: string) => isRumorEtaPast({ eta_text, last_seen_at }, now);
