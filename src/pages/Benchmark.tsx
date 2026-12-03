@@ -367,8 +367,9 @@ const Benchmark = () => {
           <p className="mt-4 border-t border-border pt-4 text-meta text-text-tertiary">
             Δ = paired score difference in board points (current − previous) on the
             same items. Decisive ={" "}
-            {joinFamilies(SHIP_SENSE_GENERATIONS)}; slight = which way a
-            not-significant gap leans. When a lab ships a direct successor, the
+            {joinFamilies(SHIP_SENSE_GENERATIONS)}; not separated = the gap
+            did not survive that correction, and leans up or down says which way
+            it points. When a lab ships a direct successor, the
             outgoing model retires here automatically — the upgrade claim is
             decided by the paired test, not the launch post.
           </p>

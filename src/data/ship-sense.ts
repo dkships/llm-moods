@@ -138,11 +138,11 @@ export interface ShipSenseTeaserRow {
 // Mirrors the verdict wording on the canonical board (README generations table).
 export const SHIP_SENSE_VERDICT_TEXT: Record<ShipSenseVerdict, string> = {
   "decisive-up": "decisive upgrade",
-  "suggestive-up": "slight upgrade — not conclusive after correction",
-  up: "slight upgrade — not statistically significant",
+  "suggestive-up": "not separated, leans up — not conclusive after correction",
+  up: "not separated, leans up",
   even: "dead even",
-  down: "slight downgrade — not statistically significant",
-  "suggestive-down": "slight downgrade — not conclusive after correction",
+  down: "not separated, leans down",
+  "suggestive-down": "not separated, leans down — not conclusive after correction",
   "decisive-down": "decisive downgrade",
 };
 
