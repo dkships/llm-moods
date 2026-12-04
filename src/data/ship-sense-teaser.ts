@@ -21,6 +21,6 @@ export const SHIP_SENSE_TEASER: ShipSenseTeaserRow[] = [
 export const SHIP_SENSE_TEASER_RUN = {
   "version": "v4.10",
   "bankItems": 100,
-  "modelCount": 73,
+  "modelCount": 74,
   "currentCount": 25
 };
