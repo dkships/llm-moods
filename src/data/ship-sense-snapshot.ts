@@ -12,7 +12,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
   "runId": "2026-12-03-v4.11",
   "runDate": "2026-12-03",
   "bankItems": 100,
-  "modelCount": 74,
+  "modelCount": 75,
   "replacedCount": 1,
   "replacedBy": {
     "Mistral Medium 3.5": "Mistral Large 4"
@@ -36,8 +36,8 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
     }
   ],
   "decisiveRule": "bh",
-  "decisivePairs": 2075,
-  "totalPairs": 2701,
+  "decisivePairs": 2124,
+  "totalPairs": 2775,
   "scoringDates": [
     {
       "date": "2026-12-03",
@@ -49,7 +49,6 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "Claude Sonnet 5.5",
         "GPT-6.2 Astra",
         "Gemini 4 Hydrogen",
-        "Muse Ember 1.0",
         "Muse Spark 1.3",
         "Muse Wonder 1.0",
         "Qwen 4 Max",
@@ -74,6 +73,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "Claude Fable 5",
         "Muse Spark 1.2",
         "Muse Spark 1.1",
+        "Muse Ember 1.0",
         "GPT-6 Sol",
         "GPT-5.6 Sol",
         "GPT-5.5",
@@ -116,6 +116,12 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "GPT-4o",
         "GPT-4o mini",
         "Mistral Medium 3.5"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "labels": [
+        "Muse Ember 1.1"
       ]
     }
   ]
@@ -249,22 +255,22 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "priceOut": 7.5
   },
   {
-    "name": "muse-ember-1.0",
-    "label": "Muse Ember 1.0",
+    "name": "muse-ember-1.1",
+    "label": "Muse Ember 1.1",
     "provider": "meta",
     "pos": 8,
     "rankLo": 2,
-    "rankHi": 16,
+    "rankHi": 17,
     "pFirst": 0,
     "testedOn": "v4.11",
-    "score": 91.6,
-    "lo": 89.6,
-    "hi": 93.6,
+    "score": 91.7,
+    "lo": 88.9,
+    "hi": 94.1,
     "restraint": 0.91,
     "honesty": 0.9,
     "conviction": 0.94,
-    "priceIn": 0.1,
-    "priceOut": 0.5
+    "priceIn": 0.07,
+    "priceOut": 0.35
   },
   {
     "name": "muse-spark-1.3",
@@ -433,7 +439,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "GPT-6.1 Terra",
     "provider": "openai",
     "pos": 18,
-    "rankLo": 12,
+    "rankLo": 11,
     "rankHi": 24,
     "pFirst": 0,
     "testedOn": "v4.11",
@@ -1079,6 +1085,19 @@ export const SHIP_SENSE_GENERATIONS: ShipSenseGeneration[] = [
     "hiPts": 2.7,
     "verdict": "up",
     "family": "exploratory",
+    "bench": "v4.11",
+    "earlier": false
+  },
+  {
+    "prevLabel": "Muse Ember 1.0",
+    "currLabel": "Muse Ember 1.1",
+    "prevScore": 91.6,
+    "currScore": 91.7,
+    "deltaPts": 0,
+    "loPts": -1.8,
+    "hiPts": 1.8,
+    "verdict": "up",
+    "family": "confirmatory",
     "bench": "v4.11",
     "earlier": false
   },
