@@ -74,6 +74,7 @@ The pipeline runs as independent pg_cron rows, each within its own 400 s edge-fu
 | `cleanup-old-posts-weekly` | `0 8 * * 0` | Sun 01:00 PT | `cleanup-old-posts` |
 | `aggregate-rumors-hourly` | `40 * * * *` | hourly at :40 | `aggregate-rumors` (rumors radar; hourly fast lane since `20260711210000_rumor_discovery_fast_lane.sql` — replaced the 2×/day `aggregate-rumors-2x` row) |
 | `vendor-status-request-6h` / `vendor-status-ingest-6h` | `5 */6 * * *` / `10 */6 * * *` | every 6 h | SQL only: pg_net POST to `fetch-vendor-status` per vendor, then `ingest_vendor_status_snapshots()` upserts `vendor_incidents` (added 2026-09-20) |
+| `vacuum-pg-net-responses-daily` / `prune-cron-run-log-daily` | `30 9 * * *` / `35 9 * * *` | 01:30 PT | SQL only: `VACUUM (ANALYZE) net._http_response` (autovacuum never sees this table) and a 14-day prune of `cron.job_run_details` (added 2026-12-10) |
 
 Drain capacity: every 2 min at `limit=200`, `batch_size=20` ≈ 6,000 posts/hr. The watchdog writes `severity='critical'` rows into `error_log`. Drain/queue mechanics, failed-vs-queued semantics, and watchdog thresholds: `AGENT-REFERENCE.md`.
 

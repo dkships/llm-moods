@@ -75,3 +75,19 @@ AS $function$
     WHERE classification_status IN ('pending', 'retry', 'failed')
   ) counts;
 $function$;
+
+-- 5. Neither log table cleans itself. The pg_net worker does not report tuple
+--    statistics, so autovacuum never runs on net._http_response (106 MB for
+--    213 rows after 80 days), and pg_cron never prunes its run log (187 MB).
+--    cron.schedule upserts by job name, so this is safe to re-run.
+SELECT cron.schedule(
+  'vacuum-pg-net-responses-daily',
+  '30 9 * * *',
+  'VACUUM (ANALYZE) net._http_response'
+);
+
+SELECT cron.schedule(
+  'prune-cron-run-log-daily',
+  '35 9 * * *',
+  $$DELETE FROM cron.job_run_details WHERE end_time < now() - interval '14 days'$$
+);

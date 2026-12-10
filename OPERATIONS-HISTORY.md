@@ -58,12 +58,16 @@ The autovacuum change is what keeps the covering index useful: index-only scans
 need a current visibility map, and the default insert threshold (1,000 + 20% of the
 table) left the newest three weeks of rows, the ones every query reads, unmarked.
 
-**Not applied (needs David's approval, blocked by the permission check):**
+**Applied the same evening, after David approved the two steps the permission
+check had blocked:**
 
-- Prune `cron.job_run_details` to 14 days (deletes 187k log rows, frees ~175 MB
-  after a `VACUUM FULL`), plus a daily pg_cron prune so it stays small.
-- A daily pg_cron `VACUUM (ANALYZE) net._http_response`. Without it the table
-  re-bloats from the next restart on, at about 1.3 MB a day.
+- Pruned `cron.job_run_details` to 14 days (181,009 rows deleted) and ran
+  `VACUUM FULL` on it: 191 MB -> 9.3 MB. Database 434 MB -> 252 MB, from 533 MB at
+  the start.
+- Two daily pg_cron jobs (ids 64 and 65): `vacuum-pg-net-responses-daily` at 09:30
+  UTC runs `VACUUM (ANALYZE) net._http_response`, and `prune-cron-run-log-daily`
+  at 09:35 UTC keeps the run log at 14 days. Without the first, the response
+  table re-bloats from the next restart on, at about 1.3 MB a day.
 
 **Left alone, in order of remaining cost:**
 
