@@ -35,7 +35,8 @@ const SOURCE = "scrape-reddit-apify";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
 // 2026-11-17.1 = trial override (`subreddits` in the request body) and
 // r/ChatGPTPro + r/codex mapped to chatgpt.
-const CODE_VERSION = "2026-11-17.1";
+// 2026-12-10.1 = r/Bard mapped to gemini.
+const CODE_VERSION = "2026-12-10.1";
 // A one-off trial may name at most this many subreddits (gated callers only).
 const MAX_TRIAL_SUBREDDITS = 5;
 const SUBREDDIT_NAME = /^[A-Za-z0-9_]{2,30}$/;
@@ -75,6 +76,9 @@ const SUBREDDIT_MODEL_MAP: Record<string, string> = {
   "r/geminiai": "gemini",
   "r/GoogleGeminiAI": "gemini",
   "r/googlegeminiai": "gemini",
+  // Kept its name from Gemini's Bard days; posts rarely name the model.
+  "r/Bard": "gemini",
+  "r/bard": "gemini",
   "r/grok": "grok",
   "r/Grok": "grok",
 };
