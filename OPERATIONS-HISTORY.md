@@ -58,10 +58,14 @@ Considered and not added:
 - `thsottiaux` (OpenAI, cited by 7 authors): first-party teasers. Roundup rows feed
   sentiment scoring, and an employee's posts would tilt ChatGPT's score.
 - `SongyuKite`, `Lentils80`: one correct Gemini 4 call each, cited once. Watch.
-- The Bluesky handle `testingcatalog.com` is the tracked outlet under a different
-  handle and rates as untracked there. Not changed: it posted 8 claim posts against
-  66 from the X account, and the fix needs an `aggregate-rumors` redeploy. Add it
-  to `TRACKED_LEAKER_HANDLES` at the next catalog refresh.
+
+**Bluesky handle for TestingCatalog** (same evening, at David's request).
+`testingcatalog.com`, the outlet's Bluesky handle, was missing from
+`TRACKED_LEAKER_HANDLES`, so the tracked outlet rated as an untracked source there
+(8 claim posts in 120 days against 66 from the X account). Added in `2230d22` with
+a test. Frontend published and confirmed in the live Rumors chunk;
+`aggregate-rumors` redeployed and confirmed by a triggered run logging
+`code_version` `2026-12-10.1` (the run before it logged `2026-12-03.2`).
 
 Not yet observed: the first Twitter run with the new query is 04:06 UTC on 12-11.
 
