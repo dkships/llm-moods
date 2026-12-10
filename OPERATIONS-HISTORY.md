@@ -4,6 +4,53 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 (night, later) — Sentiment eval, Gemini X lane, three subreddits
+
+**Label check.** 150 posts from the last 14 days (30 per source, fixed md5 order),
+graded blind by two Sonnet graders with the classifier's own rubric. Agreement 129
+of 150 (86%): Bluesky, Hacker News and X 27 of 30 each, Reddit and App Store 24 of
+30. Of 21 disagreements 16 were relevance calls, in both directions, and the
+grader marked 13 of the 21 as judgment calls. Where both said relevant, sentiment
+matched on 43 of 48, with one positive/negative flip. No prompt change.
+
+**Volume, 56 days of daily rows.** Average eligible posts a day: Claude 127,
+ChatGPT 100, Gemini 66, Grok 56; lowest single day 22 (Grok); every row high
+confidence. Average daily move 2.2-3.6 points. Claude's lag-1 autocorrelation is
+0.11 (ChatGPT 0.53, Grok 0.64, Gemini 0.82), so its daily moves are mostly noise.
+Hacker News is 36% of Claude's relevant posts; thread clustering could not be
+tested because comments are stored without a parent id.
+
+**Source balance, 28 days.** App Store share of relevant posts: Claude 15%,
+ChatGPT 27%, Gemini 45%, Grok 51%. Outside it Gemini had X 9.5 a day, Reddit 9.4,
+Hacker News 5.5; Grok had X 20.2, Reddit 7.7, Bluesky 0.9, Hacker News 0.2. App
+Store reviews run 81-92% positive and Reddit 19-52%. Vendor subreddits read like
+support forums (r/grok 73% negative, r/ChatGPT 63%).
+
+**Changes** (migration `20261211001500_gemini_lane_and_three_subreddits.sql`):
+
+- X: Gemini has its own lane; six lanes, `max_items` 300. First run returned 300
+  of 300 for $0.12, with 32 Gemini rows after dedup against a run 16 minutes
+  earlier (17 in that run from the shared lane).
+- Reddit: r/Bard added and mapped to gemini (`scrape-reddit-apify`
+  `2026-12-10.1`); r/OpenAI and r/LocalLLaMA on trial. One trial run of the three,
+  20 posts each for $0.114: r/Bard 11 Gemini candidates by keyword alone, with
+  its 20 newest posts spanning two days; r/OpenAI 17 candidates over 10 hours;
+  r/LocalLLaMA 5 candidates over 3 hours. Re-check around 2026-12-24 and drop a
+  trial sub under 30% relevant.
+- Apify estimate: about $17 a month (Reddit $10, X $7.20) against the $28 guard.
+
+**Seen, not fixed.**
+
+- The 20 newest posts of r/ClaudeAI and r/ChatGPT span 2-3 hours, so the single
+  04:00 UTC run samples one slice of the day for the busy subreddits.
+- One row per run is lost to "Insert: Empty or invalid json" on about a quarter
+  of X and Bluesky runs (26 and 27 runs in 60 days), which marks the run partial.
+- A mistyped trial command re-ran the seven configured subreddits once at 23:12
+  UTC ($0.27, 140 fresh posts).
+
+**Not added.** Google Play reviews (more star ratings, already capped), Threads
+(4 relevant of 45 in November), YouTube or LinkedIn comments, a third daily X run.
+
 ## 2026-12-10 (night) — X scraping restored, volume alert, Apify actor survey
 
 **What broke.** `xquik/x-tweet-scraper` stopped delivering and nothing alerted.
