@@ -4,6 +4,76 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 — Database load relief after Lovable's "high load" notice
+
+Lovable emailed that the database was under high load and suggested a larger
+instance. Nothing was upgraded. Source for every number: `pg_stat_statements`
+(counters since the 2026-09-21 14:15 UTC restart), `cron.job_run_details`, and
+`EXPLAIN (ANALYZE, BUFFERS)` before and after. The instance's own CPU and memory
+graphs are not readable through the MCP, and the email was not in the mailbox
+searched, so the alert's trigger metric and time are not confirmed.
+
+**What the load was.** One statement held 72% of all statement time since the
+restart (134,128 of 185,142 s): pg_net's own response cleanup
+(`DELETE FROM net._http_response ...`, 152,021 calls, 882 ms mean, 1.0 billion
+buffer hits). The pg_net
+background worker does not report tuple statistics (`n_tup_ins` 8 and `n_tup_del` 0
+against 67,875 rows actually deleted), so autovacuum never saw the table and never
+ran on it. It held 213 live rows in 13,913 pages (106 MB), and its average scan of
+6,589 buffers per call is half the final heap, which is what a scan of a table
+growing linearly from empty looks like. Scheduled-job latency grew in step: the
+drain job's `net.http_post` averaged 29 ms the week of 09-21 and 71 ms the week of
+12-07, and cron runs over 2 s went from 0 a week to about 20. At the moment of
+measurement the cleanup was cheap again (185 buffers a call); what flipped its plan
+back is not known, so treat the table as the standing risk, not the one sample.
+
+`cron.job_run_details` had never been pruned either: 193,415 rows back to
+2026-03-09, 187 MB. Together the two log tables were 293 MB of a 533 MB database
+whose `shared_buffers` is 224 MB.
+
+**Applied** (migration `20261210220000_db_load_relief.sql`; no behaviour change):
+
+| Change | Before | After |
+|---|---|---|
+| `VACUUM FULL net._http_response` | 112 MB | 432 kB |
+| Covering index `idx_scraped_posts_posted_at_covering` (13 MB): aggregate-vibes page read | 5,499 buffers, 217 ms | 109 buffers, 2 ms |
+| Same index: aggregate-vibes baseline page, deepest offset | 7,045 buffers, 241 ms | 595 buffers, 56 ms |
+| Same index: `get_landing_vibes` | 5,929 buffers, 982 ms | 1,362 buffers, 131 ms |
+| Same index: `get_source_breakdown` | 3,337 buffers, 1,015 ms | 526 buffers, 8 ms |
+| `get_classification_queue_health` scans only pending/retry/failed | 27,306 buffers, 2,009 ms | 18 buffers |
+| Partial index `idx_scraper_runs_running` for the 30-minute stuck-run cleanup | full scan, 292 ms | index |
+| `scraped_posts` autovacuum: after 500 inserts or 2% dead rows | about every 3 weeks | about daily |
+| Database size | 533 MB | 434 MB |
+
+"Before" times are 80-day means from `pg_stat_statements`; "after" are single
+`EXPLAIN ANALYZE` runs on a warm cache, so compare the buffer counts first.
+
+The autovacuum change is what keeps the covering index useful: index-only scans
+need a current visibility map, and the default insert threshold (1,000 + 20% of the
+table) left the newest three weeks of rows, the ones every query reads, unmarked.
+
+**Not applied (needs David's approval, blocked by the permission check):**
+
+- Prune `cron.job_run_details` to 14 days (deletes 187k log rows, frees ~175 MB
+  after a `VACUUM FULL`), plus a daily pg_cron prune so it stays small.
+- A daily pg_cron `VACUUM (ANALYZE) net._http_response`. Without it the table
+  re-bloats from the next restart on, at about 1.3 MB a day.
+
+**Left alone, in order of remaining cost:**
+
+- `get_rumor_candidates` re-runs its regex hourly over every unchecked post of the
+  last 10 days (9,879 rows, 9,625 of them already scanned an hour earlier; 4.6 s a
+  call). Only posts that reach the extractor get `rumor_checked_at`. Stamping the
+  non-matches needs an `aggregate-rumors` change and redeploy.
+- `fetchPostsInRange` / `fetchBaselinePosts` page with OFFSET (about 22 requests a
+  run, twice an hour). Cheap now that each page is index-only; keyset paging would
+  need a redeploy of every function importing `score-refresh.ts`.
+- Indexes with almost no scans since the restart (candidates to drop, not dropped):
+  `idx_scraped_posts_model_id` (12 scans), `idx_scraped_posts_model_posted_at_desc`
+  (50), `scraper_runs_window_idx` and `scraper_runs_parent_idx` (0),
+  `idx_vibes_scores_model_id` (1), and `idx_scraped_posts_posted_at`, which the
+  covering index supersedes.
+
 ## 2026-11-18 — Day-after check: prompt cache fixed, Google incident feed cleared
 
 **Day-after state.** 22 hours after the 11-17 changes: 1,375 posts classified by
