@@ -561,6 +561,17 @@ describe("source quality", () => {
     expect(inferSourceQuality({ url: "https://x.com/lyraxana/status/1", platform: "twitter", handle: "@lyraxana" })).toBe(
       "tracked_leaker",
     );
+    // TestingCatalog posts on Bluesky under its domain handle; same outlet, same tier.
+    expect(
+      inferSourceQuality({
+        url: "https://bsky.app/profile/testingcatalog.com/post/1",
+        platform: "bluesky",
+        handle: "testingcatalog.com",
+      }),
+    ).toBe("tracked_leaker");
+    expect(inferSourceQuality({ url: "https://bsky.app/profile/testingcatalog.com/post/1", platform: "bluesky" })).toBe(
+      "tracked_leaker",
+    );
     expect(inferSourceQuality({ url: "https://www.axios.com/2026/06/27/fable-5", platform: "web" })).toBe(
       "press_scoop",
     );

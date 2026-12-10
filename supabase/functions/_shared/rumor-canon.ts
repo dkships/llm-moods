@@ -61,6 +61,8 @@ export const TRACKED_LEAKER_HANDLES: ReadonlySet<string> = new Set([
   "btibor91",
   "apples_jimmy",
   "testingcatalog",
+  // TestingCatalog's Bluesky handle: the same outlet as the X account above.
+  "testingcatalog.com",
   "m1astra",
   "lyraxana",
 ]);
