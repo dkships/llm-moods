@@ -241,10 +241,25 @@ export async function logZeroDataWarning(
   );
 }
 
+// A scraper's `text.slice(0, 120)` title can cut an emoji in half, leaving an
+// unpaired UTF-16 surrogate. Postgres rejects it ("Empty or invalid json") and
+// the row was lost: one row on about a quarter of X and Bluesky runs in the 60
+// days to 2026-12-10. Drop the unpaired half; whole emoji are untouched.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+function withWellFormedText(row: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    clean[key] = typeof value === "string" ? value.replace(LONE_SURROGATE, "") : value;
+  }
+  return clean;
+}
+
 export async function upsertScrapedPost(
   supabase: any,
-  payload: Record<string, unknown>,
+  rawPayload: Record<string, unknown>,
 ): Promise<{ inserted: boolean; error: string | null }> {
+  const payload = withWellFormedText(rawPayload);
   const now = new Date().toISOString();
   const hasClassifierState = typeof payload.classification_status === "string";
   const hasInlineClassification = typeof payload.sentiment === "string" && payload.sentiment.length > 0;

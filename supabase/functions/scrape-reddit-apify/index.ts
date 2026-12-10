@@ -30,13 +30,16 @@ import {
   upsertPendingScrapedPost,
 } from "../_shared/utils.ts";
 import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
+import { planRedditRun, type RedditRunSlot } from "../_shared/reddit-run-plan.ts";
 
 const SOURCE = "scrape-reddit-apify";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
 // 2026-11-17.1 = trial override (`subreddits` in the request body) and
 // r/ChatGPTPro + r/codex mapped to chatgpt.
 // 2026-12-10.1 = r/Bard mapped to gemini.
-const CODE_VERSION = "2026-12-10.1";
+// 2026-12-10.2 = `split_subreddit` rows spread a busy subreddit's daily posts
+// over two runs (`slot: "second"` in the scheduler body).
+const CODE_VERSION = "2026-12-10.2";
 // A one-off trial may name at most this many subreddits (gated callers only).
 const MAX_TRIAL_SUBREDDITS = 5;
 const SUBREDDIT_NAME = /^[A-Za-z0-9_]{2,30}$/;
@@ -219,13 +222,23 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
         .filter((s): s is string => typeof s === "string" && SUBREDDIT_NAME.test(s))
         .slice(0, MAX_TRIAL_SUBREDDITS)
       : [];
-    const subreddits: string[] = trialSubs.length > 0 ? trialSubs : configuredSubs;
 
     const actorId = getConfigValue(config, "actor_id", "harshmaur/reddit-scraper").replace("/", "~");
     const includeComments = getConfigBoolean(config, "include_comments", true);
     const maxPostsPerSub = getConfigNumber(config, "max_posts_per_sub", 10);
     const maxCommentsPerPost = getConfigNumber(config, "max_comments_per_post", 4);
     const perRunMaxItems = getConfigNumber(config, "per_run_max_items", 90);
+
+    // A trial scrapes its named subreddits in full; a scheduled run follows
+    // the split plan (see _shared/reddit-run-plan.ts).
+    const slot: RedditRunSlot = body.slot === "second" ? "second" : "primary";
+    const runPlan = trialSubs.length > 0
+      ? trialSubs.map((sub) => ({ sub, posts: maxPostsPerSub }))
+      : planRedditRun(configuredSubs, getConfigValues(config, "split_subreddit"), maxPostsPerSub, slot);
+    if (runPlan.length === 0) {
+      throw new Error(`No subreddits to scrape in the ${slot} run`);
+    }
+    const subreddits: string[] = runPlan.map((quota) => quota.sub);
     const perRunChargeUsd = getConfigNumber(config, "per_run_charge_usd", 0.25);
     const actorTimeoutSecs = Math.min(getConfigNumber(config, "actor_timeout_secs", APIFY_ACTOR_TIMEOUT_SECS), 180);
     const pollTimeoutSecs = Math.min(getConfigNumber(config, "poll_timeout_secs", APIFY_POLL_TIMEOUT_SECS), 170);
@@ -237,9 +250,9 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
     // no redeploy: scraper_config key `listing_mode` = new_page | subreddit.
     const listingMode = getConfigValue(config, "listing_mode", "subreddit");
 
-    const runForSubreddits = async (subs: string[]): Promise<{ items: any[]; status: string; usageUsd: number; started: boolean; error?: string }> => {
+    const runForSubreddits = async (subs: string[], postsPerSub: number): Promise<{ items: any[]; status: string; usageUsd: number; started: boolean; error?: string }> => {
       const label = subs.length === 1 ? `r/${subs[0]}` : `${subs.length} subreddits`;
-      const runMaxItems = Math.max(perRunMaxItems, maxPostsPerSub * subs.length);
+      const runMaxItems = Math.max(perRunMaxItems, postsPerSub * subs.length);
       try {
         const listingInput = listingMode === "new_page"
           ? { startUrls: subs.map((s) => ({ url: `https://www.reddit.com/r/${s}/new/` })) }
@@ -249,7 +262,7 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
           searchSort: "new",
           // maxPostsCount is a TOTAL cap across all subredditUrls (per the
           // actor's input schema), so scale it by the subreddit count.
-          maxPostsCount: maxPostsPerSub * subs.length,
+          maxPostsCount: postsPerSub * subs.length,
           crawlCommentsPerPost: includeComments,
           maxCommentsPerPost,
           fastMode: true,
@@ -306,8 +319,8 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
     // `single_run: true` override allows validating without touching config.
     const singleRunMode = body.single_run === true || getConfigBoolean(config, "single_run_mode", false);
     const runResults = singleRunMode
-      ? [await runForSubreddits(subreddits)]
-      : await mapWithConcurrency(subreddits, concurrency, (sub) => runForSubreddits([sub]));
+      ? [await runForSubreddits(subreddits, maxPostsPerSub)]
+      : await mapWithConcurrency(runPlan, concurrency, (quota) => runForSubreddits([quota.sub], quota.posts));
     const items: any[] = [];
     const runErrors: string[] = [];
     const perSubStatus: Record<string, string> = {};
@@ -344,7 +357,7 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
       reportedUsd: totalUsageUsd,
       chargeCapUsd: perRunChargeUsd,
     });
-    const apifyUsageSummary = { actor: actorId, mode: singleRunMode ? "single_run" : "fan_out", listing_mode: listingMode, subreddits: subreddits.length, per_subreddit_status: perSubStatus, per_subreddit_items: perSubItems, total_usage_usd: Number(totalUsageUsd.toFixed(4)), ...runCost };
+    const apifyUsageSummary = { actor: actorId, mode: singleRunMode ? "single_run" : "fan_out", listing_mode: listingMode, slot, subreddits: subreddits.length, per_subreddit_status: perSubStatus, per_subreddit_items: perSubItems, total_usage_usd: Number(totalUsageUsd.toFixed(4)), ...runCost };
     apifyRunMetadata = apifyUsageSummary;
 
     const posts = items.filter((item: any) => item.dataType === "post");

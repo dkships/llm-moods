@@ -44,7 +44,8 @@ const SOURCE = "scrape-twitter";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
 // 2026-11-17.1 = the rumor lane's {ACTIVE_RUMORS} placeholder is filled from
 // the live radar instead of a hand-kept codename list.
-const CODE_VERSION = "2026-11-17.1";
+// 2026-12-10.1 = shared insert drops half-cut emoji (no code change here).
+const CODE_VERSION = "2026-12-10.1";
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.15;
 // Actor is config-driven (`scraper_config.actor_id`); flip back to
 // apidojo/tweet-scraper with no redeploy. xquik ($0.00015/tweet, no run fee)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isLikelyLinkShare } from "../../supabase/functions/_shared/utils";
+import { isLikelyLinkShare, upsertScrapedPost } from "../../supabase/functions/_shared/utils";
 import {
   expandRumorPlaceholder,
   rumorSearchTerms,
@@ -79,5 +79,34 @@ describe("expandRumorPlaceholder", () => {
 
   it("leaves queries without the placeholder untouched", () => {
     expect(expandRumorPlaceholder("(chatgpt) lang:en", [{ text: "Grok 4.8", kind: "version" }])).toBe("(chatgpt) lang:en");
+  });
+});
+
+describe("upsertScrapedPost", () => {
+  // A scraper's `text.slice(0, 120)` title can cut an emoji in half. Postgres
+  // rejects the unpaired half ("Empty or invalid json") and the row is lost.
+  it("drops a half-cut emoji instead of losing the row", async () => {
+    const rows: Record<string, unknown>[] = [];
+    const supabase = {
+      from: () => ({
+        upsert: (row: Record<string, unknown>) => {
+          rows.push(row);
+          return { select: async () => ({ data: [{ id: "1" }], error: null }) };
+        },
+      }),
+    };
+    const text = "Claude nailed it 🔥";
+    const cutMidEmoji = text.slice(0, text.length - 1);
+
+    const result = await upsertScrapedPost(supabase, {
+      title: cutMidEmoji,
+      content: "Whole emoji stay: 🔥",
+      score: 3,
+    });
+
+    expect(result).toEqual({ inserted: true, error: null });
+    expect(rows[0].title).toBe("Claude nailed it ");
+    expect(rows[0].content).toBe("Whole emoji stay: 🔥");
+    expect(rows[0].score).toBe(3);
   });
 });
