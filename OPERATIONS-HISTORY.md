@@ -4,6 +4,67 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 (late) — Rumor candidate query fixed, two trial leakers
+
+**Rumor candidates.** `get_rumor_candidates` ran its leak-lexicon regex hourly over
+every unchecked post of the last 10 days: 9,879 rows, 9,625 of them already scanned
+an hour earlier, 4,800 ms a call (measured with `EXPLAIN ANALYZE`). Only posts that
+reach the extractor get `rumor_checked_at`, so non-matches were re-read until they
+aged out. A partial index (`idx_scraped_posts_rumor_candidates`) now holds only the
+unchecked posts that match the lexicon, so the regex runs once, when a row is
+written. Same call after the change: 12 ms, same rows. No edge-function change.
+Migration `20261210233000_rumor_candidates_partial_index.sql`.
+
+- The regex now appears in the index and in the function, and the two copies must
+  be identical. Change both in one migration. If they drift the function is slow
+  again but still correct.
+- `concat_ws()` became `COALESCE || ' ' || COALESCE` because an index predicate
+  must be immutable. Checked on the live 10-day window: 823 of 10,673 posts matched
+  under each form and 0 differed.
+- The new function body was generated from `20260711210000_rumor_discovery_fast_lane.sql`,
+  whose body hash matched production before the change, and the deployed body hash
+  matches the generated one after it.
+
+**Leaker roster audit** (own rows, 2026-08-12 to 2026-12-10; a web search found no
+usable track records, as in September).
+
+Yield of the current roster over 60 days, posts -> posts with rumor claims:
+testingcatalog 429 -> 149, pankajkumar_dev 220 -> 88, synthwavedd 82 -> 20,
+lyraxana 62 -> 9, btibor91 23 -> 2, m1astra 14 -> 1, apples_jimmy 21 -> 0. Press:
+theinformation 287 -> 3, FortuneMagazine 51 -> 1, semafor 33 -> 0, axios 23 -> 0,
+haydenfield 4 -> 0, alexeheath 2 -> 0. Nothing pruned: the lane is under its
+100-tweet floor, so a quiet account costs nothing.
+
+No untracked X account both made repeated claims and was early on a model that
+shipped. The search lanes catch too few posts from any one account to show it.
+Added on trial, untracked tier, to the roundup lane (migration
+`20261210234500_roundup_trial_leakers.sql`, 425 of about 512 characters):
+
+- `legit_api`: cited twice as the origin of the Opus Next / Opus 5.6 checkpoint
+  claims behind two cards open on the radar. Outcome not yet known.
+- `chetaslua`: cited in 3 posts by 2 authors; traced the anonymous OpenRouter model
+  Ox Alpha to Zhipu from a stack trace on 2026-08-22 (implicator.ai).
+
+Neither is in `TRACKED_LEAKER_HANDLES`, so one post of theirs cannot open a card.
+Re-audit around 2027-01-09 and keep an account only if it has claims and was early
+on something that shipped.
+
+Considered and not added:
+
+- `mengli512.bsky.social` (13 claim posts, 6 versions that shipped): hype framing
+  ("bombshell", "to prevent stock drops"), no artifacts of its own.
+- `koltregaskes.bsky.social` (12 claim posts): a careful relay that links the
+  original X post. Useful for finding originators, not one itself.
+- `thsottiaux` (OpenAI, cited by 7 authors): first-party teasers. Roundup rows feed
+  sentiment scoring, and an employee's posts would tilt ChatGPT's score.
+- `SongyuKite`, `Lentils80`: one correct Gemini 4 call each, cited once. Watch.
+- The Bluesky handle `testingcatalog.com` is the tracked outlet under a different
+  handle and rates as untracked there. Not changed: it posted 8 claim posts against
+  66 from the X account, and the fix needs an `aggregate-rumors` redeploy. Add it
+  to `TRACKED_LEAKER_HANDLES` at the next catalog refresh.
+
+Not yet observed: the first Twitter run with the new query is 04:06 UTC on 12-11.
+
 ## 2026-12-10 — Database load relief after Lovable's "high load" notice
 
 Lovable emailed that the database was under high load and suggested a larger
@@ -71,10 +132,7 @@ check had blocked:**
 
 **Left alone, in order of remaining cost:**
 
-- `get_rumor_candidates` re-runs its regex hourly over every unchecked post of the
-  last 10 days (9,879 rows, 9,625 of them already scanned an hour earlier; 4.6 s a
-  call). Only posts that reach the extractor get `rumor_checked_at`. Stamping the
-  non-matches needs an `aggregate-rumors` change and redeploy.
+- `get_rumor_candidates`: fixed later the same day, see the next entry up.
 - `fetchPostsInRange` / `fetchBaselinePosts` page with OFFSET (about 22 requests a
   run, twice an hour). Cheap now that each page is index-only; keyset paging would
   need a redeploy of every function importing `score-refresh.ts`.
