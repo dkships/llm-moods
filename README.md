@@ -35,7 +35,7 @@ Every day, thousands of developers share their real experiences with AI models a
 |--------|--------|--------------|
 | Reddit | Apify (`harshmaur/reddit-scraper-pro`, HTML-parsing) | API token |
 | Hacker News | Algolia Search API | None |
-| Twitter/X | Apify (`xquik/x-tweet-scraper`) | API token |
+| Twitter/X | Apify (`apidojo/tweet-scraper`) | API token |
 | Bluesky | AT Protocol search | App password |
 | App Store reviews | Apple's iTunes RSS reviews feed | None |
 | Mastodon | Public hashtag timelines (5 instances) — unscheduled since Aug 2026 | None |

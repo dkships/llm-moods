@@ -4,6 +4,63 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 (night) — X scraping restored, volume alert, Apify actor survey
+
+**What broke.** `xquik/x-tweet-scraper` stopped delivering and nothing alerted.
+Average tweets per run by week, from `scraper_runs`: 250 (11-16), 246 (11-23), 196
+(11-30), 37 (12-07), with runs of 0. Runs ended "5 targets failed before the end.
+Read 0 targets & skipped 5" or hit our 180 s timeout, and were recorded as
+`success`. The actor's input schema is unchanged, so our config was not the cause.
+Its public changelog for 11-24 says a run now waits out a "busy answer from Xquik"
+instead of retrying at once; that fits runs that went from seconds to 88-173 s, but
+the actor's own diagnostics sit in Apify and were not read.
+
+**Fix.** `scraper_config.actor_id` back to `apidojo/tweet-scraper` (migration
+`20261210235500_twitter_actor_back_to_apidojo.sql`), then one triggered run:
+
+| Actor | Run (UTC, 12-10) | Tweets | Run time | Lanes | Ledger |
+|---|---|---|---|---|---|
+| xquik | 16:06 | 113 of 250 | 88 s | 2 of 5 empty | $0.017 |
+| apidojo | 22:59 | 250 of 250 | 8 s | all four models, roundup lane present | $0.10 |
+
+Cost at 500 tweets a day: about $6 a month on apidojo against $2.25 on xquik. The
+30-day Apify ledger stood at $9.43 of the $28 limit before the switch.
+
+**Alert.** The watchdog now compares each scraper's last 3 healthy runs with the
+median of the healthy runs before them over 14 days, and raises an error when all
+3 are under half (`_shared/volume-check.ts`, 5 tests). Dry run on live rows: it
+would have fired on Twitter's 113 / 40 / 46 against 250, and is quiet for the other
+five sources. After a deliberate volume cut it alerts for about a week, until the
+baseline catches up.
+
+**Apify actor survey** (public store API, 30-day stats on 2026-12-10; prices are
+the Starter tier).
+
+X search actors:
+
+| Actor | Price | Users, 30 d | Runs succeeded | Rating (reviews) |
+|---|---|---|---|---|
+| apidojo/tweet-scraper (now) | $0.0004/tweet | 11,654 | 99.6% of 4.30M | 3.84 (194) |
+| xquik/x-tweet-scraper (was) | $0.00015/tweet | 4,938 | 99.2% of 4.25M | 4.73 (17) |
+| kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest | $0.00014/tweet + $0.00015/run | 6,740 | 97.8% of 3.67M | 4.20 (86) |
+| feedminer/x-tweet-scraper | $0.00012/tweet | 180 | 99.6% of 79,530 | none |
+| danek/twitter-scraper | $0.00028/tweet | 439 | 99.9% of 2.25M | 4.43 (20) |
+| api-ninja/x-twitter-advanced-search | $0.00035/tweet + $0.01/run | 246 | 99.9% of 225,782 | 4.89 (43) |
+| scrape.badger/twitter-tweets-scraper | $0.00014/tweet | 706 | 94.9% of 1.16M | 3.56 (18) |
+
+The store's success rate cannot rank these: xquik shows 99.2% while it was failing
+us, because a run that delivers a fraction still counts as succeeded. Only a
+side-by-side run on our queries can, and any actor other than the two above needs
+an input and output adapter in `scrape-twitter` plus a redeploy. The most that a
+cheaper actor could save is about $4 a month. Not pursued. Cheapest next step if
+cost matters: flip `actor_id` back to xquik for one run in a few weeks and compare.
+
+Reddit actors: `harshmaur/reddit-scraper-pro` (now) is $0.01/run + $0.0014/post,
+98.9% of 119,518 runs, rated 4.88 (22). `automation-lab/reddit-scraper` is
+$0.003/run + $0.001/post (98.7% of 194,229, 8,024 users), which would save about $2
+a month at 140 posts a day and needs a new adapter and a check that it honours the
+`/new/` listing mode. `trudax/reddit-scraper-lite` is at 15.1% succeeded. No swap.
+
 ## 2026-12-10 (late) — Rumor candidate query fixed, two trial leakers
 
 **Rumor candidates.** `get_rumor_candidates` ran its leak-lexicon regex hourly over
@@ -67,7 +124,8 @@ a test. Frontend published and confirmed in the live Rumors chunk;
 `aggregate-rumors` redeployed and confirmed by a triggered run logging
 `code_version` `2026-12-10.1` (the run before it logged `2026-12-03.2`).
 
-Not yet observed: the first Twitter run with the new query is 04:06 UTC on 12-11.
+The first run with the new query (22:59 UTC, apidojo) returned the roundup lane;
+neither trial account had a post in that window.
 
 ## 2026-12-10 — Database load relief after Lovable's "high load" notice
 

@@ -7,10 +7,14 @@ import {
   readJsonBody,
 } from "../_shared/runtime.ts";
 import { corsHeaders, logToErrorLog } from "../_shared/utils.ts";
+import { findVolumeCollapses, type VolumeRun } from "../_shared/volume-check.ts";
 
 // Hourly watchdog. Reports queue backlog, scraper staleness, and aggregation
 // lag to error_log so operators see alerts without polling dashboards.
 
+// Returned in the response summary: the only external check that a deploy
+// shipped this file and not a stale bundle.
+const CODE_VERSION = "2026-12-10.1";
 const SOURCE = "pipeline-watchdog";
 
 const QUEUE_BACKLOG_WARN = 500;
@@ -43,6 +47,11 @@ const SCRAPER_NO_SUCCESS_HOURS = 30;
 // Runs-query lookback must comfortably exceed the 30h success window or a
 // success row ages out while today's run is still in flight (false alert).
 const RUNS_LOOKBACK_HOURS = 72;
+// The volume check compares the latest runs with the two weeks before them:
+// long enough for a stable median at 1 run/day, short enough that a deliberate
+// cadence or volume change stops alerting within about a week.
+const VOLUME_LOOKBACK_DAYS = 14;
+const VOLUME_RUNS_LIMIT = 1000;
 
 interface Alert { level: "warn" | "error"; message: string; context: Record<string, unknown>; }
 
@@ -155,6 +164,26 @@ Deno.serve(async (req) => {
       }
     }
 
+    // 2b. Volume collapse — runs that still succeed but find far fewer posts.
+    const volumeSinceIso = new Date(now - VOLUME_LOOKBACK_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    const { data: volumeRuns, error: volumeErr } = await supabase
+      .from("scraper_runs")
+      .select("source, started_at, status, posts_found")
+      .gte("started_at", volumeSinceIso)
+      .order("started_at", { ascending: false })
+      .limit(VOLUME_RUNS_LIMIT);
+    if (volumeErr) throw new Error(`scraper_runs volume: ${volumeErr.message}`);
+
+    const monitoredRuns = ((volumeRuns ?? []) as VolumeRun[])
+      .filter((run) => run.source in SCRAPER_STALE_HOURS_BY_SOURCE);
+    for (const collapse of findVolumeCollapses(monitoredRuns)) {
+      alerts.push({
+        level: "error",
+        message: `Scraper '${collapse.source}' volume collapsed: last runs found ${collapse.recent.join(", ")} posts, usually ${collapse.usual}`,
+        context: { source: collapse.source, recent_posts_found: collapse.recent, usual_posts_found: collapse.usual },
+      });
+    }
+
     // 3. Aggregation lag — newest score_computed_at
     const { data: lastScore, error: scoreErr } = await supabase
       .from("vibes_scores")
@@ -174,6 +203,7 @@ Deno.serve(async (req) => {
     }
 
     const summary = {
+      code_version: CODE_VERSION,
       checked_at: new Date(now).toISOString(),
       alerts: alerts.length,
       queue: { queued, retrying, failed, recent_failed_24h: recentFailed ?? 0, oldest_age_min: oldestAgeMin },
