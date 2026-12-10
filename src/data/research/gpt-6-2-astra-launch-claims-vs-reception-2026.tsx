@@ -885,7 +885,7 @@ const Gpt62LaunchBody = () => (
       href="https://www.reddit.com/r/ChatGPT/comments/1y8xgp0/can_i_lock_stay_on_gpt6_62_sucks/"
     />
     <p>
-      ChatGPT's daily score sat at 55 for four days, November 26 to 29, then rose to 62 on the 30th. I
+      ChatGPT's daily score sat at 55 for four days, November 26 to 29, then rose to 60 on the 30th. I
       can't tie that dip to GPT-6.2. Posts naming it were 15% of ChatGPT's relevant posts in days 5 through
       14, down from about a quarter in the first four.
     </p>
@@ -1082,7 +1082,8 @@ const Gpt62LaunchBody = () => (
       September 7–16 for the first Astra. The days 1–4 figures are the ones published on November 21. One
       more negative post for that window has arrived since, which would make it 53 to 71, and the day-14
       section's complaint counts use that 71. In the daily dataset, rows through November 20 are as
-      published and rows from November 21 on were pulled on December 1. I left in four
+      published and rows from November 21 on were pulled on December 1, except November 30, re-read on
+      December 10 after late posts moved its score from 62 to 60. I left in four
       repeat posts of one article and two accounts that mirror X. Removing them gives 74 to 85, still 47%.
       The Chat rollout quote is from the linked @ChatGPT post, and the developer guide was read on December
       1.

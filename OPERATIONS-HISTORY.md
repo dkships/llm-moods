@@ -4,6 +4,31 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 (night, close) — r/LocalLLaMA dropped, research articles re-checked
+
+**r/LocalLLaMA** removed at David's request (migration
+`20261211010000_reddit_drop_localllama_trial.sql`). Apify estimate: Reddit $11.46 +
+X $7.20 = about $18.70 a month.
+
+**Research articles against today's changes.**
+
+- Nothing stored was recomputed today, and X ran 250 of 250 with all lanes full
+  through December 3, so the X failure (December 4-10) falls outside every article
+  window (the latest ends December 2).
+- Methodology article updated: sources table (9 subreddits, apidojo, 6 lanes, 300
+  posts), the subreddit and lane paragraphs, a December 10 line in the change
+  list, and the closing paragraph (r/ChatGPTPro 40% relevant over 28 days against
+  r/ChatGPT's 43%, replacing the promise to re-measure).
+- GPT-6.2 article: "rose to 62 on the 30th" is now 60. The score was recomputed
+  until December 8 as late posts arrived (101 eligible posts when pulled December
+  1, 132 now). Text, the dataset row and the method note corrected. The caption's
+  "between 55 and 62" still holds (62 on November 24).
+- Checked and still right: GPT-6.2 week-before average 60.6 and first four days
+  58, 59, 59, 60; Gemini October 61 and November 69, last week of November 77,
+  Argon week 59, other models moving under a point.
+- Left as is: the Gemini article's dataset has December 1 and 2 at 73 and 72 as
+  pulled December 3; stored values are now 74 and 73. The text quotes neither.
+
 ## 2026-12-10 (night, last) — Half-cut emoji rows, busy subreddits read twice a day
 
 **Lost rows.** "Insert: Empty or invalid json" marked 26 X runs and 27 Bluesky

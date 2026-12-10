@@ -35,7 +35,7 @@ const HowLlmVibesClassifiesSentimentBody = () => (
 
     <h2>What gets scraped</h2>
     <p>Five sources feed the score, each with its own edge function and its own cron schedule.</p>
-    <ResearchTableFrame label="LLM Vibes sources as of November 2026">
+    <ResearchTableFrame label="LLM Vibes sources as of December 2026">
       <table className="w-full">
         <caption className="sr-only">The five scored sources with access method and cadence.</caption>
         <thead>
@@ -49,9 +49,10 @@ const HowLlmVibesClassifiesSentimentBody = () => (
           <tr>
             <td>Reddit</td>
             <td>
-              Apify <code>harshmaur/reddit-scraper-pro</code>, the newest 20 posts from each of 7 subreddits
+              Apify <code>harshmaur/reddit-scraper-pro</code>, the newest 20 posts a day from each of 9
+              subreddits
             </td>
-            <td className="whitespace-nowrap">1×/day</td>
+            <td className="whitespace-nowrap">1–2×/day</td>
           </tr>
           <tr>
             <td>Hacker News</td>
@@ -66,7 +67,7 @@ const HowLlmVibesClassifiesSentimentBody = () => (
           <tr>
             <td>X</td>
             <td>
-              Apify <code>xquik/x-tweet-scraper</code>, 5 query lanes, up to 250 posts per run
+              Apify <code>apidojo/tweet-scraper</code>, 6 query lanes, up to 300 posts per run
             </td>
             <td className="whitespace-nowrap">2×/day</td>
           </tr>
@@ -79,18 +80,24 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       </table>
     </ResearchTableFrame>
     <p>
-      The seven subreddits are r/ChatGPT, r/ChatGPTPro and r/codex for ChatGPT, r/ClaudeAI and r/ClaudeCode for
-      Claude, r/GeminiAI and r/grok. The scraper reads each one's <code>/new</code> listing page, because the
+      The nine subreddits are r/ChatGPT, r/ChatGPTPro, r/codex and r/OpenAI for ChatGPT, r/ClaudeAI and
+      r/ClaudeCode for Claude, r/GeminiAI and r/Bard for Gemini, and r/grok. r/OpenAI is on trial until late
+      December. The scraper reads each one's <code>/new</code> listing page, because the
       actor's default subreddit mode ignored sort order and returned mostly days-old posts. I moved to the
       harshmaur actors after Reddit's public <code>.json</code> API started returning 403s in May 2026, and to
       the cheaper <code>-pro</code> version of the same actor in October. Reddit runs once a day and X twice
       because both go through a $29/month Apify plan, which ran out around day 17 in August 2026 and left both
-      sources dark for two weeks.
+      sources dark for two weeks. On the four busiest subreddits (r/ClaudeAI, r/ClaudeCode, r/ChatGPT and
+      r/GeminiAI) the 20 newest posts cover only two or three hours, so since December 10 those are read as 10
+      posts in each of two runs twelve hours apart.
     </p>
     <p>
-      The five X lanes are ChatGPT, Claude and Gemini together, Grok, rumored models, and a roundup of known
-      leakers and tech press. The last two exist mainly for the{" "}
-      <a href="/rumors">rumors radar</a>. Bluesky's search terms live in a config table, so I can change them on a
+      The six X lanes are ChatGPT, Claude, Gemini, Grok, rumored models, and a roundup of known leakers and
+      tech press. The last two exist mainly for the{" "}
+      <a href="/rumors">rumors radar</a>. Gemini shared Claude's lane until December 10 and got about ten
+      relevant posts a day from it. The same day I went back to the apidojo actor: the cheaper one I'd used
+      since October fell from 250 posts a run to about 40 between December 4 and 10 while still reporting
+      success. Bluesky's search terms live in a config table, so I can change them on a
       model launch without a deploy.
     </p>
     <p>
@@ -392,6 +399,10 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       <li>
         November 17: GPT-6.2 Sol, and the fixed-mix score, recomputed back to September 28.
       </li>
+      <li>
+        December 10: X back on the apidojo actor after thin runs from December 4 to 10; Gemini's own X lane;
+        r/Bard and r/OpenAI added; the four busiest subreddits read twice a day.
+      </li>
     </ul>
     <p>
       The <a href="/research/claude-april-2026">Claude April 2026</a> and{" "}
@@ -402,8 +413,8 @@ score = round((effective_positive / total_weight) × 100)`}</code>
     </p>
     <p>The repo is MIT-licensed. Read it, fork it, file a PR if you have a better classifier prompt.</p>
     <p>
-      Next on my list is re-measuring each source's yield after the November changes, including whether
-      r/ChatGPTPro's early 59% relevance holds up past its first two weeks.
+      r/ChatGPTPro's early 59% relevance didn't hold: over the 28 days to December 10 it was 40%, close to
+      r/ChatGPT's 43%. Next on my list is checking whether r/OpenAI earns its place.
     </p>
 
     <AuthorBio />

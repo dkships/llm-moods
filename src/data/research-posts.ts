@@ -85,7 +85,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "gpt-6-2-astra-launch-claims-vs-reception-2026",
     title: "The first Astra opened at 69% positive. GPT-6.2 opened at 43%.",
     publishedAt: "2026-11-21",
-    updatedAt: "2026-12-01",
+    updatedAt: "2026-12-10",
     summary:
       "OpenAI called GPT-6.2 Astra and Sol a new standard for professional work. One early reviewer called them unusable, and Sam Altman's own launch thread said they need to be nicer to work with. In two samples, about 4 in 10 posts that took a side were positive. For the first Astra it was 7 in 10.",
     metaDescription:
@@ -212,7 +212,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "how-llm-vibes-classifies-sentiment",
     title: "How LLM Vibes classifies sentiment",
     publishedAt: "2026-04-25",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-10",
     summary:
       "How the pipeline goes from scraped post to daily score: five sources, one LLM grader, a fixed-mix 0–100 score that holds each source at its usual share, and the limitations I know about.",
     metaDescription:
