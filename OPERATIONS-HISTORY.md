@@ -4,6 +4,36 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-10 (night, last) — Half-cut emoji rows, busy subreddits read twice a day
+
+**Lost rows.** "Insert: Empty or invalid json" marked 26 X runs and 27 Bluesky
+runs partial in 60 days, one row each. Cause: a title cut with `slice(0, 120)`
+can end on half an emoji; Postgres rejects the unpaired surrogate (confirmed:
+`'{"t":"\ud83d"}'::jsonb` fails with "low surrogate must follow a high
+surrogate"). `upsertScrapedPost` now strips unpaired halves from every text
+field (`_shared/utils.ts`, failing test first). Redeployed where it occurred:
+`scrape-twitter` and `scrape-bluesky` `2026-12-10.1`, `scrape-reddit-apify`
+`2026-12-10.2`.
+
+**Time-of-day sampling.** The 20 newest posts covered 2 h on r/ClaudeAI, 2.3 h on
+r/ClaudeCode, 2.7 h on r/GeminiAI, 3 h on r/ChatGPT, and 9-12 h on r/codex,
+r/OpenAI and r/grok. Negative share by UTC slot over 56 days, where both slots
+had data: r/GeminiAI 55% (00-06, n=340) vs 65% (18-24, n=232); r/ClaudeCode 50%
+vs 58%; r/ClaudeAI 36% vs 32%; r/ChatGPT 60% vs 63%. Nothing from 06-18 UTC for
+those four. They are now `split_subreddit` rows: 10 posts at 04:00 UTC and 10 at
+16:00 (`_shared/reddit-run-plan.ts`, cron `scrape-reddit-apify-second`,
+migration `20261211003000_reddit_split_busy_subreddits.sql`). Cost is one more
+actor start per split subreddit, about $1.20 a month.
+
+**Apify estimate, corrected.** The entry below says about $17 a month; ten
+subreddits at $0.038 are $11.40, not $10, so that state was $18.60. With the
+split: Reddit $12.60 + X $7.20 = about $19.80 a month against David's $20
+ceiling. Dropping r/LocalLLaMA at the 12-24 re-check would return $1.14.
+
+The watchdog's volume check sees Reddit runs of about 160 and 40 posts
+alternating; it needs all of the last three under half the median, so the mix
+does not trip it, and it is less sensitive for Reddit than before.
+
 ## 2026-12-10 (night, later) — Sentiment eval, Gemini X lane, three subreddits
 
 **Label check.** 150 posts from the last 14 days (30 per source, fixed md5 order),

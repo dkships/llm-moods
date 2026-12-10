@@ -60,6 +60,7 @@ The pipeline runs as independent pg_cron rows, each within its own 400 s edge-fu
 | Cron | Schedule (UTC) | PT | Function |
 |---|---|---|---|
 | `scrape-reddit-apify-3x` | `0 4 * * *` | 21:00 PT | `scrape-reddit-apify` (**1×/day × 20 posts/sub** since 2026-08-22 — Apify budget; job name unchanged) |
+| `scrape-reddit-apify-second` | `0 16 * * *` | 08:00 PT | `scrape-reddit-apify` with `slot: "second"`: the `split_subreddit` rows only, 10 posts each (since 2026-12-10) |
 | `scrape-hackernews-3x` | `2 4,12,21 * * *` | +2 min | `scrape-hackernews` |
 | `scrape-bluesky-3x` | `4 4,12,21 * * *` | +4 min | `scrape-bluesky` |
 | `scrape-twitter-3x` | `6 4,16 * * *` | 21/09 PT | `scrape-twitter` (**2×/day** since 2026-08-22 — Apify budget; job name unchanged) |
