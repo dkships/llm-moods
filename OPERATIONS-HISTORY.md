@@ -48,6 +48,12 @@ whose `shared_buffers` is 224 MB.
 "Before" times are 80-day means from `pg_stat_statements`; "after" are single
 `EXPLAIN ANALYZE` runs on a warm cache, so compare the buffer counts first.
 
+**Verified on the next scheduled run.** The 22:20 UTC `aggregate-vibes` run wrote
+its 32 daily rows and logged completion 5 s after the tick (17 and 20 s for the two
+runs before). Its 22 page reads took 0.69 s and 5,647 buffers in total, against
+about 5.1 s and 142,000 at the old per-call means. The 22:17 watchdog's queue-health
+call took 11 ms and 526 buffers.
+
 The autovacuum change is what keeps the covering index useful: index-only scans
 need a current visibility map, and the default insert threshold (1,000 + 20% of the
 table) left the newest three weeks of rows, the ones every query reads, unmarked.
