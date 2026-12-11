@@ -13,14 +13,14 @@ export const SHIP_SENSE_TEASER: ShipSenseTeaserRow[] = [
     "score": 94.3
   },
   {
-    "label": "Gemini 4 Neon",
-    "score": 93.7
+    "label": "GPT-6.3 Astra",
+    "score": 94.1
   }
 ];
 
 export const SHIP_SENSE_TEASER_RUN = {
   "version": "v4.11",
   "bankItems": 100,
-  "modelCount": 75,
+  "modelCount": 76,
   "currentCount": 25
 };

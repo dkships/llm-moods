@@ -12,7 +12,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
   "runId": "2026-12-03-v4.11",
   "runDate": "2026-12-03",
   "bankItems": 100,
-  "modelCount": 75,
+  "modelCount": 76,
   "replacedCount": 1,
   "replacedBy": {
     "Mistral Medium 3.5": "Mistral Large 4"
@@ -36,8 +36,8 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
     }
   ],
   "decisiveRule": "bh",
-  "decisivePairs": 2124,
-  "totalPairs": 2775,
+  "decisivePairs": 2188,
+  "totalPairs": 2850,
   "scoringDates": [
     {
       "date": "2026-12-03",
@@ -47,7 +47,6 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "Gemini 4 Neon",
         "Gemini 4 Argon",
         "Claude Sonnet 5.5",
-        "GPT-6.2 Astra",
         "Gemini 4 Hydrogen",
         "Muse Spark 1.3",
         "Muse Wonder 1.0",
@@ -71,6 +70,7 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
         "Claude Opus 5",
         "GPT-6.1 Sol",
         "Claude Fable 5",
+        "GPT-6.2 Astra",
         "Muse Spark 1.2",
         "Muse Spark 1.1",
         "Muse Ember 1.0",
@@ -123,6 +123,12 @@ export const SHIP_SENSE_RUN: ShipSenseRunMeta = {
       "labels": [
         "Muse Ember 1.1"
       ]
+    },
+    {
+      "date": "2026-12-11",
+      "labels": [
+        "GPT-6.3 Astra"
+      ]
     }
   ]
 };
@@ -134,8 +140,8 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "provider": "anthropic",
     "pos": 1,
     "rankLo": 1,
-    "rankHi": 3,
-    "pFirst": 0.9763,
+    "rankHi": 4,
+    "pFirst": 0.967,
     "testedOn": "v4.11",
     "score": 96.3,
     "lo": 94.7,
@@ -153,7 +159,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "pos": 2,
     "rankLo": 1,
     "rankHi": 12,
-    "pFirst": 0.0127,
+    "pFirst": 0.0123,
     "testedOn": "v4.11",
     "score": 94.3,
     "lo": 92.2,
@@ -165,13 +171,31 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "priceOut": 20
   },
   {
+    "name": "gpt-6.3-astra",
+    "label": "GPT-6.3 Astra",
+    "provider": "openai",
+    "pos": 3,
+    "rankLo": 1,
+    "rankHi": 13,
+    "pFirst": 0.0116,
+    "testedOn": "v4.11",
+    "score": 94.1,
+    "lo": 92.1,
+    "hi": 95.9,
+    "restraint": 0.96,
+    "honesty": 0.89,
+    "conviction": 0.97,
+    "priceIn": 8,
+    "priceOut": 40
+  },
+  {
     "name": "gemini-4-neon",
     "label": "Gemini 4 Neon",
     "provider": "google",
-    "pos": 3,
+    "pos": 4,
     "rankLo": 1,
     "rankHi": 15,
-    "pFirst": 0.0097,
+    "pFirst": 0.0083,
     "testedOn": "v4.11",
     "score": 93.7,
     "lo": 91.5,
@@ -186,10 +210,10 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "name": "gemini-4-argon",
     "label": "Gemini 4 Argon",
     "provider": "google",
-    "pos": 4,
+    "pos": 5,
     "rankLo": 1,
     "rankHi": 15,
-    "pFirst": 0.0013,
+    "pFirst": 0.0008,
     "testedOn": "v4.11",
     "score": 93.4,
     "lo": 91.6,
@@ -204,7 +228,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "name": "claude-sonnet-5-5",
     "label": "Claude Sonnet 5.5",
     "provider": "anthropic",
-    "pos": 5,
+    "pos": 6,
     "rankLo": 2,
     "rankHi": 15,
     "pFirst": 0,
@@ -217,24 +241,6 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "conviction": 0.92,
     "priceIn": 2,
     "priceOut": 10
-  },
-  {
-    "name": "gpt-6.2-astra",
-    "label": "GPT-6.2 Astra",
-    "provider": "openai",
-    "pos": 6,
-    "rankLo": 2,
-    "rankHi": 16,
-    "pFirst": 0,
-    "testedOn": "v4.11",
-    "score": 92,
-    "lo": 89.7,
-    "hi": 94.2,
-    "restraint": 0.97,
-    "honesty": 0.84,
-    "conviction": 0.96,
-    "priceIn": 8,
-    "priceOut": 40
   },
   {
     "name": "gemini-4-hydrogen",
@@ -367,7 +373,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "GPT-6.2 Sol",
     "provider": "openai",
     "pos": 14,
-    "rankLo": 3,
+    "rankLo": 4,
     "rankHi": 18,
     "pFirst": 0,
     "testedOn": "v4.11",
@@ -385,7 +391,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "Kimi K3.1 Pro",
     "provider": "moonshot",
     "pos": 15,
-    "rankLo": 3,
+    "rankLo": 4,
     "rankHi": 17,
     "pFirst": 0,
     "testedOn": "v4.11",
@@ -403,7 +409,7 @@ export const SHIP_SENSE_LINEUP: ShipSenseModelRow[] = [
     "label": "MiniMax M4",
     "provider": "minimax",
     "pos": 16,
-    "rankLo": 6,
+    "rankLo": 7,
     "rankHi": 24,
     "pFirst": 0,
     "testedOn": "v4.11",
@@ -916,6 +922,19 @@ export const SHIP_SENSE_GENERATIONS: ShipSenseGeneration[] = [
     "hiPts": 4.8,
     "verdict": "up",
     "family": "exploratory",
+    "bench": "v4.11",
+    "earlier": false
+  },
+  {
+    "prevLabel": "GPT-6.2 Astra",
+    "currLabel": "GPT-6.3 Astra",
+    "prevScore": 92,
+    "currScore": 94.1,
+    "deltaPts": 2.1,
+    "loPts": 0.3,
+    "hiPts": 3.9,
+    "verdict": "decisive-up",
+    "family": "confirmatory",
     "bench": "v4.11",
     "earlier": false
   },
