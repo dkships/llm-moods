@@ -4,6 +4,31 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-11 — Two more trial leakers from the GPT-6.3 Astra launch thread
+
+David pointed at the r/singularity launch thread for GPT-6.3 Astra, where the
+comments name leakers. Scraped it once through the Reddit actor (post plus 200 of
+281 comments, Apify-reported $0.01; about $0.29 at event prices, outside the
+`scraper_runs` ledger) using a temporary gated helper edge function, since the
+Apify token exists only as an edge secret. The helper was deleted afterwards.
+
+Names in the comments: "Leo" (`synthwavedd`, tracked), "Lyra" (`lyraxana`,
+tracked), `icedritual` and "Chris GPT" (`ChrisGPT`). Checked against our own rows:
+
+- `icedritual`: never scraped as an author. Other posters credit the account with
+  calling Claude Fable 5.2 35 minutes early and the GPT-6.2 Astra and Sol names and
+  date 8 hours early (X 11-18, Bluesky 12-09). The thread says the account posts a
+  day or a few hours before a release.
+- `ChrisGPT`: 2 rows as an author (October, product opinion, no claims), cited in 4
+  more, including as the source for early enterprise access to Fable 5.5 (10-26).
+  The thread says he called GPT-6.3 Astra one day early. He describes himself as an
+  OpenAI fan, so his opinion posts could lean ChatGPT's way.
+
+Both added on trial, untracked tier, to the roundup lane (migration
+`20261211231500_roundup_trial_leakers_2.sql`, 461 of about 512 characters). Those
+track records are other posters' claims, not checked against the original posts.
+Re-audit around 2027-01-09 with `legit_api` and `chetaslua`.
+
 ## 2026-12-10 (night, close) — r/LocalLLaMA dropped, research articles re-checked
 
 **r/LocalLLaMA** removed at David's request (migration
