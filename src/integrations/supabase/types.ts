@@ -681,6 +681,22 @@ export type Database = {
           unclassified_posts: number
         }[]
       }
+      get_leaker_candidates: {
+        Args: { p_handles: string[]; p_limit?: number }
+        Returns: {
+          author_followers: number
+          author_handle: string
+          author_verified: boolean
+          content: string
+          id: string
+          posted_at: string
+          quoted_status_id: string
+          score: number
+          source: string
+          source_url: string
+          title: string
+        }[]
+      }
       get_noisy_authors: {
         Args: { p_days?: number; p_min_posts?: number; p_source: string }
         Returns: {
