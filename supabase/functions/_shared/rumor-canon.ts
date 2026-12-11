@@ -65,6 +65,9 @@ export const TRACKED_LEAKER_HANDLES: ReadonlySet<string> = new Set([
   "testingcatalog.com",
   "m1astra",
   "lyraxana",
+  // Posts a version and a day, hours before launch: Fable 5.2 (2026-11-09),
+  // GPT-6.2 (11-17) and GPT-6.3 Astra (12-11), each checked against the post.
+  "icedritual",
 ]);
 
 // Security researchers and reverse engineers with a demonstrated primary-
@@ -602,6 +605,18 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       releasedOn: "2026-11-17",
     },
     {
+      // Shipped 2026-12-11 as GPT-6.3 Astra alone, with no Sol, Terra or Luna.
+      // A numbered "GPT-6.3 Sol", "GPT-6.3 Terra" or "GPT-6.3 Luna" label
+      // keeps its own key and stays on the radar.
+      key: "gpt63",
+      label: "GPT-6.3",
+      codename: null,
+      aliases: ["gpt63", "gpt63astra"],
+      released: true,
+      releasePrompt: "GPT-6.3 (Astra) and earlier",
+      releasedOn: "2026-12-11",
+    },
+    {
       // The rumored GPT-6 Terra never shipped (GPT-6 launched without a mid
       // tier); GPT-6.1 Terra took that slot on 2026-10-26. Codename-only "Terra"
       // rows meant this tier, so they retire with it; any numbered spelling
@@ -982,6 +997,11 @@ export function splitCompoundLabel(label: string | null | undefined): string[] {
   return parts;
 }
 
+// The OpenAI tier that ships under the bare generation number: every
+// generation since GPT-6 has had an Astra. Sol, Terra and Luna have shipped
+// late or not at all, so a numbered label for one of them keeps its own key.
+const GENERATION_TIERS: ReadonlySet<string> = new Set(["astra"]);
+
 /**
  * Resolve a (family, label, codename) to a canonical version identity. Splits
  * compound labels/codenames and matches each component against the family's
@@ -1009,10 +1029,15 @@ function canonicalChatGptGeneration(
   const rawSuffix = cleanStr(
     (match[2] ?? "").replace(/^[\s\-\u2013\u2014:·/|,()]+/, ""),
   );
-  const cleanCodename = cleanStr(codename);
+  let cleanCodename = cleanStr(codename);
   if (rawSuffix) {
-    if (!cleanCodename) return null;
     const suffixParts = splitCompoundLabel(rawSuffix).map(squash).filter(Boolean);
+    // "6.3-Astra" with no separate codename: a flagship tier names the
+    // generation itself, so the suffix is the codename.
+    if (!cleanCodename && suffixParts.length > 0 && suffixParts.every((part) => GENERATION_TIERS.has(part))) {
+      cleanCodename = rawSuffix;
+    }
+    if (!cleanCodename) return null;
     const codenameParts = new Set(splitCompoundLabel(cleanCodename).map(squash).filter(Boolean));
     if (suffixParts.length === 0 || suffixParts.some((part) => !codenameParts.has(part))) {
       return null;
@@ -1034,20 +1059,32 @@ export function canonicalVersionKey(
 ): { key: string | null; label: string | null; codename: string | null } {
   const fam = (family ?? "").toLowerCase();
   const entries = FAMILY_ALIASES[fam as TrackedFamily] ?? [];
-  const candidates = [...splitCompoundLabel(label), ...splitCompoundLabel(codename)];
-  for (const cand of candidates) {
-    const q = squash(cand);
-    if (q.length < 2) continue;
-    for (const e of entries) {
-      if (e.aliases.includes(q)) {
-        return { key: e.key, label: e.label, codename: e.codename };
-      }
+  const aliasMatch = (candidates: string[]) => {
+    for (const cand of candidates) {
+      const q = squash(cand);
+      if (q.length < 2) continue;
+      const entry = entries.find((e) => e.aliases.includes(q));
+      if (entry) return { key: entry.key, label: entry.label, codename: entry.codename };
     }
-  }
+    return null;
+  };
+
+  // A stated version outranks a codename: "Astra" alone means the released
+  // GPT-6, but "GPT-6.4" with codename "Astra" is a new generation.
+  const fromLabel = aliasMatch(splitCompoundLabel(label));
+  if (fromLabel) return fromLabel;
+
   if (fam === "chatgpt") {
     const generation = canonicalChatGptGeneration(label, codename);
-    if (generation) return generation;
+    if (generation) {
+      // Catalogued generations keep their own label and release flags.
+      return aliasMatch([generation.key]) ?? generation;
+    }
   }
+
+  const fromCodename = aliasMatch(splitCompoundLabel(codename));
+  if (fromCodename) return fromCodename;
+
   const fallback = squash(label || codename || "");
   return {
     key: fallback.length >= 2 ? fallback : null,
@@ -1130,7 +1167,10 @@ export function isReleasedVersion(
   if (!cleanStr(label) && BARE_CODENAME_TOKENS.has(squash(codename))) return true;
   // Family-prefixed spellings ("Claude Sonnet 5") fall past the alias map; strip
   // a leading family stem and re-test the squashed remainder.
-  for (const raw of [label, codename]) {
+  // A stated version outranks a codename here too: "GPT-6.4" with codename
+  // "Astra" must not retire on the released GPT-6's "astra" alias.
+  const spellings = cleanStr(label) ? [label] : [codename];
+  for (const raw of spellings) {
     const q = squash(raw);
     if (!q) continue;
     if (RELEASED_TOKENS.has(q)) return true;

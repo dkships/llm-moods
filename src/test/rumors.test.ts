@@ -242,8 +242,8 @@ describe("buildContribution", () => {
   });
 
   it("accepts a punctuation-variant label for an unreleased version", () => {
-    const raw: RawClaim = { is_rumor: true, target_family: "chatgpt", version_label: "GPT-6.3", is_unreleased: true };
-    const c = buildContribution(raw, source, "GPT-6,3 dropping next week per a leaker");
+    const raw: RawClaim = { is_rumor: true, target_family: "chatgpt", version_label: "GPT-6.4", is_unreleased: true };
+    const c = buildContribution(raw, source, "GPT-6,4 dropping next week per a leaker");
     expect(c).not.toBeNull();
     expect(c!.modelSlug).toBe("chatgpt");
   });
@@ -252,13 +252,13 @@ describe("buildContribution", () => {
     const raw: RawClaim = {
       is_rumor: true,
       target_family: "chatgpt",
-      version_label: "GPT-6.3 Sol",
+      version_label: "GPT-6.4 Sol",
       codename: "Sol",
       is_unreleased: true,
     };
-    const c = buildContribution(raw, source, "GPT-6.3 Sol was spotted in testing");
-    expect(c?.versionKey).toBe("gpt63");
-    expect(c?.versionLabel).toBe("GPT-6.3");
+    const c = buildContribution(raw, source, "GPT-6.4 Sol was spotted in testing");
+    expect(c?.versionKey).toBe("gpt64");
+    expect(c?.versionLabel).toBe("GPT-6.4");
     expect(c?.codename).toBe("Sol");
   });
 
@@ -887,13 +887,14 @@ describe("isSupersededVersion", () => {
     expect(isSupersededVersion("claude", "Opus 5.1", "Marshmallow")).toBe(true);
     expect(isSupersededVersion("claude", "Fable 5 Extra", null)).toBe(true);
     expect(isSupersededVersion("chatgpt", "GPT-6.1 Astra Max", null)).toBe(true); // GPT-6.2 shipped 2026-11-17
+    expect(isSupersededVersion("chatgpt", "GPT-6.2 Astra Max", null)).toBe(true); // GPT-6.3 shipped 2026-12-11
   });
 
   it("keeps newer versions, other lines, and variants of the current generation", () => {
     expect(isSupersededVersion("claude", "Opus 6", null)).toBe(false);
     expect(isSupersededVersion("claude", "Sonnet 5.5", null)).toBe(false);
     expect(isSupersededVersion("claude", "Fable 5.5", null)).toBe(false);
-    expect(isSupersededVersion("chatgpt", "GPT-6.2 Astra Max", null)).toBe(false);
+    expect(isSupersededVersion("chatgpt", "GPT-6.3 Astra Max", null)).toBe(false);
     expect(isSupersededVersion("grok", "Grok 4.8", null)).toBe(false);
     // Tiers compare only within the tier: 3.8 Flash shipping says nothing about 3.5 Pro.
     expect(isSupersededVersion("gemini", "Gemini 3.5 Pro", null)).toBe(false);
@@ -951,7 +952,7 @@ describe("isReleasedVersion", () => {
 
   it("keeps unreleased versions (no false positives)", () => {
     expect(isReleasedVersion("claude", "Opus 6", null)).toBe(false);
-    expect(isReleasedVersion("chatgpt", "GPT-6.3", null)).toBe(false);
+    expect(isReleasedVersion("chatgpt", "GPT-6.4", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini 4.5 Pro", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini 4.5 Flash", null)).toBe(false);
     expect(isReleasedVersion("grok", "Grok 5", null)).toBe(false);
@@ -989,9 +990,9 @@ describe("isReleasedVersion", () => {
     // codename-only "Terra" retires, but numbered Terra rumors stay.
     expect(isReleasedVersion("chatgpt", null, "Terra")).toBe(true);
     expect(isReleasedVersion("chatgpt", "GPT-6 Terra", null)).toBe(true);
-    expect(isReleasedVersion("chatgpt", "GPT-6.3", "Terra")).toBe(false);
+    expect(isReleasedVersion("chatgpt", "GPT-6.4", "Terra")).toBe(false);
     expect(isReleasedVersion("chatgpt", "GPT-7 Terra", null)).toBe(false);
-    expect(isReleasedVersion("chatgpt", "GPT-6.3", "Sol, Terra, Luna")).toBe(false);
+    expect(isReleasedVersion("chatgpt", "GPT-6.4", "Sol, Terra, Luna")).toBe(false);
     // Shipped 2026-11-17 as GPT-6.2 Astra and GPT-6.2 Sol, with no Terra or Luna.
     // The generation retires, codename rows included; a numbered "GPT-6.2 Terra"
     // label keeps its own key and stays on the radar.
@@ -1000,12 +1001,18 @@ describe("isReleasedVersion", () => {
     expect(isReleasedVersion("chatgpt", "GPT-6.2 Sol", null)).toBe(true);
     expect(isReleasedVersion("chatgpt", "GPT-6.2 Astra", null)).toBe(true);
     expect(isReleasedVersion("chatgpt", "GPT-6.2 Luna", null)).toBe(false);
+    // Shipped 2026-12-11 as GPT-6.3 Astra alone, with no Sol, Terra or Luna. The
+    // generation retires; a numbered "GPT-6.3 Sol" label keeps its own key and
+    // stays on the radar.
+    expect(isReleasedVersion("chatgpt", "GPT-6.3", null)).toBe(true);
+    expect(isReleasedVersion("chatgpt", "GPT-6.3 Astra", null)).toBe(true);
+    expect(isReleasedVersion("chatgpt", "GPT-6.3 Sol", null)).toBe(false);
     // Still pending, and must not be swept up by the entries above.
     expect(isReleasedVersion("claude", "Mythos 6", null)).toBe(false);
     expect(isReleasedVersion("claude", "Opus 5.1", null)).toBe(false);
     expect(isReleasedVersion("chatgpt", null, "Flare")).toBe(true);
     expect(isReleasedVersion("chatgpt", null, "Sunburst")).toBe(true);
-    expect(isReleasedVersion("chatgpt", "GPT-6.3", null)).toBe(false);
+    expect(isReleasedVersion("chatgpt", "GPT-6.4", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini 3.7 Pro", null)).toBe(false);
   });
 
@@ -1046,8 +1053,8 @@ describe("released model catalog", () => {
     expect(versionKeysFromReleaseText("GPT-5.6 Sol and GPT-Live are now available")).toEqual(
       expect.arrayContaining(["gpt56", "bidi"]),
     );
-    expect(versionKeysFromReleaseText("Today we're launching Grok 5 and GPT-6.3")).toEqual(
-      expect.arrayContaining(["grok5", "gpt63"]),
+    expect(versionKeysFromReleaseText("Today we're launching Grok 5 and GPT-6.4")).toEqual(
+      expect.arrayContaining(["grok5", "gpt64"]),
     );
   });
 });
@@ -1247,13 +1254,13 @@ describe("mergeRumorRows", () => {
     const out = mergeRumorRows([
       rrow({
         model_slug: "chatgpt",
-        version_label: "GPT-6.3",
+        version_label: "GPT-6.4",
         codename: "Sol, Terra, Luna",
         representative_sources: [{ url: "x", platform: "twitter" }],
       }),
       rrow({
         model_slug: "chatgpt",
-        version_label: "GPT-6.3 Sol",
+        version_label: "GPT-6.4 Sol",
         codename: "Sol",
         last_seen_at: "2026-06-24",
         representative_sources: [{ url: "b", platform: "bluesky" }],
@@ -1261,7 +1268,7 @@ describe("mergeRumorRows", () => {
     ]);
 
     expect(out).toHaveLength(1);
-    expect(out[0].version_label).toBe("GPT-6.3");
+    expect(out[0].version_label).toBe("GPT-6.4");
     expect(out[0].codename).toBe("Sol, Terra, Luna");
     expect(out[0].mention_count).toBe(2);
     expect(out[0].platform_count).toBe(2);
@@ -1402,7 +1409,7 @@ describe("mergeRumorRows", () => {
     const repeated = mergeRumorRows([
       rrow({
         model_slug: "chatgpt",
-        version_label: "GPT-6.3",
+        version_label: "GPT-6.4",
         mention_count: 2,
         platform_count: 1,
         representative_sources: [
@@ -1600,5 +1607,55 @@ describe("isRumorEtaPast", () => {
     const eta = { eta_text: "December 3", last_seen_at: "2026-12-01T12:00:00Z" };
     expect(isRumorEtaPast(eta, new Date("2026-12-04T07:30:00Z"))).toBe(false);
     expect(isRumorEtaPast(eta, new Date("2026-12-04T12:30:00Z"))).toBe(true);
+  });
+});
+
+// icedritual posts a version and a day and nothing else ("6.3-Astra today :)").
+// Before 2026-12-11 the bare codename alias "astra" beat the stated version,
+// so every "6.x Astra" claim was filed under the released GPT-6.
+describe("numbered Astra claims keep their own generation", () => {
+  it("lets a stated version outrank a reused codename", () => {
+    expect(canonicalVersionKey("chatgpt", "GPT-6.4", "Astra")).toEqual({ key: "gpt64", label: "GPT-6.4", codename: "Astra" });
+    expect(canonicalVersionKey("chatgpt", "6.4", "Astra").key).toBe("gpt64");
+    expect(isReleasedVersion("chatgpt", "GPT-6.4", "Astra")).toBe(false);
+  });
+
+  it("reads a bare flagship suffix as the generation's codename", () => {
+    expect(canonicalVersionKey("chatgpt", "6.4-Astra", null)).toEqual({ key: "gpt64", label: "GPT-6.4", codename: "Astra" });
+    expect(isReleasedVersion("chatgpt", "6.2-Astra", null)).toBe(true);
+  });
+
+  it("still keeps other tiers and bare codenames where they were", () => {
+    expect(canonicalVersionKey("chatgpt", "GPT-6.4 Terra", null).key).toBe("gpt64terra");
+    expect(canonicalVersionKey("chatgpt", "GPT-6.4 Sol", null).key).toBe("gpt64sol");
+    expect(canonicalVersionKey("chatgpt", "GPT-6.4 Mini", null).key).toBe("gpt64mini");
+    expect(canonicalVersionKey("chatgpt", null, "Astra").key).toBe("gpt6");
+    expect(canonicalVersionKey("chatgpt", "GPT-6", "Astra").key).toBe("gpt6");
+  });
+
+  it("opens a card from one terse post by a tracked leaker", () => {
+    const source: SourceRef = {
+      url: "https://x.com/icedritual/status/2131323670509617231",
+      platform: "twitter",
+      handle: "icedritual",
+      posted_at: "2026-12-11T09:42:15Z",
+    };
+    const claim: RawClaim = {
+      is_rumor: true,
+      target_family: "chatgpt",
+      version_label: "6.4",
+      codename: "Astra",
+      is_unreleased: true,
+      claim_type: "imminent",
+      claim_summary: "GPT-6.4 Astra launches today.",
+      eta_text: "today",
+      eta_date: "2026-12-11",
+      claim_mode: "reported_information",
+      evidence_kind: "named_source",
+      confidence: 0.8,
+    };
+    const contribution = buildContribution(claim, source, "6.4-Astra today :)");
+    expect(contribution?.versionKey).toBe("gpt64");
+    expect(contribution?.source.source_quality).toBe("tracked_leaker");
   });
 });

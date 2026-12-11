@@ -383,6 +383,16 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     url: "https://openai.com/index/introducing-gpt-6-2-astra-sol",
     notes: "Two models at once, in ChatGPT, Codex and the API the same day. Astra is $8/$40 per million tokens, 20% below GPT-6 Astra; Sol keeps GPT-6.1 Sol's $2/$10. OpenAI says both give better results with fewer output tokens.",
   },
+  {
+    id: "openai-gpt-6-3-astra-launch",
+    vendor: "openai",
+    modelSlug: "chatgpt",
+    eventDate: "2026-12-11",
+    eventType: "model_launch",
+    title: "GPT-6.3 Astra launch",
+    url: "https://openai.com/index/introducing-gpt-6-3-astra",
+    notes: "Astra alone, with no new Sol, Terra or Luna. Rolling out in ChatGPT and Codex on paid plans and in the API the same day. $8/$40 per million tokens, unchanged from GPT-6.2 Astra.",
+  },
 ];
 
 export function getEventsForModel(slug: string | undefined): VendorEvent[] {

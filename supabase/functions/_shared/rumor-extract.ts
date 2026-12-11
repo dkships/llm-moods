@@ -131,7 +131,24 @@ export const RUMOR_SYSTEM_PROMPT =
   "- eta_date: ISO date (YYYY-MM-DD) only for an exact calendar day or explicitly stated anchor date " +
   "(e.g. 'by July 1', 'week of July 30'). For vague windows like 'this week', 'next week', 'soon', " +
   "'mid-July', or 'Q3', set eta_date to null and preserve the phrase in eta_text.\n" +
-  "- confidence: 0..1 that the post genuinely asserts non-public information, not the probability that the model will eventually exist.";
+  "- confidence: 0..1 that the post genuinely asserts non-public information, not the probability that the model will eventually exist.\n\n" +
+  "A post header may say `author: vetted leaker`: an account with a record of calling launches before they happen. " +
+  "When such an author flatly states a version or codename with a stage or timing (e.g. '6.3-Astra today'), the author is the source: " +
+  "record it as is_rumor true, claim_mode reported_information, evidence_kind named_source, even with no other evidence in the post. " +
+  "If the maker is not named, infer target_family from the model name. 'today' or 'tomorrow' is an exact day: set eta_date from the post's date. " +
+  "Their questions, jokes, opinions and replies that name no model are still not rumors.";
+
+// One line per post in the user turn. The author tag is the only way the
+// extractor can tell a vetted leaker's terse call from an anonymous guess.
+export function rumorPostHeader(
+  index: number,
+  platform: string,
+  postedAt: string | null | undefined,
+  sourceQuality: string,
+): string {
+  const author = sourceQuality === "tracked_leaker" ? ", author: vetted leaker" : "";
+  return `POST ${index} [${platform}, ${postedAt ?? "unknown date"}${author}]`;
+}
 
 export interface RumorRequestOptions {
   toolChoice?: ToolChoiceMode;
