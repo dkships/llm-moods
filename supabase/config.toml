@@ -44,3 +44,6 @@ verify_jwt = false
 
 [functions.classifier-eval-batch]
 verify_jwt = false
+
+[functions.helper-apify-reddit-post]
+verify_jwt = false
