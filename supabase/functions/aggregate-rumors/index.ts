@@ -22,7 +22,9 @@ import {
 } from "../_shared/rumor-rollup.ts";
 import {
   canonicalVersionKey,
+  inferSourceQuality,
   isReleasedVersion,
+  TRACKED_LEAKER_HANDLES,
   versionKeysFromReleaseText,
 } from "../_shared/rumor-canon.ts";
 import { deriveReleasedTokens, openAiReleasedTokensFromRss } from "../_shared/released-models.ts";
@@ -31,6 +33,7 @@ import { readToolInput } from "../_shared/claude-request.ts";
 import {
   RECORD_RUMORS_TOOL_NAME,
   RUMOR_DEFAULT_MODEL,
+  rumorPostHeader,
   rumorRequestBody,
 } from "../_shared/rumor-extract.ts";
 
@@ -38,7 +41,9 @@ import {
 // changes — Lovable deploys can silently ship stale code, and this field in
 // the run summary (response body + error_log context) is the only external
 // deploy check.
-const CODE_VERSION = "2026-12-11.1";
+// 2026-12-11.2 = tracked leakers' posts skip the leak-lexicon gate and reach
+// the extractor tagged as a vetted leaker.
+const CODE_VERSION = "2026-12-11.2";
 const SOURCE = "aggregate-rumors";
 const LOCK_KEY = "rumor-aggregate";
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
@@ -50,6 +55,8 @@ const OPENAI_NEWS_RSS_URL = "https://openai.com/news/rss.xml";
 // sentiment classifier's one-result-per-post, so a big batch risks max_tokens
 // truncation of the array (the token cap lives in _shared/rumor-extract.ts).
 const CANDIDATE_LIMIT = 200;
+// Tracked leakers post a handful of times a day between them.
+const LEAKER_CANDIDATE_LIMIT = 50;
 const EXTRACT_BATCH_SIZE = 10;
 const EXTRACT_CONCURRENCY = 4;
 // A hung Anthropic request must not eat the edge function's 400 s budget.
@@ -170,7 +177,7 @@ async function extractAll(
       if (bIdx >= batches.length) return;
       const batch = batches[bIdx];
       const userBlock = batch
-        .map((c, i) => `POST ${i} [${c.row.source}, ${c.row.posted_at ?? "unknown date"}]: ${c.postText}`)
+        .map((c, i) => `${rumorPostHeader(i, c.row.source, c.row.posted_at, inferSourceQuality(c.source))}: ${c.postText}`)
         .join("\n\n");
       try {
         const call = await callAnthropic(apiKey, model, userBlock);
@@ -281,7 +288,18 @@ Deno.serve(async (req) => {
     const { data: rows, error: candErr } = await supabase.rpc("get_rumor_candidates", { p_limit: CANDIDATE_LIMIT });
     if (candErr) throw new Error(`get_rumor_candidates failed: ${candErr.message}`);
 
-    const candidates: Candidate[] = (rows ?? [])
+    // A tracked leaker's post is a candidate whatever its wording: "6.3-Astra
+    // today :)" matches nothing in the lexicon.
+    const { data: leakerRows, error: leakerErr } = await supabase.rpc("get_leaker_candidates", {
+      p_handles: [...TRACKED_LEAKER_HANDLES],
+      p_limit: LEAKER_CANDIDATE_LIMIT,
+    });
+    if (leakerErr) throw new Error(`get_leaker_candidates failed: ${leakerErr.message}`);
+
+    const lexiconUrls = new Set((rows ?? []).map((r: CandidateRow) => r.source_url));
+    const leakerOnlyRows = (leakerRows ?? []).filter((r: CandidateRow) => !lexiconUrls.has(r.source_url));
+
+    const candidates: Candidate[] = [...(rows ?? []), ...leakerOnlyRows]
       .filter((r: CandidateRow) => r.source_url)
       .map((r: CandidateRow) => {
         const title = r.title ?? "";
@@ -461,6 +479,7 @@ Deno.serve(async (req) => {
       status: "complete",
       code_version: CODE_VERSION,
       candidates: candidates.length,
+      leaker_candidates: leakerOnlyRows.length,
       checked_posts: checkedPosts,
       failed_candidates: failedCandidates,
       contributions: contributions.length,

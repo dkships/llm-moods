@@ -39,13 +39,16 @@ import {
 } from "../_shared/utils.ts";
 import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 import { expandRumorPlaceholder, loadRumorTerms } from "../_shared/search-terms.ts";
+import { matchTrustedPost, TRUSTED_HANDLE_KEY, trustedAuthorSet } from "../_shared/trusted-authors.ts";
 
 const SOURCE = "scrape-twitter";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
 // 2026-11-17.1 = the rumor lane's {ACTIVE_RUMORS} placeholder is filled from
 // the live radar instead of a hand-kept codename list.
 // 2026-12-10.1 = shared insert drops half-cut emoji (no code change here).
-const CODE_VERSION = "2026-12-10.1";
+// 2026-12-11.1 = `trusted_handle` config rows: those authors' posts skip the
+// length and news-share checks and match a codename with no context word.
+const CODE_VERSION = "2026-12-11.1";
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.15;
 // Actor is config-driven (`scraper_config.actor_id`); flip back to
 // apidojo/tweet-scraper with no redeploy. xquik ($0.00015/tweet, no run fee)
@@ -268,6 +271,7 @@ async function runApifyPath(
   }
 
   const cutoff = new Date(Date.now() - 24 * 3600000);
+  const trustedAuthors = trustedAuthorSet(getConfigValues(config, TRUSTED_HANDLE_KEY));
   const candidates: {
     text: string;
     matchedSlugs: string[];
@@ -290,7 +294,13 @@ async function runApifyPath(
 
     const text = (tweet.text || tweet.full_text || "").slice(0, 2000);
     if (!text) continue;
-    if (!meetsMinLength(text, "")) {
+
+    // apidojo: author.userName; xquik: author.username.
+    const screenName = tweet.username || tweet.user?.screen_name || tweet.screen_name || tweet.author?.userName || tweet.author?.username || "";
+    // A trusted author's whole post can be "6.3-Astra today :)".
+    const fromTrustedAuthor = trustedAuthors.has(String(screenName).toLowerCase());
+
+    if (!fromTrustedAuthor && !meetsMinLength(text, "")) {
       summary.contentSkipped++;
       continue;
     }
@@ -298,6 +308,7 @@ async function runApifyPath(
     // aggregator retire a just-launched model; both still classify `irrelevant`
     // downstream, so vibes scores are unaffected.
     if (
+      !fromTrustedAuthor &&
       isLikelyNonExperienceShare(text, "") &&
       !isRumorOrReleaseCandidate(text, "")
     ) {
@@ -305,15 +316,16 @@ async function runApifyPath(
       continue;
     }
 
-    const matchedSlugs = matchModels(text, keywords);
+    const matchedSlugs = fromTrustedAuthor ? matchTrustedPost(text, keywords) : matchModels(text, keywords);
     if (matchedSlugs.length === 0) {
       if (unmatchedSamples.length < 5) unmatchedSamples.push(text.slice(0, 120));
       continue;
     }
     summary.filtered_candidates++;
+    if (fromTrustedAuthor) {
+      (summary as any).trustedAuthorPosts = ((summary as any).trustedAuthorPosts ?? 0) + 1;
+    }
 
-    // apidojo: author.userName; xquik: author.username.
-    const screenName = tweet.username || tweet.user?.screen_name || tweet.screen_name || tweet.author?.userName || tweet.author?.username || "";
     // Both actors return an author object with verified + follower signals; capture
     // them so credible leaker tweets can outrank raw Reddit upvote-volume.
     const tweetAuthor = tweet.author || tweet.user || {};
