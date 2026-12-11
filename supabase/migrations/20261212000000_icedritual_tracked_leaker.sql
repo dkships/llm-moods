@@ -29,6 +29,19 @@ CREATE INDEX IF NOT EXISTS idx_scraped_posts_leaker_candidates
     AND author_handle IS NOT NULL
     AND posted_at >= '2026-11-28 00:00:00+00'::timestamptz;
 
+-- A lane of his own (the seventh). In the shared roundup lane his morning
+-- post was crowded out by chattier accounts: the first run on the new code
+-- still returned nothing from him, the first run with this lane returned it.
+-- He has posted 9 times in all, so the lane costs at most apidojo's
+-- 50-tweet query minimum, $0.02 a run.
+INSERT INTO public.scraper_config (scraper, key, value)
+SELECT 'scrape-twitter', 'search_term', 'from:icedritual -filter:retweets'
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.scraper_config
+  WHERE scraper = 'scrape-twitter' AND key = 'search_term'
+    AND value = 'from:icedritual -filter:retweets'
+);
+
 INSERT INTO public.scraper_config (scraper, key, value)
 SELECT 'scrape-twitter', 'trusted_handle', 'icedritual'
 WHERE NOT EXISTS (

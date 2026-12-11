@@ -4,6 +4,57 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-11 (late) — icedritual tracked, and the four things that kept his posts out
+
+David asked for the X account `icedritual` to be included properly. The account is
+anonymous (display name "PM", no bio, joined March 2026, about 34,000 followers, 9
+posts in all) and exists only on X. Three calls, each read from the original post
+through fxtwitter:
+
+| Posted (UTC) | Post | Outcome |
+|---|---|---|
+| 11-09 17:55 | "Fable 5.2 launching in 35 minutes. You heard it from me first :)" | launched that day |
+| 11-17 10:11 | "6.2-Astra and 6.2-Sol today :)" | launched that day |
+| 12-11 09:42 | "6.3-Astra today :)" | launched about 9 hours later |
+
+Nothing he writes could reach the radar. Four separate blocks, all fixed:
+
+1. `scrape-twitter` dropped "6.3-Astra today :)" as under 20 characters, and "Astra"
+   alone matches no model without a context word. Fix: `trusted_handle` config rows
+   (`_shared/trusted-authors.ts`, code `2026-12-11.1`). Those authors' posts skip the
+   length and news-share checks and match a codename with no context word.
+2. In the shared roundup lane his morning post was crowded out by chattier accounts.
+   The first run on the new code returned nothing from him; with a lane of his own
+   (`from:icedritual -filter:retweets`, the seventh) the next run ingested it.
+3. `get_rumor_candidates` only returns posts matching the leak lexicon, and "today"
+   is not in it. Fix: `get_leaker_candidates` returns unchecked posts by
+   `TRACKED_LEAKER_HANDLES` whatever their wording (2.2 s unindexed, 78 ms with
+   `idx_scraped_posts_leaker_candidates`), and the extractor sees
+   `author: vetted leaker` in the post header with a prompt rule to match.
+4. `canonicalVersionKey` matched the codename alias before the stated version, so
+   "GPT-6.3" with codename "Astra" resolved to the released GPT-6. That is why the
+   radar never showed a GPT-6.3 card. A stated version now outranks a codename, and a
+   bare "6.4-Astra" label reads as GPT-6.4 with codename Astra.
+
+`icedritual` is in `TRACKED_LEAKER_HANDLES`, so one post of his can open a card.
+
+Live check (aggregate-rumors `2026-12-11.2`): 73 candidates, 47 of them tracked-leaker
+posts that had never reached the extractor, 2 contributions, 0 failures. His 12-11 post
+was ingested as ChatGPT and extracted to no claims, which is correct now that GPT-6.3
+is in the released set. **Not yet seen live:** a terse call for a model that is still
+unreleased. The catalog path is unit-tested; the extractor's reading of it is not.
+Check `rumor_data` on his next post.
+
+Timing: X runs at 04:06 and 16:06 UTC. His two OpenAI calls were posted around 10:00
+UTC for launches around 18:00-19:00, so the 16:06 run would have caught both about two
+hours ahead. The Fable 5.2 call, 35 minutes ahead, would have been caught after launch.
+
+Cost: the lane adds at most $0.02 a run ($1.20 a month) if apidojo bills its 50-tweet
+query minimum. Three extra X runs were triggered by hand today for testing.
+
+The Astra 6.3 release session was editing the same checkout; the catalog fix and the
+tracked handle went out in its commit 8e065f8, the rest in e759980.
+
 ## 2026-12-11 — Two more trial leakers from the GPT-6.3 Astra launch thread
 
 David pointed at the r/singularity launch thread for GPT-6.3 Astra, where the
