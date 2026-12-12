@@ -140,7 +140,7 @@ export const SHIP_SENSE_VERDICT_TEXT: Record<ShipSenseVerdict, string> = {
   "decisive-up": "decisive upgrade",
   "suggestive-up": "not separated, leans up — not conclusive after correction",
   up: "not separated, leans up",
-  even: "dead even",
+  even: "not separated",
   down: "not separated, leans down",
   "suggestive-down": "not separated, leans down — not conclusive after correction",
   "decisive-down": "decisive downgrade",
