@@ -907,6 +907,15 @@ describe("isSupersededVersion", () => {
     expect(isSupersededVersion("claude", null, "Opus-Next", "2026-09-30T12:00:00Z")).toBe(false);
     expect(isSupersededVersion("claude", null, "Opus-Next", null)).toBe(false);
   });
+
+  it("retires an OpenAI tier placeholder only when that tier ships", () => {
+    // GPT-6.3 shipped as Astra alone on 2026-12-11; Sol last shipped 2026-11-17.
+    expect(isSupersededVersion("chatgpt", null, "Astra Next", "2026-12-07T00:35:03Z")).toBe(true);
+    expect(isSupersededVersion("chatgpt", "Astra Next", null, "2026-12-07T00:35:03Z")).toBe(true);
+    expect(isSupersededVersion("chatgpt", null, "Astra Next", "2026-12-20T12:00:00Z")).toBe(false);
+    expect(isSupersededVersion("chatgpt", null, "Sol Next", "2026-12-07T00:35:03Z")).toBe(false);
+    expect(isSupersededVersion("chatgpt", null, "Sol Next", "2026-11-10T12:00:00Z")).toBe(true);
+  });
 });
 
 describe("isReleasedVersion", () => {

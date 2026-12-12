@@ -1247,7 +1247,33 @@ const LATEST_RELEASE_BY_LINE: ReadonlyMap<string, LineRelease> = (() => {
 
 // "Opus-Next", "Opus new", "next Sonnet": a placeholder for whatever the line
 // ships next, not a version of its own.
-const NEXT_PLACEHOLDER_RE = /^(?:next[\s-]*)?(opus|sonnet|haiku|fable)(?:[\s-]*(?:next|new))?$/i;
+const NEXT_PLACEHOLDER_RE =
+  /^(?:next[\s-]*)?(opus|sonnet|haiku|fable|astra|sol|terra|luna)(?:[\s-]*(?:next|new))?$/i;
+
+// Newest recorded ship date per OpenAI tier, read from the catalog aliases:
+// "gpt63astra" released 2026-12-11 → "chatgpt:astra". Tiers ship separately, so
+// GPT-6.3 Astra must not retire a "Sol Next" rumor.
+const OPENAI_TIER_ALIAS_RE = /^gpt\d+(astra|sol|terra|luna)$/;
+
+const TIER_RELEASED_ON: ReadonlyMap<string, string> = (() => {
+  const latest = new Map<string, string>();
+  for (const entry of FAMILY_ALIASES.chatgpt) {
+    if (!entry.released || !entry.releasedOn) {
+      continue;
+    }
+    for (const alias of entry.aliases) {
+      const tier = alias.match(OPENAI_TIER_ALIAS_RE)?.[1];
+      if (!tier) {
+        continue;
+      }
+      const key = `chatgpt:${tier}`;
+      if (entry.releasedOn > (latest.get(key) ?? "")) {
+        latest.set(key, entry.releasedOn);
+      }
+    }
+  }
+  return latest;
+})();
 
 /**
  * Has a newer release already overtaken this rumor? Two cases:
@@ -1255,6 +1281,8 @@ const NEXT_PLACEHOLDER_RE = /^(?:next[\s-]*)?(opus|sonnet|haiku|fable)(?:[\s-]*(
  *   Opus 5.2 rumored, Opus 5.5 shipped      → superseded (older number, same line)
  *   "Opus-Next" last seen Sep 18, Opus 5.5
  *   shipped Sep 22                          → superseded (the "next" one arrived)
+ *   "Astra Next" last seen Dec 7, GPT-6.3
+ *   Astra shipped Dec 11                    → superseded (same, per OpenAI tier)
  *
  * Only numbered versions strictly below the newest release count, so a variant
  * of the current generation ("GPT-6 Mini") and anything newer stay on the radar.
@@ -1291,8 +1319,9 @@ export function isSupersededVersion(
     if (!m || !/next|new/i.test(text ?? "")) {
       continue;
     }
-    const latest = LATEST_RELEASE_BY_LINE.get(`${fam}:${m[1].toLowerCase()}`);
-    if (latest?.releasedOn && lastSeenAt.slice(0, 10) < latest.releasedOn) {
+    const lineKey = `${fam}:${m[1].toLowerCase()}`;
+    const releasedOn = LATEST_RELEASE_BY_LINE.get(lineKey)?.releasedOn ?? TIER_RELEASED_ON.get(lineKey);
+    if (releasedOn && lastSeenAt.slice(0, 10) < releasedOn) {
       return true;
     }
   }
