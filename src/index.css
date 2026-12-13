@@ -124,15 +124,9 @@
      See "ONE RHYTHM" in the UX & UI polish doc. */
   .text-hero {
     @apply font-display font-bold;
-    font-size: 40px;
+    font-size: clamp(2rem, 10vw, 4.5rem);
     line-height: 1.1;
     letter-spacing: -0.02em;
-  }
-  @media (min-width: 640px) {
-    .text-hero {
-      font-size: 72px;
-      line-height: 1.05;
-    }
   }
   .text-score-xl {
     @apply font-mono font-extrabold;
@@ -177,8 +171,14 @@
 
   /* A shared opening rhythm keeps every public page aligned with navigation. */
   .page-intro {
-    padding-top: clamp(2.5rem, 5vw, 4rem);
-    padding-bottom: 2.5rem;
+    padding-top: clamp(1.75rem, 5vw, 4rem);
+    padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .hero-backdrop {
+    background:
+      radial-gradient(ellipse 26rem 22rem at 85% 25%, hsl(var(--glow) / 0.11), transparent),
+      radial-gradient(ellipse 20rem 16rem at 10% 85%, hsl(var(--glow) / 0.055), transparent);
   }
 
   .glow-text {

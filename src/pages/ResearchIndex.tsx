@@ -121,20 +121,20 @@ const ResearchIndex = () => {
   return (
     <>
           <section className="container page-intro">
-            <div className="flex items-start justify-between gap-4">
-              <PageHeader
-                title="Research"
-                description="Independent analysis of AI model quality, sourced from the LLM Vibes data set."
-              />
-              <a
-                href="/research/feed.xml"
-                className={controlPill("group shrink-0")}
-                aria-label="Subscribe to the LLM Vibes Research RSS feed"
-              >
-                <Rss className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                RSS
-              </a>
-            </div>
+            <PageHeader
+              title="Research"
+              description="Independent analysis of AI model quality, sourced from the LLM Vibes data set."
+              aside={(
+                <a
+                  href="/research/feed.xml"
+                  className={controlPill("group shrink-0")}
+                  aria-label="Subscribe to the LLM Vibes Research RSS feed"
+                >
+                  <Rss className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  RSS
+                </a>
+              )}
+            />
           </section>
 
           <section className="container pb-12">

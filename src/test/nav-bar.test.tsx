@@ -40,7 +40,17 @@ describe("NavBar phone menu", () => {
   it("closes on Escape", () => {
     renderAt("/compare");
     fireEvent.click(menuButton());
+    screen.getAllByRole("link", { name: "Research" }).pop()?.focus();
     fireEvent.keyDown(window, { key: "Escape" });
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton()).toHaveFocus();
+  });
+
+  it("closes when the current page is selected", () => {
+    renderAt("/compare");
+    fireEvent.click(menuButton());
+    const links = screen.getAllByRole("link", { name: "Compare" });
+    fireEvent.click(links[links.length - 1]);
     expect(menuButton()).toHaveAttribute("aria-expanded", "false");
   });
 

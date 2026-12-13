@@ -251,7 +251,7 @@ const Compare = () => {
 
       <section className="container pb-8">
         {modelsLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" role="status" aria-live="polite">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-live="polite">
             <span className="sr-only">Loading models</span>
             <CardSkeleton />
             <CardSkeleton />
@@ -268,34 +268,34 @@ const Compare = () => {
         ) : (
           <>
             <Surface className="grid gap-5 lg:grid-cols-2 lg:gap-8">
-              <div role="group" aria-labelledby="compare-pick-a" className="flex flex-wrap items-center gap-2">
-                <span id="compare-pick-a" className="w-full text-meta text-text-tertiary sm:w-16">Model A</span>
-                {(models ?? []).map((m) => (
-                  <FilterChip
-                    key={`a-${m.slug}`}
-                    pressed={m.slug === modelA.slug}
-                    disabled={m.slug === modelB.slug}
-                    className={m.slug === modelB.slug ? TAKEN_CHIP_CLASS : ""}
-                    onClick={() => selectModel("a", m.slug)}
+              {(["a", "b"] as const).map((slot) => {
+                const [selected, taken] = slot === "a" ? [modelA, modelB] : [modelB, modelA];
+                const labelId = `compare-pick-${slot}`;
+
+                return (
+                  <div
+                    key={slot}
+                    role="group"
+                    aria-labelledby={labelId}
+                    className="grid grid-cols-2 items-center gap-2 min-[420px]:grid-cols-4 sm:grid-cols-[4rem_repeat(4,minmax(0,1fr))]"
                   >
-                    {m.name}
-                  </FilterChip>
-                ))}
-              </div>
-              <div role="group" aria-labelledby="compare-pick-b" className="flex flex-wrap items-center gap-2">
-                <span id="compare-pick-b" className="w-full text-meta text-text-tertiary sm:w-16">Model B</span>
-                {(models ?? []).map((m) => (
-                  <FilterChip
-                    key={`b-${m.slug}`}
-                    pressed={m.slug === modelB.slug}
-                    disabled={m.slug === modelA.slug}
-                    className={m.slug === modelA.slug ? TAKEN_CHIP_CLASS : ""}
-                    onClick={() => selectModel("b", m.slug)}
-                  >
-                    {m.name}
-                  </FilterChip>
-                ))}
-              </div>
+                    <span id={labelId} className="col-span-full text-meta text-text-tertiary sm:col-span-1">
+                      Model {slot.toUpperCase()}
+                    </span>
+                    {(models ?? []).map((m) => (
+                      <FilterChip
+                        key={m.slug}
+                        pressed={m.slug === selected.slug}
+                        disabled={m.slug === taken.slug}
+                        className={m.slug === taken.slug ? TAKEN_CHIP_CLASS : ""}
+                        onClick={() => selectModel(slot, m.slug)}
+                      >
+                        {m.name}
+                      </FilterChip>
+                    ))}
+                  </div>
+                );
+              })}
             </Surface>
 
             {/* One grid with shared row tracks (not two independent column
@@ -307,8 +307,8 @@ const Compare = () => {
                 adjacent sections stay comparable while scrolling instead of
                 requiring a scroll back up to compare. */}
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-x-6 md:gap-y-6">
-              <ModelCard m={modelA} showSparkline />
-              <ModelCard m={modelB} showSparkline />
+              <ModelCard m={modelA} />
+              <ModelCard m={modelB} />
 
               <ChartRow modelA={modelA} modelB={modelB} />
 

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { RESEARCH_POSTS } from "@/data/research-posts";
 
@@ -50,6 +50,7 @@ const FOCUS_RING =
 
 const NavBar = () => {
   const { pathname } = useLocation();
+  const toggle = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const items = NAV_ITEMS.filter((item) => item.to !== "/research" || RESEARCH_POSTS.length > 0);
@@ -68,6 +69,7 @@ const NavBar = () => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsMenuOpen(false);
+        toggle.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -85,7 +87,14 @@ const NavBar = () => {
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85">
+    <header
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setIsMenuOpen(false);
+        }
+      }}
+      className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85"
+    >
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -129,6 +138,7 @@ const NavBar = () => {
         {/* Phones: five labels don't fit beside the wordmark, so the row
             collapses to one button naming the current page. */}
         <button
+          ref={toggle}
           type="button"
           aria-expanded={isMenuOpen}
           aria-controls={menuId}
@@ -142,12 +152,18 @@ const NavBar = () => {
       </div>
 
       {isMenuOpen && (
-        <nav id={menuId} aria-label="Primary" className="border-t border-border/80 md:hidden">
+        <nav id={menuId} aria-label="Primary" className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem-1px)] overflow-y-auto overscroll-contain border-y border-border bg-background shadow-xl sm:max-h-[calc(100dvh-4rem-1px)] md:hidden">
           <ul className="container flex flex-col gap-1 py-3">
             {items.map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    if (pathname === item.to) {
+                      toggle.current?.focus();
+                    }
+                  }}
                   className={menuLinkClass(item.isActive(pathname))}
                   aria-current={item.isActive(pathname) ? "page" : undefined}
                 >

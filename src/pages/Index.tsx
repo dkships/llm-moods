@@ -1,14 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import ModelCard from "@/components/ModelCard";
+import ModelScores from "@/components/ModelScores";
 import SectionHeader from "@/components/SectionHeader";
-import Surface from "@/components/Surface";
 import useHead from "@/hooks/useHead";
-import { useModelsWithLatestVibes, usePrefetchModelDetail } from "@/hooks/useVibesData";
-import { formatTimeAgo } from "@/lib/vibes";
-import { CardSkeleton } from "@/components/Skeletons";
 // Teaser-only generated module — Index is in the entry chunk, and importing
 // the full snapshot here would hoist the whole lineup into the entry bundle
 // (a module shared with the lazy /benchmark chunk isn't split per-export).
@@ -20,80 +15,48 @@ const Index = () => {
     description: "Updated throughout the day, LLM Vibes tracks community sentiment for Claude, ChatGPT, Gemini, and Grok.",
     url: "/",
   });
-  const { data: models, isLoading, isError } = useModelsWithLatestVibes();
-  const prefetch = usePrefetchModelDetail();
-
-  const handleHover = useCallback((slug: string, id: string) => {
-    prefetch(slug, id);
-  }, [prefetch]);
-
-  // Oldest ingest across models — same honesty rule as the dashboard header: a
-  // stalled scraper must not be masked by the healthiest model.
-  const oldestModelIngestAt = (models || []).reduce<string | null>((oldest, model) => {
-    if (!model.lastUpdated) return oldest;
-    if (!oldest) return model.lastUpdated;
-    return new Date(model.lastUpdated).getTime() < new Date(oldest).getTime() ? model.lastUpdated : oldest;
-  }, null);
 
   return (
     <>
       {/* Hero */}
-      <section className="container relative overflow-hidden pb-14 pt-14 sm:pb-20 sm:pt-20">
-        <div className="pointer-events-none absolute -right-[18%] -top-40 h-[620px] w-[620px] rounded-full bg-[radial-gradient(ellipse_at_center,_hsl(var(--glow)/0.14)_0%,_hsl(var(--glow)/0.04)_36%,_transparent_68%)] sm:-right-[12%]" aria-hidden="true" />
-        <div className="pointer-events-none absolute -left-[24%] top-40 h-[420px] w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,_hsl(var(--glow)/0.06)_0%,_transparent_70%)] sm:-left-[8%]" aria-hidden="true" />
-        <div className="relative flex flex-col items-center text-center">
-          <p className="mb-6 text-mono-cap text-text-tertiary">Community sentiment, measured daily</p>
+      <section className="hero-backdrop py-9 sm:py-12 lg:py-16">
+        <div className="container flex flex-col items-center text-center">
+          <p className="mb-4 text-mono-cap text-text-tertiary">Community sentiment, measured daily</p>
           <h1 className="text-hero text-foreground">
             Is your AI having<br />
             a <span className="text-primary glow-text">bad day</span>?
           </h1>
-          <p className="mt-6 max-w-xl text-body text-text-secondary">
+          <p className="mt-4 max-w-xl text-balance text-body text-text-secondary">
             A daily read on how the community feels about each model.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Button asChild size="lg" variant="outline" className="min-h-12 gap-3 rounded-lg border-foreground bg-foreground text-meta text-background hover:bg-foreground/90 hover:text-background">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-1 sm:gap-4">
+            <Button asChild size="lg" variant="outline" className="min-h-12 gap-2 px-4 sm:px-8 rounded-lg border-foreground bg-foreground text-meta text-background hover:bg-foreground/90 hover:text-background">
               <Link to="/dashboard">
                 Check the Vibes
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="ghost" className="min-h-12 rounded-lg text-meta text-text-secondary hover:text-foreground">
+            <Button asChild size="lg" variant="ghost" className="min-h-12 rounded-lg px-3 sm:px-8 text-meta text-text-secondary hover:text-foreground">
               <Link to="/compare">Compare models</Link>
             </Button>
           </div>
-          <p className="mt-8 text-mono-cap text-text-tertiary">
-            Independent · 100% automated · open source
+          <p className="mt-5 text-balance text-mono-cap text-text-tertiary">
+            Independent · 100%&nbsp;automated · open&nbsp;source
           </p>
         </div>
       </section>
 
       {/* Live Vibes Preview */}
       <section className="border-y border-border bg-card/20">
-        <div className="container py-10 sm:py-14">
-            <div className="mb-5 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="container py-7 sm:py-10">
+          <ModelScores header={(updated) => (
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="text-section text-foreground">Live model scores</h2>
-              <span className="text-mono-cap text-text-tertiary">
-                {oldestModelIngestAt
-                  ? `Updated ${formatTimeAgo(oldestModelIngestAt)}`
-                  : "Updated throughout the day"}
+              <span className="text-meta text-text-tertiary">
+                {updated ?? "Updated throughout the day"}
               </span>
             </div>
-            {isLoading ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-live="polite">
-                {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : isError ? (
-              <Surface className="text-center" role="status" aria-live="polite">
-                <p className="text-section text-foreground">Model scores are unavailable</p>
-                <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
-              </Surface>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {(models || []).map((m) => (
-                  <ModelCard key={m.id} m={m} showSparkline onHover={handleHover} />
-                ))}
-              </div>
-            )}
+          )} />
         </div>
       </section>
 
@@ -162,7 +125,7 @@ const Index = () => {
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="flex min-w-0 items-baseline gap-3">
                     <span className="text-mono-cap text-text-tertiary">0{i + 1}</span>
-                    <p className="truncate text-section text-foreground">{m.label}</p>
+                    <p className="text-section text-foreground">{m.label}</p>
                   </div>
                   <span className="text-meta font-semibold text-foreground">
                     {m.score.toFixed(1)}

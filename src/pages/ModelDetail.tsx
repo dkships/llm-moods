@@ -328,7 +328,7 @@ const ModelDetail = () => {
                       <p className="text-mono-cap text-text-tertiary">
                         Recent incident analysis
                       </p>
-                      <p className="mt-1 text-section text-foreground sm:truncate">
+                      <p className="mt-1 text-section text-foreground">
                         {featured.title}
                       </p>
                     </div>

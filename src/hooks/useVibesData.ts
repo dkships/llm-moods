@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { getPacificDateLabel } from "@/lib/pacific-day";
 import { useCallback, useEffect, useRef } from "react";
 import type { Database } from "@/integrations/supabase/types";
@@ -118,7 +117,12 @@ interface PublicRpcClient {
   ): Promise<{ data: PublicModelPostRow[] | null; error: { message: string } | null }>;
 }
 
-const publicRpc = supabase as unknown as PublicRpcClient;
+// The landing page already has both responses in flight from index.html.
+// Load the SDK only for a cache miss, a refresh or another data request.
+async function getRpcClient() {
+  const { supabase } = await import("@/integrations/supabase/client");
+  return supabase as PublicRpcClient & typeof supabase;
+}
 
 declare global {
   interface Window {
@@ -227,13 +231,14 @@ export function useModelsWithLatestVibes() {
         landing = early.landing;
         sparkRows = early.spark;
       } else {
+        const publicRpc = await getRpcClient();
         // Independent RPCs; supabase-js resolves with {data,error} (never rejects),
         // so Promise.all can't short-circuit — check both errors after.
         const [
           { data: landingData, error: lErr },
           { data: sparkData, error: sErr },
         ] = await Promise.all([
-          supabase.rpc("get_landing_vibes"),
+          publicRpc.rpc("get_landing_vibes"),
           publicRpc.rpc("get_public_vibes_sparkline", { days_back: 10 }),
         ]);
         if (lErr) throw lErr;
@@ -341,6 +346,7 @@ export function useRecentChatter(enabled = true) {
     enabled,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
+      const publicRpc = await getRpcClient();
       const { data, error } = await publicRpc.rpc("get_public_recent_chatter", {
         page_cursor: (pageParam as string | null) ?? null,
         page_size: CHATTER_PAGE_SIZE,
@@ -376,6 +382,7 @@ export function useModelDetail(slug: string | undefined) {
     enabled: !!slug,
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
+      const publicRpc = await getRpcClient();
       const { data, error: mErr } = await publicRpc.rpc("get_public_model_by_slug", { p_slug: slug! });
       if (mErr) throw mErr;
       const model = data?.[0] ?? null;
@@ -423,6 +430,7 @@ export function useVibesHistory(
         sinceISO = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
       }
 
+      const publicRpc = await getRpcClient();
       const { data, error } = await publicRpc.rpc("get_public_vibes_history", {
         p_model_id: modelId!,
         p_period: period,
@@ -458,13 +466,15 @@ function aggregateComplaintBreakdown(rows: { category: string | null; count: num
 }
 
 async function fetchComplaintBreakdown(modelId: string): Promise<ComplaintBreakdownItem[]> {
-  const { data, error } = await supabase.rpc("get_complaint_breakdown", { p_model_id: modelId });
+  const publicRpc = await getRpcClient();
+  const { data, error } = await publicRpc.rpc("get_complaint_breakdown", { p_model_id: modelId });
   if (error) throw error;
   return aggregateComplaintBreakdown(data || []);
 }
 
 async function fetchSourceBreakdown(modelId: string): Promise<SourceBreakdownItem[]> {
-  const { data, error } = await supabase.rpc("get_source_breakdown", { p_model_id: modelId });
+  const publicRpc = await getRpcClient();
+  const { data, error } = await publicRpc.rpc("get_source_breakdown", { p_model_id: modelId });
   if (error) throw error;
   const total = (data || []).reduce((sum: number, row) => sum + Number(row.count), 0);
   return (data || []).map((row) => ({
@@ -505,6 +515,7 @@ export function useModelPosts(modelId: string | undefined, limit = 25, enabled =
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
       const sinceISO = new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const publicRpc = await getRpcClient();
       const { data, error } = await publicRpc.rpc("get_public_model_posts", {
         p_model_id: modelId!,
         p_since: sinceISO,
@@ -554,6 +565,7 @@ export function usePrefetchModelDetail() {
         staleTime: QUERY_STALE_TIME,
         queryFn: async () => {
           const sinceISO = getPacificDayWindowSince(29);
+          const publicRpc = await getRpcClient();
           const { data } = await publicRpc.rpc("get_public_vibes_history", {
             p_model_id: modelId,
             p_period: "daily",
@@ -582,6 +594,7 @@ export function usePrefetchModelDetail() {
         staleTime: QUERY_STALE_TIME,
         queryFn: async () => {
           const sinceISO = new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+          const publicRpc = await getRpcClient();
           const { data } = await publicRpc.rpc("get_public_model_posts", {
             p_model_id: modelId,
             p_since: sinceISO,

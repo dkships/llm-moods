@@ -208,7 +208,7 @@ const Benchmark = () => {
 
       <section className="container pb-12">
         <Surface as="div" size="default" elevation="card">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-section text-foreground">Current lineup</h2>
             <p className="text-mono-cap text-text-tertiary">
               Score · 95% CI
@@ -218,10 +218,14 @@ const Benchmark = () => {
               gutter, ml-8, so the tick row inherits the same inset). */}
           <div className="ml-8 mt-4" aria-hidden="true">
             <div className="relative h-4 text-meta text-text-tertiary">
-              {AXIS_TICKS.map((t) => (
+              {AXIS_TICKS.map((t, index) => (
                 <span
                   key={t}
-                  className="absolute"
+                  className={`absolute ${
+                    t !== AXIS_MAX && (index % 2 !== 0 || index === AXIS_TICKS.length - 2)
+                      ? "hidden min-[400px]:block"
+                      : ""
+                  }`}
                   style={{
                     left: `${pct(t)}%`,
                     transform:
@@ -240,14 +244,14 @@ const Benchmark = () => {
           <ul className="mt-1 divide-y divide-border">
             {SHIP_SENSE_LINEUP.map((m) => (
               <li key={m.name} className="py-3.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 truncate text-body text-foreground">
-                    <span className="mr-2 inline-block w-6 text-meta text-text-tertiary">
+                <div className="flex flex-col gap-0.5 min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:justify-between min-[460px]:gap-3">
+                  <p className="flex min-w-0 items-baseline text-body text-foreground">
+                    <span className="mr-2 inline-block w-6 shrink-0 text-meta text-text-tertiary">
                       {m.pos}
                     </span>
                     {m.label}
                   </p>
-                  <p className="shrink-0 text-meta font-semibold text-foreground">
+                  <p className="ml-8 shrink-0 text-meta font-semibold text-foreground min-[460px]:ml-0">
                     {fmt1(m.score)}{" "}
                     <span className="font-normal text-text-tertiary">
                       [{fmt1(m.lo)}–{fmt1(m.hi)}]

@@ -1,19 +1,14 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import SectionHeader from "@/components/SectionHeader";
 import PageHeader from "@/components/PageHeader";
 import Surface from "@/components/Surface";
-import ModelCard from "@/components/ModelCard";
+import ModelScores from "@/components/ModelScores";
 import ChatterPost from "@/components/ChatterPost";
 import useHead from "@/hooks/useHead";
-import {
-  useModelsWithLatestVibes,
-  useRecentChatter,
-  usePrefetchModelDetail,
-} from "@/hooks/useVibesData";
-import { formatTimeAgo } from "@/lib/vibes";
-import { CardSkeleton, ChatterSkeleton } from "@/components/Skeletons";
+import { useRecentChatter } from "@/hooks/useVibesData";
+import { ChatterSkeleton } from "@/components/Skeletons";
 import TrendingComplaints from "@/components/TrendingComplaints";
 
 const Dashboard = () => {
@@ -22,8 +17,6 @@ const Dashboard = () => {
     description: "Latest sentiment scores, trends, and community chatter for Claude, ChatGPT, Gemini, and Grok.",
     url: "/dashboard",
   });
-  const { data: models, isLoading: modelsLoading, isError: modelsError } = useModelsWithLatestVibes();
-  const prefetch = usePrefetchModelDetail();
 
   const chatterRef = useRef<HTMLDivElement>(null);
   const [chatterVisible, setChatterVisible] = useState(false);
@@ -46,19 +39,6 @@ const Dashboard = () => {
     month: "long",
     day: "numeric",
   });
-
-  const handleHover = useCallback((slug: string, id: string) => {
-    prefetch(slug, id);
-  }, [prefetch]);
-
-  // Deliberately the OLDEST ingest time across models (commit 0d3e339): a
-  // stalled scraper must keep the "Updated" label honest instead of being
-  // masked by the healthiest model.
-  const oldestModelIngestAt = (models || []).reduce<string | null>((oldest, model) => {
-    if (!model.lastUpdated) return oldest;
-    if (!oldest) return model.lastUpdated;
-    return new Date(model.lastUpdated).getTime() < new Date(oldest).getTime() ? model.lastUpdated : oldest;
-  }, null);
 
   // Dedupe multi-model fanout: the same scraped post is stored once per
   // matched model, so the feed otherwise shows the exact same text twice in a
@@ -89,38 +69,18 @@ const Dashboard = () => {
 
   return (
     <>
-          {/* Page Header */}
-          <section className="container page-intro">
-            <PageHeader
-              title="Current vibes"
-              description="A daily pulse on how people feel about the models they use."
-              meta={today}
-              freshness={oldestModelIngestAt && (
-                <p className="text-meta text-text-tertiary" role="status" aria-live="polite">
-                  Updated {formatTimeAgo(oldestModelIngestAt)}
-                </p>
-              )}
-            />
-          </section>
-
-          {/* Model Cards */}
           <section className="container pb-12">
-            {modelsLoading ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-live="polite">
-                {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : modelsError ? (
-              <Surface className="text-center" role="status" aria-live="polite">
-                <p className="text-section text-foreground">Model scores are unavailable</p>
-                <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
-              </Surface>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {(models || []).map((m) => (
-                  <ModelCard key={m.id} m={m} showSparkline onHover={handleHover} />
-                ))}
-              </div>
-            )}
+            <ModelScores header={(updated) => (
+              <PageHeader
+                className="page-intro"
+                title="Current vibes"
+                description="A daily pulse on how people feel about the models they use."
+                meta={today}
+                aside={updated && (
+                  <p className="text-meta text-text-tertiary" role="status">{updated}</p>
+                )}
+              />
+            )} />
             <p className="mt-3 text-mono-cap text-text-tertiary">
               {/* Each separator is glued to the item after it, so a wrap
                   never strands a trailing "·" at the end of a line. */}

@@ -149,7 +149,7 @@ const TrendingComplaints = () => {
           {topMovers.map((item) => {
             const label = formatComplaintLabel(item.category);
             const pct = item.pct_change;
-            const sign = pct > 0 ? "+" : pct < 0 ? "" : "";
+            const sign = pct > 0 ? "+" : "";
             const widthPct = maxVolume > 0 ? Math.max(4, (item.this_week / maxVolume) * 100) : 0;
 
             return (
@@ -158,7 +158,7 @@ const TrendingComplaints = () => {
                 className={`${GRID_COLS} py-2.5`}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-body font-medium text-foreground">{label}</p>
+                  <p className="break-words text-body font-medium text-foreground">{label}</p>
                   <p className="text-mono-cap text-text-tertiary">{item.model_name}</p>
                 </div>
 

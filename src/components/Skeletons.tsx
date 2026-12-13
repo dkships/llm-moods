@@ -5,19 +5,19 @@ export const Shimmer = ({ className = "" }: { className?: string }) => (
 // Match the model name, score, trend, sparkline, and complaint row so loading
 // preserves the card's visual rhythm.
 export const CardSkeleton = () => (
-  <div className="glass rounded-xl p-5 sm:p-6">
+  <div className="glass rounded-xl p-4 sm:p-6">
     <div className="flex items-center justify-between gap-3">
       <Shimmer className="h-[27px] w-28" />
       <Shimmer className="h-4 w-4" />
     </div>
     <Shimmer className="mt-1 h-[18px] w-24" />
-    <div className="mt-5 flex items-end justify-between gap-3">
+    <div className="mt-4 flex items-end sm:mt-5 justify-between gap-3">
       <Shimmer className="h-12 w-28" />
       <Shimmer className="mb-1 h-[18px] w-14" />
     </div>
     <Shimmer className="mt-4 h-10 w-full" />
     <Shimmer className="mt-3 h-[18px] w-24" />
-    <div className="mt-4 border-t border-border pt-4">
+    <div className="mt-3 border-t border-border pt-3 sm:mt-4 sm:pt-4">
       <Shimmer className="h-[26px] w-40" />
     </div>
   </div>

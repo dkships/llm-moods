@@ -176,7 +176,7 @@ const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCa
                 "inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-2.5 py-2 text-meta text-text-secondary transition-colors";
               const inner = (
                 <>
-                  <span className="truncate">{handle}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{handle}</span>
                   {s.verified && s.handle && (
                     <span className="text-text-tertiary" aria-label="verified">✓</span>
                   )}
