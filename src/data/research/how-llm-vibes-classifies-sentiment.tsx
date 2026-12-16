@@ -18,7 +18,7 @@ const ExternalLink = ({ href, children }: { href: string; children: React.ReactN
 
 const HowLlmVibesClassifiesSentimentBody = () => (
   <>
-    <h2>Why a methodology post</h2>
+    <h2>What the score is</h2>
     <p>
       LLM Vibes gives Claude, ChatGPT, Gemini and Grok a score from 0 to 100 each day. It's built from what
       people post about them on Reddit, Hacker News, Bluesky, X and the App Store. A language model labels each
@@ -26,11 +26,9 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       counting as half.
     </p>
     <p>
-      This post walks through each step: what I scrape, how a post gets tied to a model and graded, how the
-      daily number is computed, how anomalies get flagged, and the limitations I know about. Every script,
-      query and prompt referenced here lives in the{" "}
-      <ExternalLink href="https://github.com/dkships/llm-moods">public repository</ExternalLink>. Specific paths
-      are linked inline as each component comes up.
+      Every script, query and prompt referenced here lives in the{" "}
+      <ExternalLink href="https://github.com/dkships/llm-moods">public repository</ExternalLink>, and I link
+      or name specific paths as each component comes up.
     </p>
 
     <h2>What gets scraped</h2>
@@ -168,9 +166,9 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       The prompt offers 12 complaint categories: <code>lazy_responses</code>, <code>hallucinations</code>,{" "}
       <code>refusals</code>, <code>coding_quality</code>, <code>speed</code>, <code>general_drop</code>,{" "}
       <code>pricing_value</code>, <code>censorship</code>, <code>context_window</code>,{" "}
-      <code>api_reliability</code>, <code>multimodal_quality</code>, and <code>reasoning</code>. A negative post
-      that fits none of them is stored as <code>other</code>, the 13th value the schema allows. They are
-      deliberately coarse. A public dashboard rewards stable category labels readers can recognize over time.
+      <code>api_reliability</code>, <code>multimodal_quality</code>, and <code>reasoning</code>. A negative
+      post that fits none of them is stored as <code>other</code>, the 13th value the schema allows. They're
+      deliberately coarse, because readers of a public dashboard need labels they can recognize over time.
     </p>
     <p>
       The relevance test is strict on purpose. The prompt asks whether the author is expressing satisfaction or
@@ -241,12 +239,13 @@ content_multiplier = 0.6 if title-only else 1.0`}</code>
       the post. GitHub issues are excluded before any of this runs.
     </p>
     <p>
-      No source may hold more than 50% of a model's weight, and App Store reviews no more than 35%. I set the
-      App Store cap lower in September 2026 because those reviews are mostly star ratings of the app ("cool app
-      for image editing") and were 55–80% of Gemini's and Grok's relevant volume. The caps apply in full once
-      the other sources together carry 3.0 units of weight (about three confident posts), and loosen toward no
-      cap below that, so a day with one real source isn't scaled against nothing. The trade-off is deliberate:
-      the score reacts less to one community's mood and is less exposed to one platform's moderation change.
+      No source may hold more than 50% of a model's weight, and App Store reviews no more than 35%. I set
+      the App Store cap lower in September 2026 because those reviews are mostly star ratings of the app
+      ("cool app for image editing") and were 55–80% of Gemini's and Grok's relevant volume. The caps apply
+      in full once the other sources together carry 3.0 units of weight (about three confident posts), and
+      loosen toward no cap below that, so a day with one real source isn't scaled against nothing. I made
+      that trade-off deliberately. The score reacts less to one community's mood and is less exposed to one
+      platform's moderation change.
     </p>
     <p>Within a source, after capping, the level is:</p>
     <pre>
@@ -304,8 +303,8 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       the match inline.
     </p>
 
-    <h2>What this analysis assumes</h2>
-    <p>These are the limitations anyone reading the dashboard should know.</p>
+    <h2>Known limitations</h2>
+    
     <p>
       One model grades everything. Every label comes from a single classifier, so its mistakes move every
       score, and a classifier change shifts the mix. When GPT-6 Sol replaced GPT-5.6 Terra in September, the
@@ -358,16 +357,16 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       classified late, or scraped the morning after it was written, can change yesterday's number.
     </p>
     <p>
-      Volume gaps are part of the record. The Feb 19 – Mar 7, 2026 gap (no scheduled cron, manual triggers only)
-      means the pre-bug baseline for the{" "}
-      <a href="/research/claude-april-2026">Claude April 2026 incident</a> is four days, not a solid statistical
-      floor.
+      The early data is thin. Scraping started on March 8, 2026 on manual triggers and had no steady daily
+      volume for Claude until March 20, so the pre-bug baseline for the{" "}
+      <a href="/research/claude-april-2026">Claude April 2026 incident</a> is six days, which isn't a solid
+      statistical floor.
     </p>
     <p>
-      The score lags. Press-cycle echo can drag a model's score below the bug-period score, as it did for Claude
-      on April 11–15 (lowest score, post-fix). The retrospective documents that. The companion piece on{" "}
-      <a href="/research/cross-model-deltas-march-april-2026">cross-model deltas</a> makes the lag pattern
-      visible.
+      The score lags. Press-cycle echo can drag a model's score below the bug-period score, as it did for
+      Claude on April 11–15 (lowest score, post-fix). The retrospective documents that, and you can see the
+      lag in the companion piece on <a href="/research/cross-model-deltas-march-april-2026">cross-model
+      deltas</a>.
     </p>
 
     <h2>How the pipeline has changed</h2>
@@ -411,7 +410,9 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       first build, not from scraped posts. Both now use the stored daily scores from March 8 on, and compare
       against the six days before the bug shipped. Scores from before March 20 rest on very few posts.
     </p>
-    <p>The repo is MIT-licensed. Read it, fork it, file a PR if you have a better classifier prompt.</p>
+    <p>
+      The repo is MIT-licensed. If you have a better classifier prompt, file a PR.
+    </p>
     <p>
       r/ChatGPTPro's early 59% relevance didn't hold: over the 28 days to December 10 it was 40%, close to
       r/ChatGPT's 43%. Next on my list is checking whether r/OpenAI earns its place.

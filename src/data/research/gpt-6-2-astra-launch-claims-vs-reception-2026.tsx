@@ -209,16 +209,12 @@ const PROMPT_GUIDE_URL = "https://developers.openai.com/api/docs/guides/latest-m
 const Gpt62LaunchBody = () => (
   <>
     <p>
-      Here are two things OpenAI said about its new models on November 17.
+      On November 17, OpenAI published its <ExternalLink href={LAUNCH_POST_URL}>launch post for GPT-6.2
+      Astra and Sol</ExternalLink>. The tagline is "A new standard for professional work." The post says Sol
+      "writes clearly and naturally, and is intuitive to collaborate with."
     </p>
     <p>
-      The first is the{" "}
-      <ExternalLink href={LAUNCH_POST_URL}>launch post for GPT-6.2 Astra and Sol</ExternalLink>. Its tagline
-      is "A new standard for professional work." It says Sol "writes clearly and naturally, and is intuitive
-      to collaborate with."
-    </p>
-    <p>
-      The second is from Sam Altman's announcement thread on X, about three hours later:
+      About three hours later, Sam Altman wrote this in his own announcement thread on X:
     </p>
     <PullQuote
       text="Although the new models are very smart, we have more work ahead of us on making the models nice to work with, and will prioritize that for upcoming releases. But even if it takes a little extra work, the intelligence and capability are extraordinary."
@@ -237,10 +233,10 @@ const Gpt62LaunchBody = () => (
       if OpenAI's own CEO says the models aren't nice to work with yet, what was the launch post measuring?
     </p>
     <p>
-      The short version: it's not as bad as the worst reviews. It's also the lowest opening I've measured
-      for an OpenAI model, in a near-tie with one much smaller release. And the trait the reviewers complained
-      about most is one OpenAI flagged itself, in its own launch materials. I checked again{" "}
-      <a href="#day-14">at day 14</a>. It had warmed a little, to 47%, on about half the volume.
+      It's not as bad as the worst reviews. It's also the lowest opening I've measured for an OpenAI model,
+      in a near-tie with one much smaller release. And the trait the reviewers complained about most is one
+      OpenAI flagged itself, in its own launch materials. I checked again <a href="#day-14">at day 14</a>.
+      It had warmed a little, to 47%, on about half the volume.
     </p>
 
     <StatCallout
@@ -290,12 +286,11 @@ const Gpt62LaunchBody = () => (
       href="https://x.com/theo/status/2122757647170703550"
     />
     <p>
-      That last line is the one that traveled. I want to be careful with it, because within two hours{" "}
-      <ExternalLink href="https://x.com/Hesamation/status/2122784635646259323">
-        one post was already saying "everyone agrees"
-      </ExternalLink>{" "}
-      it's the worst model OpenAI has shipped. That isn't what the reviewers said. Here are nine early testers
-      whose posts I could verify at the source, with their own words.
+      The "worst model" line is the one that traveled. Within two hours,{" "}
+      <ExternalLink href="https://x.com/Hesamation/status/2122784635646259323">one post was already saying
+      "everyone agrees"</ExternalLink> it's the worst model OpenAI has shipped. That isn't what the
+      reviewers said. These are nine early testers whose posts I could verify at the source, in their own
+      words.
     </p>
 
     {/* Phones get a stacked list so each quote is readable without a sideways swipe. */}
@@ -383,11 +378,8 @@ const Gpt62LaunchBody = () => (
       href="https://x.com/thsottiaux/status/2122929634916679820"
     />
     <p>
-      That's a claim I can check. Influencers on one side, the crowd on the other. LLM Vibes scrapes public
-      posts about ChatGPT every day and scores them, so I have the crowd.
-    </p>
-    <p>
-      Start with the broad number. ChatGPT's daily score barely moved.
+      I can check that. LLM Vibes scrapes public posts about ChatGPT every day and scores them, so I have
+      the crowd. By the broadest number, ChatGPT's daily score, nothing much changed.
     </p>
 
     <EmbeddedModelChart modelSlug="chatgpt" startDate="2026-09-28" endDate="2026-11-30" />
@@ -399,19 +391,16 @@ const Gpt62LaunchBody = () => (
       </em>
     </p>
     <p>
-      If you only watched that line, you'd say nothing happened. Two reasons it's flat. Most ChatGPT posts
-      aren't about the new models: of the 516 ChatGPT posts the classifier kept as relevant in those four days,
-      131 named GPT-6.2.
-      And OpenAI shipped it to ChatGPT Work, Codex and the API. The{" "}
-      <ExternalLink href="https://help.openai.com/en/articles/6825453-chatgpt-release-notes">
-        release notes
-      </ExternalLink>{" "}
-      say "Regular Chat keeps its existing model choices." The App Store reviewers who make up a big share of
-      ChatGPT's score probably never met it.
+      It's flat for two reasons. Most ChatGPT posts aren't about the new models: of the 516 ChatGPT posts
+      the classifier kept as relevant in those four days, 131 named GPT-6.2. And OpenAI shipped it to
+      ChatGPT Work, Codex and the API. The{" "}
+      <ExternalLink href="https://help.openai.com/en/articles/6825453-chatgpt-release-notes">release
+      notes</ExternalLink> say "Regular Chat keeps its existing model choices." The App Store reviewers who
+      make up a big share of ChatGPT's score probably never met it.
     </p>
     <p>
-      The sharper read is the posts that name the model. Here they are next to the first Astra, which
-      launched 75 days earlier.
+      The posts that name the model give a sharper read. This is how they compare with the first Astra,
+      which launched 75 days earlier.
     </p>
 
     <ShareBars
@@ -423,10 +412,10 @@ const Gpt62LaunchBody = () => (
 
     <p>
       Of the posts that took a side, 43% were positive for GPT-6.2 across its first four days. For the first
-      Astra it was 69%. Same company, same model line, 75 days apart.
+      Astra it was 69%.
     </p>
     <p>
-      Here are the six OpenAI launches I've measured this way, with four launches from other labs for scale:
+      I've measured six OpenAI launches this way. The table adds four launches from other labs for scale:
     </p>
 
     <ResearchTableFrame label="Tone of posts naming each model in its first four days">
@@ -520,12 +509,12 @@ const Gpt62LaunchBody = () => (
       opened lower.
     </p>
     <p>
-      So is there an influencers-versus-crowd split? Not much of one. The crowd is kinder than "unusable."
-      About four in ten liked it. But for the first Astra it was seven in ten.
+      So there isn't much of an influencers-versus-crowd split. The crowd is kinder than "unusable," and
+      about four in ten liked it. But for the first Astra it was seven in ten.
     </p>
     <p>
-      One detail I didn't expect. X, where all those reviews were posted, wasn't the coldest platform. It
-      split evenly, 18 positive posts to 18 negative. Reddit ran 19 to 22, and Bluesky 11 to 25. Alexander
+      I expected X, where all those reviews were posted, to be the coldest platform. It wasn't. It split
+      evenly, 18 positive posts to 18 negative. Reddit ran 19 to 22, and Bluesky 11 to 25. Alexander
       Embiricos, who leads product for Codex, described the platforms{" "}
       <ExternalLink href="https://www.youtube.com/watch?v=xeZDHGjG5zM">on Lenny's Podcast</ExternalLink> in
       January: "for Twitter/X, it's a little bit more hypey and then Reddit is a little more negative but
@@ -534,8 +523,7 @@ const Gpt62LaunchBody = () => (
 
     <h2 id="what-people-liked">What people liked</h2>
     <p>
-      The positive posts aren't vague. They cluster on the things OpenAI put numbers on: speed, cost, and 3D
-      and visual work.
+      The positive posts cluster on the things OpenAI put numbers on: speed, cost, and 3D and visual work.
     </p>
     <PullQuote
       text="Sol went from about 34 to 44 tokens/sec for the text I could actually see. Astra had a different perk: the first message showed up in about 3 seconds, down from 4.5. A second here and there sounds tiny until you spend half the day in Codex."
@@ -591,8 +579,9 @@ const Gpt62LaunchBody = () => (
     />
 
     <p>
-      Same answer. Of posts that took a side, 40% were positive for GPT-6.2 and 67% for the first Astra. My
-      pipeline said 43% and 69%. Hacker News and Bluesky were close to each other too, at 41% and 38%.
+      It gave the same answer. Of posts that took a side, 40% were positive for GPT-6.2 and 67% for the
+      first Astra. My pipeline said 43% and 69%. Hacker News and Bluesky were close to each other too, at
+      41% and 38%.
     </p>
     <p>
       Then I had Sonnet regrade the pipeline's own posts. It was stricter about what counts as an opinion and
@@ -614,7 +603,7 @@ const Gpt62LaunchBody = () => (
 
     <h2 id="the-complaints">What the complaints are about</h2>
     <p>
-      This is where the two Astras really differ.
+      The two Astras drew different complaints.
     </p>
 
     <ShareBars
@@ -662,23 +651,22 @@ const Gpt62LaunchBody = () => (
       href="https://news.ycombinator.com/item?id=50555228"
     />
     <p>
-      One note on my own instrument. LLM Vibes' classifier sorts each complaint into a fixed list of categories. For
-      GPT-6.2, the biggest one was "other," at 26 of 70. I don't have a category for "I can't follow what it's telling
-      me," because until this launch I hadn't needed one.
+      LLM Vibes' classifier sorts each complaint into a fixed list of categories. For GPT-6.2, the biggest
+      one was "other," at 26 of 70. I don't have a category for "I can't follow what it's telling me,"
+      because until this launch I hadn't needed one.
     </p>
 
     <h2 id="the-feature-is-the-complaint">OpenAI flagged the same trait</h2>
     <p>
-      Go back to the launch post and read it next to the reviews.
+      Read the launch post next to the reviews. Its opening paragraph says "Both models deliver better
+      results on demanding tasks with fewer output tokens." It calls Astra's writing "more direct and
+      specific, with fewer generic takeaways and less filler." Sam Altman's own announcement called the
+      models "very token-efficient."
     </p>
     <p>
-      From the post's opening paragraph: "Both models deliver better results on demanding tasks with fewer
-      output tokens." On Astra's writing: "more direct and specific, with fewer generic takeaways and less
-      filler." Sam Altman's own announcement called the models "very token-efficient."
-    </p>
-    <p>
-      Dan Shipper: 6.2 "appears to have been trained to very extremely concise and actionable—so much so
-      that its writing is hard to understand." Theo: "It speaks in tongues that only 6.2 Astra understands."
+      Dan Shipper wrote that 6.2 "appears to have been trained to very extremely concise and actionable—so
+      much so that its writing is hard to understand." Theo wrote, "It speaks in tongues that only 6.2 Astra
+      understands."
     </p>
     <p>
       My read is that those are the same trait, described once as a benefit and once as a cost. I can't
@@ -706,12 +694,12 @@ const Gpt62LaunchBody = () => (
       Dan Shipper's phrase.
     </p>
     <p>
-      I want to be careful about how much weight this carries. Both are hypotheses, and OpenAI says it's
-      still investigating. The blocker test was built to provoke the behavior, and the card says it may not
-      reflect how often it happens in real use. It also measures something narrower than what the reviewers
-      described. Their main complaints were that the model stops early and is hard to read. Leaving a
-      blocker out of a final answer is a different failure. One Hacker News comment does describe it
-      directly, the one above that says Astra "often does not report on what it has done as comprehensively."
+      This can only carry so much weight. Both are hypotheses, and OpenAI says it's still investigating. The
+      blocker test was built to provoke the behavior, and the card says it may not reflect how often it
+      happens in real use. It also measures something narrower than what the reviewers described. Their main
+      complaints were that the model stops early and is hard to read. Leaving a blocker out of a final
+      answer is a different failure. One Hacker News comment does describe it directly, the one above that
+      says Astra "often does not report on what it has done as comprehensively."
     </p>
     <p>
       It also doesn't explain the crowd's biggest complaint. Quality is 42% of complaints and "hard to work
@@ -719,13 +707,12 @@ const Gpt62LaunchBody = () => (
       rest.
     </p>
     <p>
-      I have one more data point, and it's mine. I run a benchmark called{" "}
-      <a href="/benchmark">Ship Sense</a> that scores models on product judgment. GPT-6.2 Astra is fifth of
-      72 models on it, which is a strong result. It ties Claude Fable 5.2 on two of the three dimensions. On
-      the third, which measures whether a model names the problems in the data it's given, Astra scores 0.85
-      to Fable's 0.96. Sol scores 0.85 too. It's a different test from OpenAI's, and I wouldn't claim it
-      measures the same thing. It points the same direction, though. These models make good calls and tell
-      you less about what's in the way.
+      I also run a benchmark called <a href="/benchmark">Ship Sense</a> that scores models on product
+      judgment. GPT-6.2 Astra is fifth of 72 models on it, which is a strong result. It ties Claude Fable
+      5.2 on two of the three dimensions. On the third, which measures whether a model names the problems in
+      the data it's given, Astra scores 0.85 to Fable's 0.96. Sol scores 0.85 too. It's a different test
+      from OpenAI's, and I wouldn't claim it measures the same thing. It points the same direction, though.
+      These models make good calls and tell you less about what's in the way.
     </p>
 
     <h2 id="how-a-launch-post-is-built">How a launch post gets built</h2>
@@ -747,9 +734,8 @@ const Gpt62LaunchBody = () => (
       you build on the API, you get the 22% model unless you write that prompt yourself.
     </p>
     <p>
-      I don't think OpenAI hid anything. Everything I've quoted is from OpenAI's own pages. What a launch
-      post does is put things in an order, and the claims at the top are the ones with a benchmark behind
-      them.
+      I don't think OpenAI hid anything. Everything I've quoted is from OpenAI's own pages. But a launch
+      post puts things in an order, and the claims at the top are the ones with a benchmark behind them.
     </p>
 
     <ul
@@ -797,38 +783,35 @@ const Gpt62LaunchBody = () => (
       contradict it.
     </p>
     <p>
-      A few other things are worth knowing when you read any launch post, from any lab. None of them is a
-      trick. They're just easy to miss.
-    </p>
-    <p>
-      <strong>The benchmark claims pair a score with a cost.</strong> The post's first benchmark claim is
+      Three other things are easy to miss in a launch post from any lab. None of them is a trick.
+    </p> <p> The benchmark claims pair a score with a cost. The post's first benchmark claim is
       that Astra scores "5.5 points ahead of Claude Fable 5.2 at just 5% of the cost." Cost per task is a
       fair thing to measure. It's also where a token-efficient model looks best, and it isn't what the
       reviewers were grading.
     </p>
     <p>
-      <strong>The test setup is in the captions.</strong> A chart caption says the Fable 5.2 result in that
-      comparison leaves out nine tasks where Fable fell back to another model. A footnote says a second
-      benchmark uses a Fable score from a different harness than Anthropic's own. And the cybersecurity
-      results were run "with cybersecurity safeguards and classifiers disabled," which is a normal way to
-      measure capability. The models people actually get have "tighter safeguards" that, in OpenAI's words,
-      "also restrict some legitimate vulnerability research and security testing workflows." Users found
-      that quickly. Refusals and safeguards were 8 of the 121 complaints, several of them about reverse
-      engineering and security work.
+      The test setup is in the captions. A chart caption says the Fable 5.2 result in that comparison leaves
+      out nine tasks where Fable fell back to another model. A footnote says a second benchmark uses a Fable
+      score from a different harness than Anthropic's own. And the cybersecurity results were run "with
+      cybersecurity safeguards and classifiers disabled," which is a normal way to measure capability. The
+      models people actually get have "tighter safeguards" that, in OpenAI's words, "also restrict some
+      legitimate vulnerability research and security testing workflows." Users found that quickly. Refusals
+      and safeguards were 8 of the 121 complaints, several of them about reverse engineering and security
+      work.
     </p>
     <p>
-      <strong>The quotes come from customers who measured tokens.</strong> Five of the eight customer quotes
-      in the post cite fewer tokens, fewer iterations or less time. They're those customers' own evals, and
-      they measure what evals measure.
+      The quotes come from customers who measured tokens. Five of the eight customer quotes in the post cite
+      fewer tokens, fewer iterations or less time. They're those customers' own evals, and they measure what
+      evals measure.
     </p>
     <p>
       My read is that this is what happens when a post is assembled from evals. You get an accurate picture
       of everything that was measured.
     </p>
     <p>
-      And OpenAI deserves real credit for how it handled the testers. The people who panned the model had
-      weeks of early access and no restrictions on what they could say. Theo, a day after calling it the
-      worst model OpenAI has released:
+      OpenAI does deserve credit for how it handled the testers. The people who panned the model had weeks
+      of early access and no restrictions on what they could say. Theo, a day after calling it the worst
+      model OpenAI has released:
     </p>
     <PullQuote
       text="…A lot of early access testers were unhappy with GPT-6.2 Astra. None of us were scared to say how we really felt. The &quot;negative&quot; wave yesterday shows two things: 1. The model kinda sucks to use (sorry, it's true) 2. OpenAI does not restrict their EA testers in any way at all …"
@@ -844,8 +827,8 @@ const Gpt62LaunchBody = () => (
 
     <h2 id="day-14">Two weeks later</h2>
     <p>
-      Everything above covers the first four days. I said I'd look again on day 14. That was November 30.
-      Here's the same pipeline measure, extended.
+      Everything above covers the first four days. I said I'd look again on day 14, which was November 30.
+      This is the same pipeline measure, extended.
     </p>
 
     <ShareBars
@@ -861,21 +844,19 @@ const Gpt62LaunchBody = () => (
       101). So the gap closed from 26 points to 17, and about half of that is the old model cooling off.
     </p>
     <p>
-      Was it forgotten? Not yet. Posts naming GPT-6.2 fell from about 33 a day in the first four days to
-      about 18 a day after, and stayed near there through day 14. The first Astra held its volume over the
-      same days, at about 30 a day in both windows. So GPT-6.2 has about half the conversation it opened
-      with, at a slightly warmer split.
+      It hasn't been forgotten yet, either. Posts naming GPT-6.2 fell from about 33 a day in the first four
+      days to about 18 a day after, and stayed near there through day 14. The first Astra held its volume
+      over the same days, at about 30 a day in both windows. So GPT-6.2 has about half the conversation it
+      opened with, at a slightly warmer split.
     </p>
     <p>
-      Two things happened that show up in those posts.
-    </p>
-    <p>
-      <strong>It reached regular Chat.</strong> Above, I wrote that the App Store reviewers behind much of
-      ChatGPT's score had probably never met the model. On November 23,{" "}
-      <ExternalLink href={CHAT_ROLLOUT_URL}>OpenAI started rolling out</ExternalLink> "a version of GPT-6.2
-      Sol in the Chat tab, optimized for everyday conversation" to Plus, Pro, Business and Enterprise
-      users. Free and Go weren't on the list. r/ChatGPT had three posts naming it that took a side in the
-      first four days. From November 23 on it had 13, and 10 were negative. Those are small numbers.
+      Two things happened that show up in those posts. The first is that it reached regular Chat. Above, I
+      wrote that the App Store reviewers behind much of ChatGPT's score had probably never met the model. On
+      November 23, <ExternalLink href={CHAT_ROLLOUT_URL}>OpenAI started rolling out</ExternalLink> "a
+      version of GPT-6.2 Sol in the Chat tab, optimized for everyday conversation" to Plus, Pro, Business
+      and Enterprise users. Free and Go weren't on the list. r/ChatGPT had three posts naming it that took a
+      side in the first four days. From November 23 on it had 13, and 10 were negative. Those are small
+      numbers.
     </p>
     <PullQuote
       text="Is there any way to permanently stay on ChatGPT 6? 6.2 is terrible and keeps giving me worse answers. Any workaround? … Chat Only, no Codex or Work."
@@ -890,13 +871,12 @@ const Gpt62LaunchBody = () => (
       14, down from about a quarter in the first four.
     </p>
     <p>
-      <strong>Subscribers say OpenAI corrected the Codex usage meter.</strong> On the evening of November
+      The second is that subscribers say OpenAI corrected the Codex usage meter. On the evening of November
       24, Pacific time, Codex subscribers started posting an email from OpenAI, and a follow-up the next
-      day. I haven't seen the emails myself.{" "}
-      <ExternalLink href={USAGE_THREAD_URL}>As subscribers summarize them</ExternalLink>, some GPT-6.2 Astra
-      and Sol requests in Codex had used less of the allowance than intended. People will now reach their
-      limits 40% faster on Astra and 25% faster on Sol than the week before, and Go, Plus, Pro and Business
-      subscribers get one banked reset.
+      day. I haven't seen the emails myself. <ExternalLink href={USAGE_THREAD_URL}>As subscribers summarize
+      them</ExternalLink>, some GPT-6.2 Astra and Sol requests in Codex had used less of the allowance than
+      intended. People will now reach their limits 40% faster on Astra and 25% faster on Sol than the week
+      before, and Go, Plus, Pro and Business subscribers get one banked reset.
     </p>
     <p>
       That touches two things above: the praise for slow-moving limits, and the drop in complaints about
@@ -933,7 +913,7 @@ const Gpt62LaunchBody = () => (
       href="https://www.reddit.com/r/codex/comments/1y9fnly/regretting_leaving_codex/"
     />
     <p>
-      One person isn't a trend. The most-upvoted r/codex post naming 6.2 in the same stretch was someone
+      That's one person, and the most-upvoted r/codex post naming 6.2 in the same stretch was someone
       cancelling a $200 plan. The second was titled "I crawled back to Astra."
     </p>
     <p>
@@ -966,7 +946,7 @@ const Gpt62LaunchBody = () => (
       launch post described the model OpenAI measured, and the reviews described the model people used.
     </p>
     <p>
-      Second, efficiency has a cost that lands on the user. Fewer output tokens is good for the bill. It's
+      Second, efficiency has a cost that lands on the user. Fewer output tokens is good for the bill and
       less good when the tokens that got cut were the ones telling you what the model did and what stopped
       it. OpenAI published both sides of that trade, cost per task near the top of the post and the blocker
       chart near the bottom. I'd put them side by side.
@@ -991,59 +971,52 @@ const Gpt62LaunchBody = () => (
 
     <h2 id="confounds">What could be wrong with this</h2>
     <p>
-      A fair amount.
-    </p>
-    <p>
-      <strong>The main comparison is four days.</strong> The windows are small: 131 relevant posts in the
+      A fair amount. The main comparison is four days. The windows are small: 131 relevant posts in the
       pipeline and 224 in the independent sample. The direction is the same everywhere I looked. The day-14
-      numbers extend the pipeline only. I didn't re-run the independent sample or the second grader for
-      days 5 through 14, so those rest on GPT-6.2 Sol's grading alone. Late posts also keep arriving. Day
-      four's post count grew by about a third after I published, and days 13 and 14 will fill in the same
-      way.
+      numbers extend the pipeline only. I didn't re-run the independent sample or the second grader for days
+      5 through 14, so those rest on GPT-6.2 Sol's grading alone. Late posts also keep arriving. Day four's
+      post count grew by about a third after I published, and days 13 and 14 will fill in the same way.
     </p>
     <p>
-      <strong>The comparison I chose flatters the gap.</strong> The first Astra was a new generation and 6.2
-      is a point release. Against OpenAI's other point releases (45% and 52%), 6.2's 43% is a small step
-      down, not a collapse.
+      The comparison I chose flatters the gap. The first Astra was a new generation and 6.2 is a point
+      release. Against OpenAI's other point releases (45% and 52%), 6.2's 43% is a small step down, not a
+      collapse.
     </p>
     <p>
-      <strong>Both graders have a stake.</strong> My classifier is one of the models being graded, and the
-      independent grader is a rival lab's. They agreed on 94 of 99 posts, but both are language models
-      reading the same text. I also had a third model, Claude Opus, re-read 140 of the independently graded
-      posts. It disagreed on 9, mostly relayed opinions that should have been set aside, and the errors leaned toward
-      making GPT-6.2 look worse. Correcting for that would put the independent numbers near 43% and 67%,
-      which is where the pipeline already is.
+      Both graders have a stake. My classifier is one of the models being graded, and the independent grader
+      is a rival lab's. They agreed on 94 of 99 posts, but both are language models reading the same text. I
+      also had a third model, Claude Opus, re-read 140 of the independently graded posts. It disagreed on 9,
+      mostly relayed opinions that should have been set aside, and the errors leaned toward making GPT-6.2
+      look worse. Correcting for that would put the independent numbers near 43% and 67%, which is where the
+      pipeline already is.
     </p>
     <p>
-      <strong>The instrument changed between the two Astras.</strong> In September the pipeline's classifier
-      was GPT-5.6 Terra. In November it was GPT-6.2 Sol. On launch day I also added two subreddits, r/codex
-      and r/ChatGPTPro, and r/codex is 30 of the 43 Reddit posts naming 6.2. Without those two subreddits
-      the pipeline number is still 43% (40 to 52). The independent sample uses the same sources and grader
-      for both windows, which is the main reason I trust the comparison.
+      The instrument changed between the two Astras. In September the pipeline's classifier was GPT-5.6
+      Terra. In November it was GPT-6.2 Sol. On launch day I also added two subreddits, r/codex and
+      r/ChatGPTPro, and r/codex is 30 of the 43 Reddit posts naming 6.2. Without those two subreddits the
+      pipeline number is still 43% (40 to 52). The independent sample uses the same sources and grader for
+      both windows, which is the main reason I trust the comparison.
     </p>
     <p>
-      <strong>The independent sample has no X posts.</strong> It's Hacker News and Bluesky. X is in the
-      pipeline numbers, where it split evenly.
-    </p>
-    <p>
-      <strong>Gemini 4 Neon launched on day two.</strong> Some GPT-6.2 posts from November 18 on are
+      The independent sample has no X posts. It's Hacker News and Bluesky. X is in the pipeline numbers,
+      where it split evenly.
+    </p> <p> Gemini 4 Neon launched on day two, so some GPT-6.2 posts from November 18 on are
       comparisons with Neon. 17 of the 121 complaints were "a rival is better" with no specific fault named.
     </p>
     <p>
-      <strong>The reviewers may have tested an older build.</strong> Sottiaux says OpenAI changed a lot in
-      the last three or four days before launch. I can't verify that either way. The public posts from
-      people using the shipped model were about as negative as the reviews, which suggests the late changes
-      didn't close the gap.
+      The reviewers may have tested an older build. Sottiaux says OpenAI changed a lot in the last three or
+      four days before launch. I can't verify that either way. The public posts from people using the
+      shipped model were about as negative as the reviews, which suggests the late changes didn't close the
+      gap.
     </p>
     <p>
-      <strong>"Astra" is two models now.</strong> A post from November 17 on that says only "Astra" could
-      mean the old one. Counting only posts that say "6.2," the pipeline number is 39% positive (41 to 63),
-      not 43%. For days 5 through 14 that stricter count is 49% (66 to 68), so by it the warming is larger.
+      "Astra" is two models now. A post from November 17 on that says only "Astra" could mean the old one.
+      Counting only posts that say "6.2," the pipeline number is 39% positive (41 to 63), not 43%. For days
+      5 through 14 that stricter count is 49% (66 to 68), so by it the warming is larger.
     </p>
     <p>
-      <strong>I'm not neutral.</strong> My own benchmark has Fable 5.2 ahead of GPT-6.2 Astra, and that
-      ranking is public. That's why every quote here links to its source and every count is in the downloads
-      below.
+      And I'm not neutral. My own benchmark has Fable 5.2 ahead of GPT-6.2 Astra, and that ranking is
+      public. That's why every quote here links to its source and every count is in the downloads below.
     </p>
 
     <h2 id="methodology">Methodology</h2>

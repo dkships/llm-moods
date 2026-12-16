@@ -47,8 +47,7 @@ const CrossModelDeltasBody = () => (
     <h2 id="the-numbers">Each model against its own week before</h2>
     <p>
       LLM Vibes started collecting steady daily volume on March 20, six days before the cache bug shipped.
-      So the "before" for each model is those six days. Here's each model's average score before, during,
-      and after.
+      So the "before" for each model is those six days.
     </p>
     <ResearchTableFrame label="Average daily score before, during and after the Claude cache bug">
       <table className="w-full">
@@ -101,8 +100,8 @@ const CrossModelDeltasBody = () => (
       </table>
     </ResearchTableFrame>
     <p>
-      Read the bug-window column on its own and Claude wins. Read the change column and Claude is the model
-      with the biggest drop. ChatGPT, the model that looked worst in the snapshot, was improving the whole time.
+      If you read only the bug-window column, Claude wins. The change column shows it had the biggest drop.
+      ChatGPT, the model that looked worst in the snapshot, was improving the whole time.
     </p>
     <p>
       Gemini fell too, by about 8 points. I don't read much into that. Gemini had 111 posts with a stance in
@@ -112,18 +111,18 @@ const CrossModelDeltasBody = () => (
 
     <h2 id="after-the-fix">The week after the fix was Claude's worst</h2>
     <p>
-      Anthropic shipped the fix on April 10. Claude's score didn't recover. It fell again, to an average of
-      36.0 for April 11–15, its lowest stretch with real post volume. ChatGPT kept climbing, to 46.4.
+      Anthropic shipped the fix on April 10. Claude's score fell again instead of recovering, to an average
+      of 36.0 for April 11–15, its lowest stretch with real post volume. ChatGPT kept climbing, to 46.4.
     </p>
     <p>
-      My read is that those five days were the press cycle. The Register published on April 13, other
-      outlets and Hacker News followed, and the posts that week were people reacting to the coverage. Many
-      of them had issues that were already fixed. Then the score came back. Claude averaged 48.8 for April
-      16–20, about where it had been during the bug.
+      I think those five days were the press cycle. The Register published on April 13, other outlets and
+      Hacker News followed, and the posts that week were people reacting to the coverage. Many of them had
+      issues that were already fixed. Then the score came back. Claude averaged 48.8 for April 16–20, about
+      where it had been during the bug.
     </p>
     <p>
-      So the lowest number on the chart came after the problem was gone. If you had used the size of the dip
-      to date the bug, you'd have been off by two weeks.
+      The lowest number on the chart came after the problem was gone. If you had used the size of the dip to
+      date the bug, you'd have been off by two weeks.
     </p>
 
     <h2 id="caveats">Caveats</h2>
@@ -143,9 +142,9 @@ const CrossModelDeltasBody = () => (
     <p>
       During this window the classifier was a Google Gemini Flash model, which graded posts about Gemini
       along with the other three. In April 2026 I reran a sample of its labels through Claude Sonnet 4.6 and
-      the two agreed on sentiment about 92% of the time. That's a check, not proof of neutrality. The
-      pipeline has changed since, and the{" "}
-      <a href="/research/how-llm-vibes-classifies-sentiment">methodology page</a> describes the current one.
+      the two agreed on sentiment about 92% of the time. That doesn't prove neutrality. The pipeline has
+      changed since, and the <a href="/research/how-llm-vibes-classifies-sentiment">methodology page</a>{" "}
+      describes the current one.
     </p>
 
     <h2 id="how-to-read-the-dashboard">How I read the dashboard now</h2>
@@ -163,9 +162,8 @@ const CrossModelDeltasBody = () => (
       incident that rule is what keeps me from saying anything about Gemini.
     </p>
     <p>
-      The last thing this taught me is to separate the bug from the coverage of the bug. The score moved
-      twice, once when the bug shipped and once when the press wrote about it. Only the first move was
-      about the product.
+      I also separate the bug from the coverage of the bug now. The score moved twice, once when the bug
+      shipped and once when the press wrote about it. Only the first move was about the product.
     </p>
 
     <AuthorBio />

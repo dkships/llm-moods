@@ -32,9 +32,7 @@ const ClaudeApril2026Body = () => (
       </ExternalLink>
       , on April 23. LLM Vibes logged the grumbling on day zero. I just couldn't tell you so in real time.
     </p>
-    <p>
-      This piece compares my data with Anthropic's postmortem: where they line up, and where they don't.
-    </p>
+    
 
     <StatCallout
       stats={[
@@ -110,16 +108,16 @@ const ClaudeApril2026Body = () => (
       </table>
     </ResearchTableFrame>
     <p>
-      For two of three bugs, the scrapers logged matching user-language complaints on the day the bug shipped.
-      The mainstream tech press cycle (VentureBeat, Fortune, Simon Willison, The Register, The Decoder) landed
-      between April 13 and April 24. The clearest match was the cache bug. Anthropic specifically called out
-      faster usage-limit drain, and the second quote below is a user describing exactly that on March 27, one
-      day after deployment.
+      For two of three bugs, the scrapers logged matching user-language complaints on the day the bug
+      shipped. Press coverage (VentureBeat, Fortune, Simon Willison, The Register, The Decoder) landed
+      between April 13 and April 24. The clearest match was the cache bug. Anthropic listed faster
+      usage-limit drain as a symptom, and in the second quote below a user describes it on March 27, one day
+      after deployment.
     </p>
 
-    <h2 id="the-receipts">The receipts</h2>
+    <h2 id="the-receipts">Three posts from the first four days</h2>
     <p>
-      Three posts from the <code>scraped_posts</code> table, paired with the postmortem dates.
+      All three are rows in the <code>scraped_posts</code> table, posted between March 26 and March 29.
     </p>
     <PullQuote
       text="Restart session, clear conversations, clear claude md, give it specific skill and working examples and it's dumb af. Feels like sonnet 3.5 wtf…"
@@ -145,36 +143,36 @@ const ClaudeApril2026Body = () => (
       archivedHref="https://web.archive.org/web/2026/https://x.com/mkalkere/status/2038404677000216624"
     />
     <p>
-      Bug 2 (thinking-cache) shipped March 26. The first quote arrived same-day, comparing Claude to a model
-      two generations old. The classifier tagged it <code>general_drop</code> and <code>lazy_responses</code>.
-      Anthropic's postmortem later described the cache bug's symptoms as "forgetfulness, repetition, and odd
-      tool choices."
+      The first quote went up on March 26, the day the thinking-cache bug shipped, and compares Claude to a
+      model two generations old. The classifier tagged it <code>general_drop</code> and{" "}
+      <code>lazy_responses</code>. Anthropic's postmortem later described the cache bug's symptoms as
+      "forgetfulness, repetition, and odd tool choices."
     </p>
     <p>
-      The second quote is the token-drain symptom from the postmortem, posted a day after deployment. A jump
-      to 27% right at the window rollover is the kind of usage drain Anthropic later attributed to the cache
-      bug. I can't prove this user hit that bug. The third quote is a Max 20x subscriber three days in. It's
-      one post, but it's two weeks before the first press coverage on April 13.
+      The second is the token-drain symptom from the postmortem, posted a day after deployment. A jump to
+      27% right at the window rollover is the kind of usage drain Anthropic later attributed to the cache
+      bug. I can't prove this user hit that bug. The third comes from a Max 20x subscriber three days in.
+      It's one post, two weeks before the first press coverage on April 13.
     </p>
 
     <h2 id="what-we-got-right">What the data got right</h2>
     <p>
-      Same-day capture on March 26: an LLM Vibes scraper logged @tetrac-official's "feels like sonnet 3.5"
-      post on the day Anthropic shipped the cache change. The score moved with it. Over the six days before
-      the bug shipped (March 20–25), Claude's daily score averaged 58. On March 26 it was 48, and on March 27
-      it was 38.
+      On March 26, the day Anthropic shipped the cache change, an LLM Vibes scraper logged
+      @tetrac-official's "feels like sonnet 3.5" post. The score moved with it. Over the six days before the
+      bug shipped (March 20–25), Claude's daily score averaged 58. On March 26 it was 48, and on March 27 it
+      was 38.
     </p>
     <p>
-      One caution on that drop. The highest day in the run-up, a 70 on March 24, was followed by a 55 on
-      March 25, the day before the bug shipped. So some of the fall from the peak is ordinary day-to-day
-      swing. The 20 points I'm counting is from the six-day average, not from the peak.
+      The highest day in the run-up, a 70 on March 24, was followed by a 55 on March 25, the day before the
+      bug shipped. So some of the fall from the peak is ordinary day-to-day swing, and I'm counting the 20
+      points from the six-day average instead.
     </p>
     <p>
       The other three models help here. During the cache-bug window (March 26 – April 10), Claude averaged
       47.6, down about 11 points from its six days before. ChatGPT went the other way, from 25.5 to 32.0.
       Grok was flat (33.5 to 34.6). Gemini slipped from 46.2 to 38.4, on about a third of Claude's post
-      volume. Claude was the only well-covered model that fell when the bug shipped. My read is that this is
-      the strongest evidence the problem was Claude's and not a bad news week for every model.
+      volume. Claude was the only well-covered model that fell when the bug shipped. I think that's the
+      strongest evidence the problem was Claude's and not a bad news week for every model.
     </p>
     <p>
       After the fix on April 10, Claude's score dropped again, to an average of 36 for April 11–15, while
@@ -209,33 +207,26 @@ const ClaudeApril2026Body = () => (
     </p>
     <p>
       The classifier came from one of the tracked labs. When these posts were scored, sentiment ran through
-      a Google Gemini Flash model, classifying posts about Gemini alongside Claude, ChatGPT and Grok.
-      <sup id="ref-1">
-        <a href="#note-1" className="inline-flex min-h-6 min-w-6 items-center justify-center" aria-label="[1] See footnote 1">
-          [1]
-        </a>
-      </sup>{" "}
-      The structural risk is real: the classifier could have favored Gemini.
+      a Google Gemini Flash model, classifying posts about Gemini alongside Claude, ChatGPT and
+      Grok.<sup id="ref-1"><a href="#note-1" className="inline-flex min-h-6 min-w-6 items-center justify-center" aria-label="[1] See footnote 1">[1]</a></sup>{" "}
+      The classifier could have favored Gemini.
     </p>
 
     <h2 id="what-this-changes">What this changes</h2>
     <p>
-      When SaaS reliability mattered enough, third-party status pages and observability tools (StatusGator,
-      Downdetector, Datadog's third-party monitors) emerged because vendor-published uptime numbers turned out
-      to be a conflict of interest. Frontier-model quality is now in roughly the same position. Anthropic
-      published its postmortem 28 days after the bug shipped. The user-side signal was visible the day the
-      bug shipped.
+      Third-party status pages and monitoring tools (StatusGator, Downdetector, Datadog's third-party
+      monitors) exist because vendor-published uptime numbers turned out to be a conflict of interest.
+      Frontier-model quality is now in roughly the same position. Anthropic published its postmortem 28 days
+      after the bug shipped, and users were complaining in public the day it shipped.
     </p>
     <p>
       For a frontier-model team, an outside signal is useful even when the score is noisy, because it comes
-      from somewhere other than the lab. Internal evals measure what the model can do on curated tasks. A
-      public-grumble dataset measures what users feel when those tasks meet their workflows. They answer
-      different questions. If the two disagree for a week, I'd treat that as a bug report.
+      from somewhere other than the lab. Internal evals measure what the model can do on curated tasks.
+      Public grumbling tells you how people feel once they use it for their own work. If the two disagree
+      for a week, I'd treat that as a bug report.
     </p>
     <p>
-      LLM Vibes is one outside source, and an imperfect one. The classifier came from a lab it was grading,
-      the scrapers had gaps, and the lowest score landed on the wrong week. I'd like to see more sources like
-      it, built by other people.
+      LLM Vibes is one imperfect outside source. I'd like to see more of them, built by other people.
     </p>
 
     <h2 id="methodology">Methodology</h2>
@@ -273,8 +264,8 @@ const ClaudeApril2026Body = () => (
       <code>supabase/functions/_shared/</code>.
     </p>
     <p>
-      One open item. The comparison that mattered here was Claude against the other three models over the
-      same days, and the dashboard still doesn't show that as its own number. It should.
+      The comparison that mattered here was Claude against the other three models over the same days. The
+      dashboard still doesn't show that as its own number, and it should.
     </p>
 
     <h2 id="notes">Notes</h2>
@@ -286,7 +277,7 @@ const ClaudeApril2026Body = () => (
       >
         [1]
       </a>{" "}
-      Self-bias risk on the classifier. When this article's posts were scored, a Gemini Flash model did the
+      When this article's posts were scored, a Gemini Flash model did the
       classification, and Gemini is one of the four tracked models, so the risk ran toward favoring Gemini.
       In April 2026 I reran a sample of labels through Claude Sonnet 4.6 and the two graders agreed on
       sentiment about 92% of the time. That suggests the grader's vendor wasn't the main driver of the

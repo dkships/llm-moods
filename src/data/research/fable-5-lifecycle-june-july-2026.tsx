@@ -65,16 +65,16 @@ const FableLifecycleBody = () => (
   <>
     <h2 id="five-weeks-six-events">Five weeks, six lifecycle events</h2>
     <p>
-      Here's the finding I didn't expect. Fable's launch week (June 9–15) took 17.1% of all the AI-model
-      chatter I track. Its <em>return</em> week (July 1–7) took 22.7%. The comeback outdrew the debut.
+      I didn't expect Fable's comeback to outdraw its debut. Launch week (June 9–15) took 17.1% of all the
+      AI-model chatter I track. The week it came back (July 1–7) took 22.7%.
     </p>
     <p>
       Claude Fable 5 launched June 9. A US government export-control directive ordered it offline on June
       12, and it came back July 1 behind a stricter safety classifier. Paid-plan access was then extended
       twice, first to July 12 and then to July 19. On July 18 Anthropic announced that Fable 5 would be
-      included in Max and Team Premium plans starting July 20. My scrapers classified posts about Claude
-      every day of it, so the dataset shows what a governance event does to how people talk about a
-      product.
+      included in Max and Team Premium plans starting July 20. My pipeline classified posts about Claude
+      every day of it, so I can see how people talked about the product before, during and after the
+      suspension.
     </p>
 
     <StatCallout
@@ -111,7 +111,7 @@ const FableLifecycleBody = () => (
             <td className="whitespace-nowrap">Jun 10</td>
             <td>First refusal complaints go wide</td>
             <td>
-              Refusal-language share in Claude posts hits 8% raw — the highest single day in my dataset
+              Refusal-language share in Claude posts hits 8% raw, the highest single day in my dataset
             </td>
           </tr>
           <tr>
@@ -179,33 +179,31 @@ const FableLifecycleBody = () => (
       </em>
     </p>
 
-    <h2 id="the-score-arc">The score arc: friction at launch, a dip in the dark, a honeymoon on return</h2>
+    <h2 id="the-score-arc">No launch pop, then a dip, then Claude's best stretch of the summer</h2>
     <p>
-      Claude's daily sentiment score tells a different story than the attention curve.
+      Claude's daily sentiment score didn't follow the attention curve.
     </p>
 
     <EmbeddedModelChart modelSlug="claude" startDate="2026-06-01" endDate="2026-07-16" />
     <p className="mt-2 text-sm text-text-tertiary">
       <em>
         Claude's daily sentiment score, June 1 – July 16, 2026. The shaded band is the suspension; the launch,
-        redeploy, and access-extension events are marked. Post volume roughly doubled from July 10 — that's
-        my own pipeline expansion (see the confounds section), not organic growth.
+        redeploy, and access-extension events are marked. Post volume roughly doubled from July 10 because I
+        expanded my own pipeline (see the confounds section). It isn't organic growth.
       </em>
     </p>
     <p>
-      There was no launch pop. Claude scored 50 on launch day and 47 the day after. The launch thread drew
-      <ExternalLink href="https://news.ycombinator.com/item?id=48463808">
-        2,626 points on Hacker News
-      </ExternalLink>
-      , but the day-one posts also carried classifier friction and a $10/$50-per-million price tag. I can't
-      separate those causes from the score alone.
+      There was no launch pop. Claude scored 50 on launch day and 47 the day after. The launch thread drew{" "}
+      <ExternalLink href="https://news.ycombinator.com/item?id=48463808">2,626 points on Hacker
+      News</ExternalLink>, but the day-one posts also carried classifier friction and a $10/$50-per-million
+      price tag. I can't separate those causes from the score alone.
     </p>
     <p>
-      The suspension shows up as a real dip: 43.2 average June 13–18, down 11 points from the 54.1 average
-      over the eight days before launch, with June 13 (36) the single worst day. Then something odd: the
-      score recovered to the low 50s by June 20, <em>while the model was still off</em>. My read is that
-      with the model unavailable, the people who had been hitting refusals had nothing left to complain
-      about. I haven't tested that.
+      The suspension shows up as a dip. Claude averaged 43.2 over June 13–18, down 11 points from the 54.1
+      average over the eight days before launch, with June 13 (36) the single worst day. Oddly, the score
+      recovered to the low 50s by June 20, <em>while the model was still off</em>. My read is that with the
+      model unavailable, the people who had been hitting refusals had nothing left to complain about. I
+      haven't tested that.
     </p>
     <p>
       The redeploy came with Claude's best sentiment stretch of the summer: 59.1 average July 1–7, peaking
@@ -215,10 +213,10 @@ const FableLifecycleBody = () => (
 
     <h2 id="the-classifier-tax">The classifier tax was there from day one</h2>
     <p>
-      The redeploy story most coverage told — model comes back, new safety classifier frustrates users — is
-      real, but the refusal-language series shows the same complaints starting at launch. I track a simple
-      text proxy: the share of Claude posts using refusal language ("flagged," "refused," "false positive,"
-      "fallback to Opus"). Baseline from mid-April through May: 1.1%.
+      Most coverage of the redeploy said the model came back and its new safety classifier frustrated users.
+      That's true, but the refusal-language series shows the same complaints starting at launch. I track a
+      simple text proxy, the share of Claude posts using refusal language ("flagged," "refused," "false
+      positive," "fallback to Opus"). Baseline from mid-April through May: 1.1%.
     </p>
 
     <ArticleSeriesChart
@@ -241,18 +239,18 @@ const FableLifecycleBody = () => (
       </em>
     </p>
     <p>
-      Launch week tripled it, and the raw single-day peak (8% on June 10) landed the day after launch.
-      The classifier's own labels agree, and put the spike even higher: posts my classifier tagged with a{" "}
+      Launch week tripled it, and the raw single-day peak (8% on June 10) landed the day after launch. The
+      classifier's own labels agree, and put the spike even higher. Posts my classifier tagged with a{" "}
       <code>refusals</code> or <code>censorship</code> complaint were 1.9% of Claude posts the week before
       launch, 11.2% launch week, and 6.7–7.3% in the two weeks after the redeploy. (The classifier series
-      doesn't go quiet during the suspension the way the text proxy does; it counts refusal complaints
-      about any Claude model, including the Opus 4.8 everyone fell back to.) The first refusal complaint in
-      my corpus is titled "
-      <ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1u1hhhu/fable_5_blocking_all_my_security_audits/">
-        Fable 5 blocking all my security audits
-      </ExternalLink>
-      " and is timestamped nine hours after launch. During the suspension, when the model was unavailable, the series falls to 0.2%. After the redeploy it settles at 2–3% and stays there
-      through press time: roughly double the launch-era baseline, sustained for two-plus weeks.
+      doesn't go quiet during the suspension the way the text proxy does; it counts refusal complaints about
+      any Claude model, including the Opus 4.8 everyone fell back to.) The first refusal complaint in my
+      corpus is titled
+      "<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1u1hhhu/fable_5_blocking_all_my_security_audits/">Fable
+      5 blocking all my security audits</ExternalLink>" and is timestamped nine hours after launch. During
+      the suspension, when the model was unavailable, the series falls to 0.2%. After the redeploy it
+      settles at 2–3%, roughly double the launch-era baseline, and stays there for two-plus weeks, through
+      press time.
     </p>
     <PullQuote
       text={'@bcherny Fable 5 is impossible to work with! every mundane query is being "flagged" What was the point in bringing it back if its impossible to use for everyday tasks?…'}
@@ -308,16 +306,14 @@ const FableLifecycleBody = () => (
       archivedHref="https://web.archive.org/web/2026/https://x.com/DakshTrehan/status/2074706556919431200"
     />
     <p>
-      One user put it this way: at that price, Fable turns from a daily driver into a director. Plan with the expensive model, execute with the cheap one. The r/ClaudeAI
-      thread "
-      <ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1uowzrv/what_was_the_point_of_the_fable_5_free_trial/">
-        What was the point of the Fable 5 free trial?
-      </ExternalLink>
-      " makes the counter-argument from the trenches: a free window on a model whose classifier flags
-      constantly "seems more like its been an overall detriment to the brand than any sort of positive."
-      Between those two posts sits the whole experiment: Anthropic ran a time-boxed, then extended,
-      free-access window during an active governance crisis. Mention share was higher in the redeploy week
-      (22.7%) than in launch week (17.1%), and I can't separate the deadline from the redeploy itself.
+      In that second post, the price turns Fable from a daily driver into a director. You plan with the
+      expensive model and execute with the cheap one. The r/ClaudeAI thread
+      "<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1uowzrv/what_was_the_point_of_the_fable_5_free_trial/">What
+      was the point of the Fable 5 free trial?</ExternalLink>" argues that a free window on a model whose
+      classifier flags constantly "seems more like its been an overall detriment to the brand than any sort
+      of positive." Anthropic was running a free-access window with a deadline, then extending it, in the
+      middle of a governance crisis. Mention share was higher in the redeploy week (22.7%) than in launch
+      week (17.1%), and I can't separate the deadline from the redeploy itself.
     </p>
 
     <h2 id="confounds">Confounds, and what survives them</h2>
@@ -328,35 +324,32 @@ const FableLifecycleBody = () => (
       added as sources, and a scoring change that rescored neutral posts.
     </p>
     <p>
-      So: raw mention <em>counts</em> jump after July 10 partly because my net widened. That's why every
-      series in this article is a share, not a count. Mention share is computed within each day's corpus, so
-      a bigger net mostly cancels out. The refusal proxy is a text match, so it doesn't care what my
-      sentiment classifier thinks. Score comparisons across July 10 are the casualty. I measured the
-      scoring-formula change itself at only ~1 point on average, but the same deploy changed which posts get
-      ingested, and there's no clean way to separate a real shift from a different sample. Every score claim
-      above stays inside one side of that boundary; the June suspension dip and the July 1–7 honeymoon both
-      sit safely pre-deploy.
+      Raw mention <em>counts</em> jump after July 10 partly because my net widened, so every series in this
+      article is a share. Mention share is computed within each day's corpus, so a bigger net mostly cancels
+      out. The refusal proxy is a text match, so it doesn't care what my sentiment classifier thinks. Score
+      comparisons across July 10 don't survive. I measured the scoring-formula change itself at only ~1
+      point on average, but the same deploy changed which posts get ingested, and there's no clean way to
+      separate a real shift from a different sample. Every score claim above stays on one side of that
+      boundary. The June suspension dip and the July 1–7 high both came before the deploy.
     </p>
     <p>
-      One confound survives honestly unresolved: Claude's score sag after July 8 (49.9 average July 8–16,
-      down from 59.1) could be classifier fatigue, deadline sourness, unflattering Grok/GPT-5.6 comparisons,
-      my source-mix change, or all four. I'm not assigning it.
+      There's one drop I can't explain. Claude's score sagged after July 8, to a 49.9 average for July 8–16
+      from 59.1 the week before. That could be classifier fatigue, deadline sourness, unflattering
+      Grok/GPT-5.6 comparisons, my source-mix change, or all four.
     </p>
 
     <h2 id="what-a-product-team-takes-from-this">What a product team takes from this</h2>
-    <p>
-      Three things in the data stand out to me.
-    </p>
+    
     <p>
       Refusal language peaked on June 10 (8% of Claude posts, raw), the day after launch and two days
       before the June 12 directive. A team watching community refusal language that day had the
       classifier-calibration story before the press did.
     </p>
     <p>
-      The score climbing back to the low 50s mid-suspension didn't mean users were happy. As I said above,
-      my read is that the model was off, so there was nothing to be refused by. When access returned, the
-      7-day refusal share went from 0.6% on June 30 to 1.9% on July 3. If you only watched the topline
-      score, the outage would have looked like healing.
+      The score climbing back to the low 50s mid-suspension didn't mean users were happy. With the model
+      off, I think there was nothing to be refused by. When access returned, the 7-day refusal share went
+      from 0.6% on June 30 to 1.9% on July 3. If you only watched the topline score, the outage would have
+      looked like healing.
     </p>
     <p>
       The two extension announcements fell on days with a daily mention share of 20.0% (July 7) and 20.9%
@@ -386,10 +379,10 @@ const FableLifecycleBody = () => (
       Two disclosures. My sentiment classifier was itself a Claude model classifying posts about Claude. The
       self-bias check I ran against an independent Gemini grader (88.9% sentiment agreement on the June run
       of the classifier then in use) is described in{" "}
-      <a href="/research/how-llm-vibes-classifies-sentiment">How LLM Vibes classifies sentiment</a>. And this
-      article was drafted with Fable 5 itself in the loop — the model whose lifecycle it documents — with
-      every number generated by deterministic scripts against the public RPCs and every quote verified
-      against its source URL.
+      <a href="/research/how-llm-vibes-classifies-sentiment">How LLM Vibes classifies sentiment</a>. And
+      this article was drafted with Fable 5 itself in the loop, the model whose lifecycle it documents.
+      Every number was generated by deterministic scripts against the public RPCs, and every quote was
+      verified against its source URL.
     </p>
 
     <h2 id="what-you-can-do-next">What you can do next</h2>

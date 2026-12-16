@@ -26,9 +26,9 @@ const SurfaceSegmentationBody = () => (
       grumbling, but the score didn't say which Claude people were grumbling about.
     </p>
     <p>
-      Over the 16 days of the cache bug, the average score for posts about Claude Code fell from 63.6 to 44.9.
-      Over the same 16 days, the average for everything else the scrapers caught about Claude fell from 56.3 to
-      52.5. Same model, same week, two very different stories.
+      Over the 16 days of the cache bug, the average score for posts about Claude Code fell from 63.6 to
+      44.9. Over the same 16 days, the average for everything else the scrapers caught about Claude fell
+      from 56.3 to 52.5.
     </p>
     <p>
       The baseline for Claude Code is the five scored days from March 20 to 24 (66, 44, 71, 37 and 100), and the
@@ -60,7 +60,7 @@ const SurfaceSegmentationBody = () => (
       about claude.ai. This piece slices the same scoring pipeline by product surface instead of by model.
     </p>
 
-    <h2 id="what-the-data-actually-says">What the data actually says</h2>
+    <h2 id="what-the-data-actually-says">Two months of posts, sliced by surface</h2>
     <p>
       Across the two months from March 15 to May 14, 2026, I ran every Claude, ChatGPT, Gemini, and Grok post
       the scrapers captured through a lexical surface detector. The detector lives at{" "}
@@ -160,28 +160,25 @@ const SurfaceSegmentationBody = () => (
     </ResearchTableFrame>
 
     <p>
-      Two patterns to notice. First, for Claude, one surface dominates the named conversation. Of the 1,197
-      Claude posts that named a surface, 98.8% named Claude Code. API and SDK mentions never cleared the
-      five-post daily floor, so they don't appear in the dataset at all. That means there were too few API and
-      SDK posts to chart, and I can't say more than that. ChatGPT's 4,110 named-surface posts are mostly posts
-      that contain the word "ChatGPT", which I come back to below.
+      For Claude, one surface dominates the named conversation. Of the 1,197 Claude posts that named a
+      surface, 98.8% named Claude Code. API and SDK mentions never cleared the five-post daily floor, so
+      they don't appear in the dataset at all. That means there were too few API and SDK posts to chart, and
+      I can't say more than that. ChatGPT's 4,110 named-surface posts are mostly posts that contain the word
+      "ChatGPT", which I come back to below.
     </p>
     <p>
-      Second, for Gemini and Grok, almost no posts name a surface at all. The detector matched 126 Gemini
-      posts (5.6%) and 10 Grok posts (0.5%) across the whole window, every one in a cell too thin to chart.
-      I come back to why below.
+      For Gemini and Grok, almost no posts name a surface at all. The detector matched 126 Gemini posts
+      (5.6%) and 10 Grok posts (0.5%) across the whole window, every one in a cell too thin to chart. I come
+      back to why below.
     </p>
 
     <h2 id="claude-during-the-cache-bug">Claude during the cache bug</h2>
     <p>
-      The match-up looks cleaner once you zoom in on the cache-bug window. Anthropic's{" "}
-      <ExternalLink href="https://www.anthropic.com/engineering/april-23-postmortem">
-        April 23 postmortem
-      </ExternalLink>{" "}
-      named a thinking-cache regression running March 26 to April 10. The user-facing symptom Anthropic later
-      described was forgetfulness, token drain, and odd tool choices. Those show up in long agentic sessions,
-      and most long agentic sessions with Claude happen in Claude Code. That fits Claude Code moving more than
-      the rest of Claude, though I haven't tested it directly.
+      Anthropic's <ExternalLink href="https://www.anthropic.com/engineering/april-23-postmortem">April 23
+      postmortem</ExternalLink> named a thinking-cache regression running March 26 to April 10. The
+      user-facing symptom Anthropic later described was forgetfulness, token drain, and odd tool choices.
+      Those show up in long agentic sessions, and most long agentic sessions with Claude happen in Claude
+      Code. That fits Claude Code moving more than the rest of Claude, though I haven't tested it directly.
     </p>
     <p>
       The postmortem also lists an earlier Claude Code change, a lower default reasoning effort from March 4 to
@@ -223,8 +220,8 @@ const SurfaceSegmentationBody = () => (
 
     <p>
       The cleanest single-day datapoint is April 10, the day Anthropic shipped the cache fix. Claude Code's
-      score that day was 16 out of 100. The score for everything else captured about Claude was 68. Same
-      model, same calendar day, 52-point gap.
+      score that day was 16 out of 100. The score for everything else captured about Claude was 68. That's a
+      52-point gap on one model in one day.
     </p>
     <p>
       The two series tracked each other until early April. From March 26 to April 5, Claude Code averaged 52.2
@@ -261,9 +258,9 @@ const SurfaceSegmentationBody = () => (
       posts and 10 Grok posts over the two months. That's not enough to build a per-surface score for either.
     </p>
     <p>
-      Two honest hypotheses. The first is that the detector has blind spots: there's no pattern for "Gemini
-      Code Assist" (Google's developer integration), the "AI Studio" pattern requires the literal phrase, and
-      Grok's surfaces are mostly named after the X integration, not as standalone products. Widening the
+      I have two hypotheses. The first is that the detector has blind spots. There's no pattern for "Gemini
+      Code Assist" (Google's developer integration), the "AI Studio" pattern requires the literal phrase,
+      and Grok's surfaces are mostly named after the X integration, not as standalone products. Widening the
       patterns would catch more, but doing it after the fact would let me pick patterns that flatter the
       story. The second hypothesis is that the public conversation about Gemini and Grok runs at the brand
       level. People post about "Gemini" or "Grok," not about "the Gemini app" or "Grok in X." A vendor that
@@ -276,8 +273,8 @@ const SurfaceSegmentationBody = () => (
 
     <h2 id="how-a-pm-reads-this">How a PM reads this</h2>
     <p>
-      The dashboard's headline score tells you whether something is broken. It doesn't tell you who should
-      respond. Here are three ways I'd read a move in the score after working through this slice.
+      The dashboard's headline score tells you whether something is broken but not who should respond. After
+      working through this slice, I'd read a move in the score in one of three ways.
     </p>
     <p>
       When the Claude score moves and Claude Code is a large share of the day's matched posts, a tooling
@@ -295,16 +292,15 @@ const SurfaceSegmentationBody = () => (
       news more than to using the product.
     </p>
     <p>
-      The point is routing. The cache-bug complaints belong on the Claude Code team's desk. Public scrapers say
-      little about API users, so API teams need their own data. One score per model can't tell you which team
-      should respond.
+      The cache-bug complaints belong on the Claude Code team's desk, and one score per model can't tell you
+      that. Public scrapers say little about API users, so API teams need their own data.
     </p>
 
     <h2 id="methodology">Methodology</h2>
     <p>
       Surface attribution runs through <code>detectProductSurface(modelSlug, text)</code> in{" "}
       <code>src/lib/product-surface.ts</code>. The function runs a per-model ordered regex list against the
-      post's title concatenated with its content. Patterns are deliberately conservative: they require an
+      post's title concatenated with its content. Patterns are deliberately conservative. They require an
       explicit named reference like "Claude Code," "claude.ai," "Anthropic API," "ChatGPT," "Codex," "Gemini
       app," "AI Studio," or one of the named SDKs. Posts that don't match a pattern land in{" "}
       <code>unknown</code>.
@@ -364,7 +360,7 @@ const SurfaceSegmentationBody = () => (
       >
         [1]
       </a>{" "}
-      Classifier self-bias risk. Gemini 2.5 Flash classified posts about its three competitors and itself, so
+      Gemini 2.5 Flash classified posts about its three competitors and itself, so
       the risk to watch was a pro-Gemini tilt. In April 2026 I reran a sample of its labels through Claude
       Sonnet 4.6 and the two agreed on sentiment about 92% of the time. That check didn't prove neutrality.
       The surface-coverage numbers are a separate question: Gemini's low surface-coverage rate has nothing to

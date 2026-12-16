@@ -51,7 +51,7 @@ const Grok45LaunchBody = () => (
       , and by July 13 that share had tripled to 14.5%. It was still 14.5% on July 16, nine days in.
     </p>
     <p>
-      The sentiment story is shorter. Grok's daily score averaged 29.6 over the thirty days before launch. On
+      The sentiment pop was shorter. Grok's daily score averaged 29.6 over the thirty days before launch. On
       launch day it hit 57, tied for its best day since early June, and held an average of 55.5 through July
       11. Then it faded: 42.5 across July 13–16. The pop lasted about five days.
     </p>
@@ -75,8 +75,8 @@ const Grok45LaunchBody = () => (
     <h2 id="attention-is-the-metric-that-moved">Attention is the metric that moved</h2>
     <p>
       At 13 posts a day, Grok's pre-launch daily score bounced between 15 and 49 on sample noise alone. I
-      trust the direction of that line, not any single day of it. Share of voice is the series I'd actually
-      defend, and it moved decisively.
+      trust the direction of that line but no single day of it. Share of voice is the series I'd defend, and
+      it moved decisively.
     </p>
 
     <ArticleSeriesChart
@@ -93,24 +93,21 @@ const Grok45LaunchBody = () => (
       </em>
     </p>
     <p>
-      Two things make me trust this series across a messy week (more on the messiness below). The climb
-      starts July 8–9, two days before my own pipeline changed. And share of voice is a ratio: a pipeline
-      change that ingests more posts for every model doesn't move it much. Attention is roughly zero-sum,
-      and by mid-July the loser was ChatGPT. Its share of the four models' posts in my corpus went from
-      40.5% (June 22–28) to 27.7% (July 13–16, only four days of data). Claude rose from 33.6% to 42.4%
-      over the same windows, and Grok from 5.9% to 14.7%. The Fable 5 access drama was its own attention
-      magnet that same week.
+      I trust this series across a messy week for two reasons. The climb starts July 8–9, two days before my
+      own pipeline changed. And share of voice is a ratio, so a pipeline change that ingests more posts for
+      every model doesn't move it much. Attention is roughly zero-sum, and by mid-July ChatGPT was losing
+      it. Its share of the four models' posts in my corpus went from 40.5% (June 22–28) to 27.7% (July
+      13–16, only four days of data). Claude rose from 33.6% to 42.4% over the same windows, and Grok from
+      5.9% to 14.7%. The Fable 5 access drama was its own attention magnet that same week.
     </p>
 
-    <h2 id="what-launch-week-sounded-like">What launch week actually sounded like</h2>
+    <h2 id="what-launch-week-sounded-like">What launch week sounded like</h2>
     <p>
-      On July 9, 29% of the Grok posts I ingested used pricing or value language ("cheap," "$2/M,"
-      "cost"), against a low-single-digit norm. The Decoder's launch summary,{" "}
-      <ExternalLink href="https://bsky.app/profile/ainieuwtjes.bsky.social/post/3mq5wdedtva2p">
-        posted on Bluesky
-      </ExternalLink>
-      , put the thesis in one line: "Grok 4.5 is so cheap compared to Fable 5 and GPT 5.5 that benchmark gaps
-      may not matter much."
+      On July 9, 29% of the Grok posts I ingested used pricing or value language ("cheap," "$2/M," "cost"),
+      against a low-single-digit norm. The Decoder's launch summary,{" "}
+      <ExternalLink href="https://bsky.app/profile/ainieuwtjes.bsky.social/post/3mq5wdedtva2p">posted on
+      Bluesky</ExternalLink>, put it in one line: "Grok 4.5 is so cheap compared to Fable 5 and GPT 5.5 that
+      benchmark gaps may not matter much."
     </p>
     <PullQuote
       text="Grok 4.5 first impressions: 1/ definitely far better than Composer 2.5 2/ not as good as Opus/Fable for frontend designs 3/ pretty good with other tasks, felt more like GPT-5.5 4/ reasonably priced ($2/MTok input, $6/MTok output) 5/ and it's much faster than Opus/GPT latest models"
@@ -121,23 +118,23 @@ const Grok45LaunchBody = () => (
       archivedHref="https://web.archive.org/web/2026/https://bsky.app/profile/deepakness.bsky.social/post/3mq5v2lgdty2e"
     />
     <p>
-      That post fits what I saw more broadly: solid, fast, cheap, and behind Opus and Fable on quality. The
-      day-one complaints in my sample were mostly about rate limits and app bugs.
+      That post fits what I saw more broadly. People found it solid, fast and cheap, and behind Opus and
+      Fable on quality. The day-one complaints in my sample were mostly about rate limits and app bugs.
     </p>
 
     <h2 id="the-switching-story">The switching story: smaller and more price-driven than the headlines</h2>
     <p>
-      The tech-press framing of this launch was defection: users abandoning Claude and ChatGPT for the
-      cheaper model. My passive corpus barely shows it. Across 16,724 unique posts in 96 days (April 13 – July 17), explicit
-      switching statements ("switched to Grok," "cancelled my Claude subscription," "moved to Grok," and a
-      dozen pattern variants) matched <strong>three posts</strong>.
+      The tech press framed this launch as defection, with users abandoning Claude and ChatGPT for the
+      cheaper model. My passive corpus barely shows it. Across 16,724 unique posts in 96 days (April 13 –
+      July 17), explicit switching statements ("switched to Grok," "cancelled my Claude subscription,"
+      "moved to Grok," and a dozen pattern variants) matched <strong>three posts</strong>.
     </p>
     <p>
-      A negative result from a passive sample is weak evidence, so I tested it: a targeted Top-sorted
-      search of X for those exact phrases, run July 17 through the same Apify actor my pipeline used at the
-      time. That search found what my broad-term sampling missed: roughly a dozen post-launch Grok-bound
-      defection statements among 80 returned tweets, including two with four-digit like counts inside 72
-      hours of launch.
+      A negative result from a passive sample is weak evidence, so I tested it. On July 17 I ran a targeted,
+      Top-sorted search of X for those exact phrases, through the same Apify actor my pipeline used at the
+      time. It found what my broad-term sampling missed: roughly a dozen post-launch Grok-bound defection
+      statements among 80 returned tweets, including two with four-digit like counts inside 72 hours of
+      launch.
     </p>
     <PullQuote
       text="I cancelled my Claude subscriptions in exchange for Grok 4.5. Far cheaper, faster, and just as good for my use cases. COMPETITION IS HEATING UP!"
@@ -156,30 +153,30 @@ const Grok45LaunchBody = () => (
       archivedHref="https://web.archive.org/web/2026/https://x.com/Grummz/status/2075980632694616398"
     />
     <p>
-      So the switching is real, but small: about a dozen declarations, concentrated July 10–13. The two
+      So the switching is real but small, about a dozen declarations concentrated in July 10–13. The two
       quotes above give different reasons. @farzyness praises Grok's price and speed, while @Grummz is
       complaining about Anthropic. The same phrase search also returns cancel-for-Codex and cancel-for-GPT
       posts running since April, so public churn-posting predates Grok 4.5.
     </p>
     <p>
-      What the corpus has in volume instead of switching is <em>comparison</em>: nearly half the posts that
-      name Grok 4.5 were classified under a different model, because they're side-by-side posts:
-      build-offs, benchmark threads, "which one for my stack" questions. A common take in those
-      posts is that Fable 5 is better and Grok 4.5 is cheaper.
+      What the corpus does have in volume is <em>comparison</em>. Nearly half the posts that name Grok 4.5
+      were classified under a different model, because they're side-by-side posts: build-offs, benchmark
+      threads, "which one for my stack" questions. A common take in those posts is that Fable 5 is better
+      and Grok 4.5 is cheaper.
     </p>
     <p>
       When I wrote this, the Fable 5 free-access window ran to July 19, and I expected the real
-      cancel-or-keep moment to land the week after. It never came. On July 20 Anthropic made Fable 5
+      cancel-or-keep moment to land the week after. It never came, because on July 20 Anthropic made Fable 5
       permanent on Max and Team Premium (the <a href="/research/fable-5-lifecycle-june-july-2026">Fable 5
       piece</a> has the details), which took the deadline off the table.
     </p>
 
     <h2 id="the-worst-measurement-week">Sorting out a messy measurement week</h2>
     <p>
-      Grok 4.5 launched into a 72-hour pileup: GPT-5.6 shipped July 9, and on July 10 I deployed my own
+      Grok 4.5 launched into a 72-hour pileup. GPT-5.6 shipped July 9, and on July 10 I deployed my own
       accuracy-audit fixes: a Bluesky query rebalance, new sources, and a scoring change that rescored
-      neutral posts. Every cross-model claim in this article has to survive that pileup, so the table below
-      sorts which signals do.
+      neutral posts. Every cross-model claim in this article has to survive that. The table sorts which
+      signals do.
     </p>
     <ResearchTableFrame label="Which July signals survive the three-event pileup">
       <table className="w-full">
@@ -204,7 +201,7 @@ const Grok45LaunchBody = () => (
           <tr>
             <td>Grok post volume 4×</td>
             <td>Jul 8–9 jump predates the deploy; later days partly inflated by new sources</td>
-            <td>Mostly — direction yes, magnitude inflated</td>
+            <td>Mostly. Direction yes, magnitude inflated</td>
           </tr>
           <tr>
             <td>Grok launch-day score pop (57)</td>
@@ -215,47 +212,41 @@ const Grok45LaunchBody = () => (
             <td>ChatGPT score +16 after Jul 8</td>
             <td>GPT-5.6 launched Jul 9 AND the scoring change lifted news-heavy days</td>
             <td>
-              <strong>No</strong> — hopelessly confounded, I don't cite it
+              <strong>No</strong>, hopelessly confounded. I don't cite it
             </td>
           </tr>
           <tr>
             <td>Any pre/post-Jul-10 score delta</td>
             <td>Formula effect measured at ~1 pt (note 1), but the source mix changed in the same deploy</td>
-            <td>No — source-mix change, not formula</td>
+            <td>No, because of the source mix and not the formula</td>
           </tr>
         </tbody>
       </table>
     </ResearchTableFrame>
     <p>
-      This is why the article leans on share-of-voice, volume direction, and post text rather than score
-      deltas across July 10. Three of four models' average scores rose from July 1–7 to July 8–16: ChatGPT 32.3 to 48.1,
+      That's why I lean on share of voice, volume direction and post text instead of score changes across
+      July 10. Three of four models' average scores rose from July 1–7 to July 8–16: ChatGPT 32.3 to 48.1,
       Gemini 29.7 to 42.3, Grok 35.4 to 49.1. Gemini rose about 13 points and nobody launched a Gemini,
       which tells me the instrument moved. Claude went the other way, from 59.1 to 49.9, and I can't tell
-      how much of that is real either.<sup id="ref-1">
-        <a href="#note-1" className="inline-flex min-h-6 min-w-6 items-center justify-center" aria-label="[1] See footnote 1">
-          [1]
-        </a>
-      </sup>
+      how much of that is real
+      either.<sup id="ref-1"><a href="#note-1" className="inline-flex min-h-6 min-w-6 items-center justify-center" aria-label="[1] See footnote 1">[1]</a></sup>
     </p>
 
     <h2 id="the-conversation-flip">The launch changed what Grok chatter is about</h2>
     <p>
-      The biggest change in the text was the topic. Before launch, Grok's feed in my corpus
-      was politics-adjacent: 18% of Grok posts from June 1 to July 7 mentioned Musk or Elon by name, and only
-      10% used product language — coding, API, benchmarks, pricing, agents. After launch those proportions
-      reversed: 9% Musk, 61% product.
+      Before launch, Grok's feed in my corpus was politics-adjacent. From June 1 to July 7, 18% of Grok
+      posts mentioned Musk or Elon by name, and only 10% used product language (coding, API, benchmarks,
+      pricing, agents). After launch those proportions reversed, to 9% Musk and 61% product. That was the
+      biggest change in the text.
     </p>
     <p>
       Grok's average score in June was 29.1, below ChatGPT (32.6), Gemini (38.8) and Claude (50.0). My guess
       is that the politics-heavy mix kept it down, but I haven't tested that. The launch pulled in builders
-      benchmarking a tool, and for at least a week product posts outnumbered Musk posts about 7 to 1.
-      Whether that lasts is the question I'd watch. The
-      biggest{" "}
-      <ExternalLink href="https://news.ycombinator.com/item?id=48835111">
-        Hacker News launch thread
-      </ExternalLink>{" "}
-      (776 points, 1,504 comments) spent much of its length on exactly that tension: strong price-performance
-      reviews interleaved with distrust of the vendor.
+      benchmarking a tool, and for at least a week product posts outnumbered Musk posts about 7 to 1. I'd
+      watch whether that lasts. The biggest{" "}
+      <ExternalLink href="https://news.ycombinator.com/item?id=48835111">Hacker News launch
+      thread</ExternalLink> (776 points, 1,504 comments) spent much of its length on that tension, with
+      strong price-performance reviews next to distrust of the vendor.
     </p>
 
     <h2 id="methodology">Methodology</h2>
@@ -268,17 +259,17 @@ const Grok45LaunchBody = () => (
       <code>supabase/functions/_shared/vibes-scoring.ts</code> and has changed since.
     </p>
     <p>
-      This article's corpus is 18,746 model-classified rows (16,724 unique posts — multi-model posts produce
+      This article's corpus is 18,746 model-classified rows (16,724 unique posts; multi-model posts produce
       one row per model) spanning April 13 – July 17, exported via the public{" "}
       <code>get_public_recent_chatter</code> RPC. Share of voice counts model-rows, so a Grok-vs-Fable
-      comparison post counts toward both models — that's deliberate, it's chatter about both. Keyword and
-      switching-phrase matching is regex over title + content; the patterns are listed in the repo. Daily
-      scores come from <code>get_public_vibes_history</code>. Where scores cross my July 10 pipeline
+      comparison post counts toward both models. That's deliberate, since it's chatter about both. Keyword
+      and switching-phrase matching is regex over title + content; the patterns are listed in the repo.
+      Daily scores come from <code>get_public_vibes_history</code>. Where scores cross my July 10 pipeline
       deploy, they're flagged as non-comparable rather than adjusted. The targeted switching-phrase search
       was a one-shot, Top-sorted query set ("switched to grok," "cancelled claude," and variants) through
-      the same <code>apidojo~tweet-scraper</code> actor the pipeline used at the time, run July 17, 80 tweets returned;
-      Top-sorting biases it toward high-engagement posts, which is the point — it bounds the visible
-      ceiling of the switching narrative, not its base rate.
+      the same <code>apidojo~tweet-scraper</code> actor the pipeline used at the time, run July 17, 80
+      tweets returned; Top-sorting biases it toward high-engagement posts, which is the point. It bounds the
+      visible ceiling of the switching narrative, not its base rate.
     </p>
     <p>
       The classifier was a Claude model scoring posts about Claude's competitors, including this article's
@@ -308,12 +299,10 @@ const Grok45LaunchBody = () => (
         [1]
       </a>{" "}
       The July 10 deploy rescored neutral posts from 0.3 to 0.5 on the positive-negative axis, after my
-      accuracy audit found the old weighting punished models on launch-news days — exactly the kind of day
-      this article is about. The fix was right and its timing was terrible for this analysis. On July 17 I
+      accuracy audit found the old weighting punished models on launch-news days, the kind of day this article is about. The fix was right and its timing was terrible for this analysis. On July 17 I
       recomputed every model-day in the June–July window from raw posts under the current formula and
       compared against stored scores: the formula's own effect is about 1 point on average (neutral share
-      runs ~6%, so the coefficient change barely moves the needle). Cross-boundary score deltas still stay
-      out of my claims — the source mix changed in the same deploy, and that's the confound that matters.
+      runs ~6%, so the coefficient change does very little). I still keep cross-boundary score changes out of my claims, because the source mix changed in the same deploy and that's the confound that matters.
     </p>
 
     <AuthorBio />

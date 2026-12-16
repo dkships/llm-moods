@@ -93,12 +93,12 @@ const OPUS5_TONE_WEEKLY: { day: string; value: number | null }[] = [
 const OpusLaunchBody = () => (
   <>
     <p>
-      My hypothesis going in was simple. Everyone is much happier with Opus 5.5 than they were with
-      Opus 5, the model before it.
+      I went in with a hypothesis: everyone is much happier with Opus 5.5 than they were with Opus 5, the
+      model before it.
     </p>
     <p>
-      The data mostly supports that, with one exception covered below: Opus 5 launched well too. OpenAI
-      also launched GPT-6 Sol and Luna the same afternoon, and that launch landed flat.
+      The data mostly supports that, except that Opus 5 launched well too. OpenAI also launched GPT-6 Sol
+      and Luna the same afternoon, and that launch landed flat.
     </p>
 
     <StatCallout
@@ -112,8 +112,8 @@ const OpusLaunchBody = () => (
     <p>
       <ExternalLink href="https://www.anthropic.com/news/claude-opus-5">Opus 5</ExternalLink> shipped on
       July 24. Within a month, people had a name for the fix they wanted: Opus 5.1. 20 posts between August
-      20 and September 21 named it, from leak chatter to outright pleading. Not a wave, but the message is
-      consistent: Opus 5 has problems, and people were waiting for a point release to fix them.
+      20 and September 21 named it, from leak chatter to outright pleading. That's not many, but the message
+      is consistent: Opus 5 has problems, and people were waiting for a point release to fix them.
     </p>
     <PullQuote
       text="Opus 5.1 would heal people guys. I'm not kidding. Opus 5 ruined Claude for a lot of us. It made working with it far harder than it should be…"
@@ -140,14 +140,13 @@ const OpusLaunchBody = () => (
       <ExternalLink href="https://www.anthropic.com/news/claude-opus-5-5">Opus 5.5</ExternalLink>, at $4/$20
       per million tokens against Opus 5's $5/$25. There never was an Opus 5.1. My read of the naming is that
       the model in testing turned out good enough that a point release would have undersold it, so it got a
-      bigger number. Anthropic hasn't said that, but the version path fits. <strong>People asked for a
-      fix-it release and got a bigger jump instead.</strong> So this piece compares Opus 5.5 against Opus 5,
-      with Fable 5.1 (September 1) as the other recent Anthropic launch.
+      bigger number. Anthropic hasn't said that, but the version path fits. So this piece compares Opus 5.5
+      against Opus 5, with Fable 5.1 (September 1) as the other recent Anthropic launch.
     </p>
 
     <h2 id="the-launch-scorecard">The launch scorecard</h2>
     <p>
-      Here's Claude's daily score from mid-July through Opus 5.5's sixth day. The launches are marked.
+      This is Claude's daily score from mid-July through Opus 5.5's sixth day, with the launches marked.
     </p>
 
     <EmbeddedModelChart modelSlug="claude" startDate="2026-07-13" endDate="2026-09-27" />
@@ -159,9 +158,9 @@ const OpusLaunchBody = () => (
       </em>
     </p>
     <p>
-      71 on September 25 was Claude's best day since February. Put six Anthropic launches since April side
-      by side and nothing else is close. Opus 4.7 had the nearest two-day pop, and by its fifth day the
-      score was at 29.
+      71 on September 25 was Claude's best day since I started scraping in March. Put six Anthropic launches
+      since April side by side and nothing else is close. Opus 4.7 had the nearest two-day pop, and by its
+      fifth day the score was at 29.
     </p>
 
     <ResearchTableFrame label="Claude score around six Anthropic launches">
@@ -227,9 +226,9 @@ const OpusLaunchBody = () => (
     </ResearchTableFrame>
 
     <p>
-      The daily score covers everything people say about Claude, so a launch gets diluted by every
-      unrelated rate-limit gripe. The sharper read is posts that actually name the new model. Here's the
-      tone of those posts over each model's first two days, then days three through six.
+      The daily score covers everything people say about Claude, so a launch gets diluted by every unrelated
+      rate-limit gripe. Posts that name the new model give a sharper read. This is their tone over each
+      model's first two days, then days three through six.
     </p>
 
     <ShareBars
@@ -240,12 +239,11 @@ const OpusLaunchBody = () => (
     />
 
     <p>
-      This is the chart I'd point to. Opus 5 and Fable 5.1 both cooled after day two. Opus 5.5 warmed up.
-      Of posts that took a side, it went from 80% positive to 82%, while Opus 5 went from 64% to 48% and
-      Fable 5.1 from 60% to 51%.
+      Opus 5 and Fable 5.1 both cooled after day two. Opus 5.5 warmed up. Of posts that took a side, it went
+      from 80% positive to 82%, while Opus 5 went from 64% to 48% and Fable 5.1 from 60% to 51%.
     </p>
     <p>
-      The praise is specific, too. Speed, token efficiency, and coding quality, from people on the top plan:
+      The praise is specific. People on the top plan talk about speed, token efficiency and coding quality:
     </p>
     <PullQuote
       text="Been working non stop since release and has barely made a dent on my 20X Max usage. Quality so far has been better than Fable 5.1 in my workflow and ITS SO FAST…"
@@ -255,8 +253,8 @@ const OpusLaunchBody = () => (
       href="https://www.reddit.com/r/ClaudeCode/comments/1wnt4d3/they_fucking_cooked_yo_opus_55_is_a_massive/"
     />
     <p>
-      And the writing change Anthropic promised, "puts the most important information up front," goes
-      straight at a complaint Opus 5 users kept making. It landed:
+      Anthropic also promised a writing change, one that "puts the most important information up front."
+      Opus 5 users kept complaining about its writing, and the change landed:
     </p>
     <PullQuote
       text="after a few hours use, my impression is that Opus 5.5 writes like gemini. drastic improvement over all opus 5.1's claudeisms…"
@@ -281,8 +279,7 @@ const OpusLaunchBody = () => (
       href="https://www.reddit.com/r/ClaudeAI/comments/1wqcara/aight_i_get_it_opus_55_is_actually_peak/"
     />
     <p>
-      On day six, the top Reddit post naming it wasn't a review at all. It was a whole Game Boy game, rebuilt
-      by the model:
+      On day six, the top Reddit post naming it was a whole Game Boy game, rebuilt by the model:
     </p>
     <PullQuote
       text="Pokémon Claude Red: Opus 5.5 remade all of Pokémon Red and drew every pixel in code. No image files, playable in browser"
@@ -294,11 +291,9 @@ const OpusLaunchBody = () => (
 
     <h2 id="opus-5-launched-well-too">Opus 5 launched well too</h2>
     <p>
-      This is where my hypothesis needs a footnote. Opus 5 didn't have a bad launch. Its first two days
-      scored 59 and 60, among the best Claude days of July. Posts naming it ran 64% positive.
-    </p>
-    <p>
-      By its second week, fewer than half of the posts naming it that took a side were positive.
+      Opus 5 didn't have a bad launch. Its first two days scored 59 and 60, among the best Claude days of
+      July. Of the posts naming it that took a side, 64% were positive. By its second week, fewer than half
+      were.
     </p>
 
     <ArticleSeriesChart
@@ -334,14 +329,14 @@ const OpusLaunchBody = () => (
       "it got dumber."
     </p>
     <p>
-      The turn started fast. On day four, July 27, negative posts naming Opus 5 already outnumbered
-      positive ones, 59 to 54. On day five it was 78 to 72, and on day six 92 to 55. Opus 5.5's day six, September 27, ran 45 positive to 10
-      negative.
+      The turn came fast. On day four, July 27, negative posts naming Opus 5 already outnumbered positive
+      ones, 59 to 54. On day five it was 78 to 72, and on day six 92 to 55. Opus 5.5's day six, September
+      27, ran 45 positive to 10 negative.
     </p>
     <p>
-      <strong>Through day two, Opus 5.5's launch looked a lot like Opus 5's. Days three to six are where
-      they split.</strong> Opus 5's first 72 hours would have fooled anyone reading them as a verdict. The
-      best post in the launch corpus says exactly this:
+      Through day two, Opus 5.5's launch looked a lot like Opus 5's. They split in days three to six. Opus
+      5's first 72 hours would have fooled anyone reading them as a verdict, and the best post in the launch
+      corpus says so:
     </p>
     <PullQuote
       text="Claude's biggest problem has never been launch-day quality. The problem is what happens 1–2 weeks later, when demand ramps up and the model starts feeling noticeably degraded. Opus 5 was great when it first launched too… Opus 5.5 is excellent today. The real test is whether it's still this good two weeks from now."
@@ -352,13 +347,12 @@ const OpusLaunchBody = () => (
     />
     <p>
       The data can't tell you whether Opus 5 actually degraded or whether the novelty wore off and the
-      complaints caught up. Both produce the same curve. What it can tell you is that the curve happened,
-      when, and that people remember it. That memory is now the bar Opus 5.5 gets graded against.
+      complaints caught up. Both produce the same curve. But the curve did happen, people remember it, and
+      they're grading Opus 5.5 against it.
     </p>
     <p>
-      You can see people pricing it in. Seven posts in the pipeline naming Opus 5.5 from September 24 to 26
-      used words like "nerf" or "degraded." Only one claimed it had actually happened. The rest were
-      conditions:
+      Seven posts in the pipeline naming Opus 5.5 from September 24 to 26 used words like "nerf" or
+      "degraded." Only one claimed it had actually happened. The rest were conditions:
     </p>
     <PullQuote
       text="Real talk: If Anthropic never nerfs Opus 5.5, I will keep my Max subscription for years..."
@@ -375,10 +369,10 @@ const OpusLaunchBody = () => (
       href="https://x.com/Kyle_Wolt/status/2103153604571853308"
     />
 
-    <h2 id="the-rumblings">The rumblings: safeguards first, then comparisons</h2>
+    <h2 id="the-rumblings">The complaints: safeguards first, then comparisons</h2>
     <p>
-      Opus 5.5's complaints are few. 58 negative posts named it across six days, against 330 for Opus 5
-      over the same stretch. But they have a different shape from anything Opus 5 produced.
+      Opus 5.5 drew few complaints. 58 negative posts named it across six days, against 330 for Opus 5 over
+      the same stretch. They were about different things, though.
     </p>
 
     <ShareBars
@@ -427,11 +421,11 @@ const OpusLaunchBody = () => (
       href="https://www.reddit.com/r/ClaudeAI/comments/1wplz0c/hitting_claudes_ridiculous_filters/"
     />
     <p>
-      In days three to six, quality took over as the biggest bucket: 19 of 35 complaints. Those aren't
-      "it got dumber" posts, though. They're specific gripes (it repeats itself, it does too much without
-      explaining what it did) and head-to-heads with OpenAI's GPT-6 Astra on long agentic tasks. On Hacker
-      News, a newer complaint is length. That's worth watching, because the way Opus 5 wrote was exactly
-      what this release was supposed to fix:
+      In days three to six, quality took over as the biggest bucket, at 19 of 35 complaints. Those aren't
+      "it got dumber" posts. They're specific gripes (it repeats itself, it does too much without explaining
+      what it did) and head-to-heads with OpenAI's GPT-6 Astra on long agentic tasks. On Hacker News, a
+      newer complaint is length. That's worth watching, because the way Opus 5 wrote was what this release
+      was supposed to fix:
     </p>
     <PullQuote
       text="today I'm really fed up with Opus 5.5. Yes, it's the best model right now if you want cheaper than Astra, but they increased the verbosity again! It just keeps dumping whole novels on me. … It's been three days since Tuesday and I'm already tired of Opus 5.5."
@@ -441,8 +435,8 @@ const OpusLaunchBody = () => (
       href="https://news.ycombinator.com/item?id=49850356"
     />
     <p>
-      The other rumbling is usage limits. Anthropic raised five-hour limits and added a saved reset at
-      launch. On launch day, the most-liked negative post was about exactly that:
+      The other complaint was usage limits. Anthropic raised five-hour limits and added a saved reset at
+      launch, and the most-liked negative post that day was about limits anyway:
     </p>
     <PullQuote
       text="no matter how good opus 5.5 is it just doesnt make sense to have $200/m claude code plans anymore. you only get 1.7x usage, NOT 20x!!…"
@@ -476,13 +470,11 @@ const OpusLaunchBody = () => (
 
     <h2 id="openai-went-the-other-way">Same day, other direction: GPT-6 Sol and Luna</h2>
     <p>
-      Opus 5.5 didn't launch alone. OpenAI shipped{" "}
-      <ExternalLink href="https://siliconangle.com/2026/09/22/anthropic-releases-claude-opus-5-5-and-openai-counters-with-two-cheaper-gpt-6-models/">
-        GPT-6 Sol and GPT-6 Luna
-      </ExternalLink>{" "}
-      the same afternoon, at half the price of the GPT-5.6 Sol and Luna they replace. So the natural question
-      for OpenAI is the same one I asked about Anthropic: did people like the new generation more than the
-      last one?
+      OpenAI shipped{" "}
+      <ExternalLink href="https://siliconangle.com/2026/09/22/anthropic-releases-claude-opus-5-5-and-openai-counters-with-two-cheaper-gpt-6-models/">GPT-6
+      Sol and GPT-6 Luna</ExternalLink> the same afternoon as Opus 5.5, at half the price of the GPT-5.6 Sol
+      and Luna they replace. So I asked the same question about OpenAI. Did people like the new generation
+      more than the last one?
     </p>
     <p>
       Not really. Compared with July, the two companies traded places.
@@ -538,8 +530,8 @@ const OpusLaunchBody = () => (
     </ResearchTableFrame>
 
     <p>
-      In July, GPT-5.6 got the big launch pop. In September, Opus 5.5 got it and ChatGPT's score didn't
-      move: a small dip over the first two days, then back to a touch above where it was.
+      In July, GPT-5.6 got the big launch pop. In September, Opus 5.5 got it. ChatGPT's score dipped a
+      little over the first two days, then came back to a touch above where it was.
     </p>
 
     <EmbeddedModelChart modelSlug="chatgpt" startDate="2026-07-01" endDate="2026-09-27" />
@@ -551,7 +543,7 @@ const OpusLaunchBody = () => (
       </em>
     </p>
     <p>
-      The daily score is flat. The posts that name GPT-6 Sol or Luna aren't warm, though. Of the ones that
+      The daily score held flat, but the posts that name GPT-6 Sol or Luna aren't warm. Of the ones that
       took a side, 48% were positive in days one and two, and 49% in days three to six. GPT-5.6 had opened
       at 65%.
     </p>
@@ -575,10 +567,9 @@ const OpusLaunchBody = () => (
       href="https://x.com/migtissera/status/2102790471567454676"
     />
     <p>
-      It isn't all negative. Peter Yang's take, relayed on Techmeme, is probably the fairest one-line summary
-      of launch day: "GPT 6 Sol definitely feels better than GPT 5.6 and I still prefer ChatGPT as my harness
-      but in my humble opinion Opus 5.5 is the best model available right now." That puts GPT-6 Sol ahead
-      of GPT-5.6 and behind Opus 5.5.
+      It isn't all negative. Peter Yang's take, relayed on Techmeme, is probably the fairest one-line
+      summary of launch day: "GPT 6 Sol definitely feels better than GPT 5.6 and I still prefer ChatGPT as
+      my harness but in my humble opinion Opus 5.5 is the best model available right now."
     </p>
     <p>
       Opus 5.5 cut price by 20% ($4/$20 against $5/$25), and posts still described it as a jump. GPT-6 Sol
@@ -589,10 +580,10 @@ const OpusLaunchBody = () => (
 
     <h2 id="an-independent-check">An independent check: 3,700 posts, graded separately</h2>
     <p>
-      The pipeline samples. It keeps a slice of each platform, and on launch days the slices get thin: 22
-      relevant posts named GPT-6 Sol or Luna in its first two days. So I pulled a bigger sample and graded it
-      outside the pipeline entirely. Every Hacker News comment and story naming each model in its first six
-      days, plus 230 to 470 X posts per window, 3,690 posts in all. A separate LLM pass labeled each one
+      The pipeline only keeps a slice of each platform, and on launch days the slices get thin. 22 relevant
+      posts named GPT-6 Sol or Luna in its first two days. So I pulled a bigger sample and graded it outside
+      the pipeline entirely. It has every Hacker News comment and story naming each model in its first six
+      days, plus 230 to 470 X posts per window, for 3,690 posts in all. A separate LLM pass labeled each one
       positive, neutral, negative or irrelevant toward the named model, with no access to the classifier's
       labels.
     </p>
@@ -605,17 +596,17 @@ const OpusLaunchBody = () => (
     />
 
     <p>
-      Same story, bigger sample. Among posts that took a side, Opus 5.5 went from 77% positive in days one
-      and two to 91% in days three to six. Opus 5 went from 61% to 51%. GPT-6 Sol and Luna slipped from 54%
-      to 43%, while GPT-5.6 had held at 70–74%.
+      The bigger sample tells the same story. Among posts that took a side, Opus 5.5 went from 77% positive
+      in days one and two to 91% in days three to six. Opus 5 went from 61% to 51%. GPT-6 Sol and Luna
+      slipped from 54% to 43%, while GPT-5.6 had held at 70–74%.
     </p>
     <p>
-      One place the two methods disagree: GPT-5.6's days three to six. The pipeline had it cooling to 49%,
-      on just 56 posts, right after my July 10 pipeline overhaul. The bigger sample says it held. Every other
-      direction matches.
+      The two methods disagree in one place, GPT-5.6's days three to six. The pipeline had it cooling to
+      49%, on just 56 posts, right after my July 10 pipeline overhaul. The bigger sample says it held. Every
+      other direction matches.
     </p>
     <p>
-      The complaint shapes held up too. In the first two days, safeguards were the biggest single complaint
+      The complaint mix held up too. In the first two days, safeguards were the biggest single complaint
       about Opus 5.5 (16 of 56 negative posts, all of them on Hacker News). In days three to six they
       dropped to 6 of 38, and quality became the biggest bucket at 18. For GPT-6 Sol and Luna, quality was
       94 of 139 complaints in days three to six, and a recurring version was still "5.6 was better."
@@ -642,8 +633,8 @@ const OpusLaunchBody = () => (
       need."
     </p>
     <p>
-      Public chatter is a noisy version of that feedback. It's more useful read over weeks than on launch day. Three
-      things from this one:
+      Public chatter is a noisy version of that feedback. It's more useful read over weeks than on launch
+      day.
     </p>
     <p>
       Opus 5 and Opus 5.5 both opened strong, at 64% and 80% positive among posts that took a side in days
@@ -656,7 +647,7 @@ const OpusLaunchBody = () => (
       For Opus 5, 72% of the complaints from July 30 to September 21 were "it got worse." For Opus 5.5, the
       loudest launch-day complaint was "it won't let me" (9 of 23 in days one and two). It faded by day
       three, but the false positives that remain are the kind you can count straight from public posts.
-      Different fix, different team.
+      That's a different fix for a different team.
     </p>
     <p>
       People asked for a 5.1 to fix 5. They got 5.5, a price cut, and a writing style they already like.
@@ -665,30 +656,26 @@ const OpusLaunchBody = () => (
 
     <h2 id="confounds">Confounds</h2>
     <p>
-      Three things could be moving these numbers.
+      Three things could be moving these numbers. The first is that I changed the classifier the day after
+      launch. LLM Vibes moved from GPT-5.6 Terra to GPT-6 Sol on September 23, so about two-thirds of that
+      day's Claude posts went through the new model, and every day after it is all Sol. I checked whether
+      that moved the number. Among September 23 posts, Terra rated 61.4% positive and Sol 62.7%, which is
+      noise. Launch day itself (September 22) is all Terra.
     </p>
     <p>
-      <strong>I changed the classifier the day after launch.</strong> LLM Vibes moved from GPT-5.6 Terra to
-      GPT-6 Sol on September 23, so about two-thirds of that day's Claude posts went through the new model,
-      and every day after it is all Sol. I checked whether that moved the number. Among September 23 posts,
-      Terra rated 61.4% positive and Sol 62.7%. That's noise, not a shift. Launch day itself (September 22)
-      is all Terra.
+      The OpenAI comparison has its own problems. GPT-5.6's second day, July 10, is the day I shipped a
+      pipeline overhaul (new sources and a scoring change), so its +16.9 is partly my instrument moving; its
+      launch day alone went from a 33.9 weekly average to 52. And from September 23 the classifier was GPT-6
+      Sol, grading posts about itself. It didn't flatter itself: posts naming GPT-6 Sol or Luna stayed at
+      48% positive after the switch, and the independent sample above doesn't use the classifier at all.
     </p>
     <p>
-      <strong>The OpenAI comparison has its own seams.</strong> GPT-5.6's second day, July 10, is the day I
-      shipped a pipeline overhaul (new sources and a scoring change), so its +16.9 is partly my instrument
-      moving; its launch day alone went from a 33.9 weekly average to 52. And from September 23 the
-      classifier was GPT-6 Sol, grading posts about itself. It didn't flatter itself: posts naming GPT-6 Sol or Luna
-      stayed at 48% positive after the switch, and the independent sample above doesn't use the classifier
-      at all.
-    </p>
-    <p>
-      <strong>Six days is still six days.</strong> Opus 5.5's windows are small: 330 relevant posts naming
-      it, 58 of them negative. The direction is clear. The exact percentages will move. OpenAI also shipped
-      GPT-6 Sol the same day, so some Opus 5.5 posts are head-to-head comparisons, not standalone
-      reactions. And the window stops at September 27 on purpose: Anthropic shipped Sonnet 5.5 the next
-      day, and every Claude number after that mixes two launches. Leaks about it were already circulating
-      on the 27th, but only one relevant post in the pipeline mentioned it that day.
+      And six days is still six days. Opus 5.5's windows are small: 330 relevant posts naming it, 58 of them
+      negative. The direction is clear. The exact percentages will move. OpenAI also shipped GPT-6 Sol the
+      same day, so some Opus 5.5 posts are head-to-head comparisons, not standalone reactions. And the
+      window stops at September 27 on purpose: Anthropic shipped Sonnet 5.5 the next day, and every Claude
+      number after that mixes two launches. Leaks about it were already circulating on the 27th, but only
+      one relevant post in the pipeline mentioned it that day.
     </p>
 
     <h2 id="methodology">Methodology</h2>
