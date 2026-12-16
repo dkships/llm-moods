@@ -393,6 +393,16 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     url: "https://openai.com/index/introducing-gpt-6-3-astra",
     notes: "Astra alone, with no new Sol, Terra or Luna. Rolling out in ChatGPT and Codex on paid plans and in the API the same day. $8/$40 per million tokens, unchanged from GPT-6.2 Astra.",
   },
+  {
+    id: "google-gemini-titanium-launch",
+    vendor: "google",
+    modelSlug: "gemini",
+    eventDate: "2026-12-16",
+    eventType: "model_launch",
+    title: "Gemini Titanium launch",
+    url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
+    notes: "Google's cyber-defense model, open only to vetted partners through the new Fairwind Beacon tier. $6/$30 per million tokens; no date for general access.",
+  },
 ];
 
 export function getEventsForModel(slug: string | undefined): VendorEvent[] {

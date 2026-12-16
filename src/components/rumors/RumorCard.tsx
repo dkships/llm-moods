@@ -4,7 +4,11 @@ import { formatTimeAgo, formatSourceDisplay } from "@/lib/vibes";
 import { getSafeExternalUrl } from "@/lib/safe-url";
 import { formatRumorEta, isRumorEtaPast } from "@/lib/rumor-eta";
 import type { PublicRumorRow, RumorClaimType, RumorSourceRef } from "@/hooks/useRumors";
-import { inferSourceQuality, sourceQualityLabel } from "../../../supabase/functions/_shared/rumor-canon";
+import {
+  inferSourceQuality,
+  rumorNameNotes,
+  sourceQualityLabel,
+} from "../../../supabase/functions/_shared/rumor-canon";
 
 // Display label + warning flag per lifecycle stage. Only `delayed` carries a
 // warning tint; every other stage is a quiet mono-cap eyebrow — this is a rumor
@@ -73,6 +77,8 @@ const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCa
     ? "artifact signal"
     : sources.map(sourceContextLabel).find(Boolean);
 
+  const nameNotes = rumorNameNotes(rumor.model_slug, rumor.version_label, rumor.codename);
+
   const platforms = Array.from(
     new Set((rumor.representative_sources ?? []).map((s) => formatSourceDisplay(s.platform).label)),
   );
@@ -104,7 +110,7 @@ const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCa
       <p className="mt-4 text-body text-text-secondary">{rumor.claim_summary}</p>
 
       {/* Details — quiet definition list; only render if present */}
-      {(rumor.rumored_benefit || rumor.signals) && (
+      {(rumor.rumored_benefit || rumor.signals || nameNotes.length > 0) && (
         <dl className="mt-5 space-y-3">
           {rumor.rumored_benefit && (
             <div>
@@ -119,6 +125,29 @@ const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCa
             <div>
               <dt className="text-mono-cap text-text-tertiary">Signals</dt>
               <dd className="mt-1 text-body text-text-secondary">{rumor.signals}</dd>
+            </div>
+          )}
+          {nameNotes.length > 0 && (
+            <div>
+              <dt className="text-mono-cap text-text-tertiary">Names</dt>
+              {nameNotes.map((n) => (
+                <dd key={n.name} className="mt-1 text-body text-text-secondary [overflow-wrap:anywhere]">
+                  <span className="text-foreground">{n.name}</span>: {n.note}{" "}
+                  {n.sources.map((s) => (
+                    <span key={s.url}>
+                      <a
+                        href={getSafeExternalUrl(s.url) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`@${s.handle} on X about ${n.name}`}
+                        className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        @{s.handle}
+                      </a>{" "}
+                    </span>
+                  ))}
+                </dd>
+              ))}
             </div>
           )}
         </dl>

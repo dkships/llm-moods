@@ -352,6 +352,19 @@ export function sourceQualityLabel(source: SourceQuality | SourceQualityInput | 
   return SOURCE_QUALITY_LABELS[quality];
 }
 
+/** A post that coined, spotted or disputes one of a rumor's names. */
+export interface RumorNameSource {
+  handle: string;
+  url: string;
+}
+
+/** What one name on a rumor card refers to, shown in the card's details. */
+export interface RumorNameNote {
+  name: string;
+  note: string;
+  sources: RumorNameSource[];
+}
+
 /** A canonical upcoming-version identity and the spellings that map to it. */
 interface AliasEntry {
   key: string; // canonical version_key (already squashed)
@@ -370,6 +383,9 @@ interface AliasEntry {
   // For a suffix reused across generations (Terra), which can't be an alias:
   // aliases match any codename part, so "GPT-6.2" + "Sol, Terra" would retire too.
   retiresBareCodename?: boolean;
+  // Hand-checked explanations of the names people use for this rumor. Say so in
+  // the note when a link between a name and the model is only a guess.
+  nameNotes?: RumorNameNote[];
 }
 
 // Known upcoming versions whose codenames/labels are aliases of one model. The
@@ -412,6 +428,44 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       releasedOn: "2026-09-22",
     },
     {
+      // "Opus-Next" is the stealth-test name leakers use for Opus 5.6. When 5.6
+      // ships, drop the "next" aliases and codename, as for Sonnet 5.6 below.
+      // "claude-nougat" is disputed (see its note): if it turns out to be the
+      // old Opus 4.7 ID, move its aliases to the opus47 entry.
+      key: "opus56",
+      label: "Opus 5.6",
+      codename: "Opus Next",
+      aliases: [
+        "opus56",
+        "claudeopus56",
+        "opusnext",
+        "claudeopusnext",
+        "nextopus",
+        "nougat",
+        "claudenougat",
+        "nougateap",
+        "claudenougateap",
+      ],
+      nameNotes: [
+        {
+          name: "Opus Next",
+          note: "Testers' name for the model that some Opus 5.5 requests have reached since November 24. The 5.6 number is their guess.",
+          sources: [
+            { handle: "synthwavedd", url: "https://x.com/synthwavedd/status/2125018875217547382" },
+            { handle: "legit_api", url: "https://x.com/legit_api/status/2125215156380557656" },
+          ],
+        },
+        {
+          name: "claude-nougat",
+          note: "Disputed. The ID appeared in Cursor's code on December 10, next to claude-fruitcake, an ID from June tied to Fable 5. Some read nougat as Opus 5.6; @lyraxana says it is an old Opus 4.7 ID.",
+          sources: [
+            { handle: "tensorson", url: "https://x.com/tensorson/status/2130934756854640664" },
+            { handle: "lyraxana", url: "https://x.com/lyraxana/status/2131146359751205056" },
+          ],
+        },
+      ],
+    },
+    {
       key: "sonnet46",
       label: "Sonnet 4.6",
       codename: null,
@@ -419,10 +473,21 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       released: true,
     },
     {
+      // "claude-fruitcake-eap" leaked in June 2026, days before Fable 5 shipped.
+      // Cursor still listed it on 2026-12-10, which reopened it as a new rumor.
       key: "fable5",
       label: "Fable 5",
       codename: "Mythos",
-      aliases: ["fable", "mythos", "fable5", "mythos5"],
+      aliases: [
+        "fable",
+        "mythos",
+        "fable5",
+        "mythos5",
+        "fruitcake",
+        "claudefruitcake",
+        "fruitcakeeap",
+        "claudefruitcakeeap",
+      ],
       released: true,
       releaseAliases: ["fable", "mythos", "fable5", "mythos5"],
     },
@@ -458,6 +523,25 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       overtakenBy: "fable52",
     },
     {
+      // A separate checkpoint from Opus Next, per the testers who reached both.
+      // No number has leaked, so there is no label. Once it ships or gets a
+      // number, replace this entry with a numbered one.
+      key: "fablenext",
+      label: null,
+      codename: "Fable Next",
+      aliases: ["fablenext", "claudefablenext", "nextfable"],
+      nameNotes: [
+        {
+          name: "Fable Next",
+          note: "Testers' name for the model that some Fable 5.2 requests in Claude Code have reached since December 15. No version number has leaked.",
+          sources: [
+            { handle: "synthwavedd", url: "https://x.com/synthwavedd/status/2132904071610745012" },
+            { handle: "legit_api", url: "https://x.com/legit_api/status/2132927163540054127" },
+          ],
+        },
+      ],
+    },
+    {
       key: "sonnet5",
       label: "Sonnet 5",
       codename: null,
@@ -484,6 +568,15 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       label: "Sonnet 5.6",
       codename: "Sonnet Next",
       aliases: ["sonnet56", "claudesonnet56", "sonnetnext", "claudesonnetnext", "nextsonnet"],
+      nameNotes: [
+        {
+          name: "Sonnet Next",
+          note: "Testers' name for the model that some Claude Code users have been getting since late November. The 5.6 number is their guess.",
+          sources: [
+            { handle: "synthwavedd", url: "https://x.com/synthwavedd/status/2126375716518252889" },
+          ],
+        },
+      ],
     },
     {
       key: "haiku45",
@@ -806,6 +899,18 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       releasedOn: "2026-11-18",
     },
     {
+      // Launched 2026-12-16 as Google's cyber-defense model, for vetted partners
+      // in the Fairwind Beacon tier only. Google names it without a "4".
+      key: "geminititanium",
+      label: "Gemini Titanium",
+      codename: "Titanium",
+      aliases: ["titanium", "geminititanium", "gemini4titanium"],
+      released: true,
+      releasePrompt: "Gemini Titanium",
+      releaseAliases: ["geminititanium", "gemini4titanium"],
+      releasedOn: "2026-12-16",
+    },
+    {
       // The rumored Flash-tier Gemini 4 model. Nothing shipped under this name:
       // Gemini 4 Hydrogen took the Flash slot on 2026-11-12, so the card
       // retires with that launch (the Gemini 3.5 Pro precedent).
@@ -1091,6 +1196,17 @@ export function canonicalVersionKey(
     label: cleanStr(label),
     codename: cleanStr(codename),
   };
+}
+
+/** The catalog's explanations of the names on a rumor's card; empty when none. */
+export function rumorNameNotes(
+  family: string | null | undefined,
+  label: string | null | undefined,
+  codename: string | null | undefined,
+): RumorNameNote[] {
+  const { key } = canonicalVersionKey(family, label, codename);
+  const entries = FAMILY_ALIASES[(family ?? "").toLowerCase() as TrackedFamily] ?? [];
+  return entries.find((entry) => entry.key === key)?.nameNotes ?? [];
 }
 
 const RELEASE_LABEL_PATTERNS: ReadonlyArray<{ family: TrackedFamily; source: string }> = [

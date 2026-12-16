@@ -28,6 +28,7 @@ import {
   isFamilyConsistentLabel,
   isNonFrontierLabel,
   isReleasedVersion,
+  rumorNameNotes,
   isStrongPublicRumor,
   isSupersededVersion,
   mergeRumorRows,
@@ -952,6 +953,8 @@ describe("isReleasedVersion", () => {
     expect(isReleasedVersion("gemini", null, "Neon")).toBe(true);
     expect(isReleasedVersion("gemini", "Neon", null)).toBe(true);
     expect(isReleasedVersion("gemini", "Gemini 4 Neon Pro", null)).toBe(false);
+    expect(isReleasedVersion("gemini", "Gemini Titanium", null)).toBe(true); // launched 2026-12-16
+    expect(isReleasedVersion("gemini", null, "Titanium")).toBe(true);
     // Overtaken without shipping: Gemini 4 Hydrogen took the Flash slot.
     expect(isReleasedVersion("gemini", "Gemini 4 Flash", null)).toBe(true);
     // Overtaken without shipping: Gemini 4 Argon took the 3.5 Pro slot.
@@ -1239,6 +1242,48 @@ describe("mergeRumorRows", () => {
     expect(out[0].codename).toBe("Sonnet Next");
     expect(canonicalVersionKey("claude", null, "Claude Sonnet-Next").key).toBe("sonnet56");
     expect(isReleasedVersion("claude", "Sonnet Next", null)).toBe(false);
+  });
+
+  it("sorts the Cursor codenames and the Next names onto the right cards (live board 2026-12-16)", () => {
+    const cursorPost = { url: "c1", platform: "twitter", evidence_kind: "artifact" as const };
+    const out = mergeRumorRows([
+      rrow({ model_slug: "claude", version_label: "Opus 5.6", codename: "Opus Next", last_seen_at: "2026-12-15",
+        representative_sources: [{ url: "o1", platform: "twitter" }] }),
+      rrow({ model_slug: "claude", version_label: null, codename: "claude-nougat", last_seen_at: "2026-12-11",
+        representative_sources: [cursorPost] }),
+      rrow({ model_slug: "claude", version_label: null, codename: "claude-fruitcake", last_seen_at: "2026-12-11",
+        representative_sources: [cursorPost] }),
+      rrow({ model_slug: "claude", version_label: null, codename: "Fable Next", last_seen_at: "2026-12-16",
+        representative_sources: [{ url: "f1", platform: "twitter" }] }),
+      rrow({ model_slug: "claude", version_label: "Claude Fable Next", codename: null, last_seen_at: "2026-12-16",
+        representative_sources: [{ url: "f2", platform: "bluesky" }] }),
+    ]);
+    expect(out).toHaveLength(2);
+
+    const opus = out.find((r) => r.version_label === "Opus 5.6");
+    expect(opus?.codename).toBe("Opus Next");
+    expect(opus?.mention_count).toBe(2);
+
+    const fable = out.find((r) => r.codename === "Fable Next");
+    expect(fable?.mention_count).toBe(2);
+
+    // Fruitcake leaked in June as a Fable 5 early-access ID, so it is not new.
+    expect(isReleasedVersion("claude", null, "claude-fruitcake-eap")).toBe(true);
+    expect(isReleasedVersion("claude", null, "claude-nougat-eap")).toBe(false);
+    expect(isReleasedVersion("claude", "Opus 5.6", "Opus Next")).toBe(false);
+    expect(isReleasedVersion("claude", null, "Fable Next")).toBe(false);
+  });
+
+  it("explains a card's other names with a source for each", () => {
+    const names = (label: string | null, codename: string | null) =>
+      rumorNameNotes("claude", label, codename).map((n) => n.name);
+    expect(names("Opus 5.6", "Opus Next")).toEqual(["Opus Next", "claude-nougat"]);
+    expect(names("Sonnet 5.6", null)).toEqual(["Sonnet Next"]);
+    expect(names(null, "Fable Next")).toEqual(["Fable Next"]);
+    expect(names("Opus 6", null)).toEqual([]);
+
+    const notes = rumorNameNotes("claude", "Opus 5.6", null);
+    expect(notes.every((n) => n.note && n.sources.every((s) => s.url.includes(`/${s.handle}/status/`)))).toBe(true);
   });
 
   it("retires the Claude Duet launch card", () => {
