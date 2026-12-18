@@ -41,8 +41,8 @@ import {
 // changes — Lovable deploys can silently ship stale code, and this field in
 // the run summary (response body + error_log context) is the only external
 // deploy check.
-// 2026-12-16.1 = Gemini Titanium released, Cursor's nougat/fruitcake IDs mapped.
-const CODE_VERSION = "2026-12-16.1";
+// 2026-12-18.1 = Gemini Helium released.
+const CODE_VERSION = "2026-12-18.1";
 const SOURCE = "aggregate-rumors";
 const LOCK_KEY = "rumor-aggregate";
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";

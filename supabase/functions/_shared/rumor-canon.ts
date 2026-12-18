@@ -911,6 +911,19 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       releasedOn: "2026-12-16",
     },
     {
+      // Generally available 2026-12-18 as gemini-helium, "succeeding
+      // gemini-4-hydrogen" in Google's changelog. Google names it without a
+      // "4"; the gemini4helium spelling folds in for posts that add one.
+      key: "geminihelium",
+      label: "Gemini Helium",
+      codename: "Helium",
+      aliases: ["helium", "geminihelium", "gemini4helium"],
+      released: true,
+      releasePrompt: "Gemini Helium",
+      releaseAliases: ["geminihelium", "gemini4helium"],
+      releasedOn: "2026-12-18",
+    },
+    {
       // The rumored Flash-tier Gemini 4 model. Nothing shipped under this name:
       // Gemini 4 Hydrogen took the Flash slot on 2026-11-12, so the card
       // retires with that launch (the Gemini 3.5 Pro precedent).

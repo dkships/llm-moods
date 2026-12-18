@@ -955,6 +955,10 @@ describe("isReleasedVersion", () => {
     expect(isReleasedVersion("gemini", "Gemini 4 Neon Pro", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini Titanium", null)).toBe(true); // launched 2026-12-16
     expect(isReleasedVersion("gemini", null, "Titanium")).toBe(true);
+    expect(isReleasedVersion("gemini", "Gemini Helium", null)).toBe(true); // GA 2026-12-18
+    expect(isReleasedVersion("gemini", null, "Helium")).toBe(true);
+    expect(isReleasedVersion("gemini", "Gemini 4 Helium", null)).toBe(true);
+    expect(isReleasedVersion("gemini", "Gemini Helium Pro", null)).toBe(false);
     // Overtaken without shipping: Gemini 4 Hydrogen took the Flash slot.
     expect(isReleasedVersion("gemini", "Gemini 4 Flash", null)).toBe(true);
     // Overtaken without shipping: Gemini 4 Argon took the 3.5 Pro slot.

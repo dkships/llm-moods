@@ -354,6 +354,16 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     notes: "A new Gemini 4 tier between Hydrogen and Carbon, generally available as gemini-4-neon on the paid API tier. $3/$15 per million tokens; thinking level high by default, with xhigh above it.",
   },
   {
+    id: "google-gemini-helium-launch",
+    vendor: "google",
+    modelSlug: "gemini",
+    eventDate: "2026-12-18",
+    eventType: "model_launch",
+    title: "Gemini Helium launch",
+    url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+    notes: "Succeeds Gemini 4 Hydrogen as Google's fast model, generally available as gemini-helium on the free and paid API tiers. $1.50/$7.50 per million tokens, the same as Hydrogen; Google names it without a \"4\".",
+  },
+  {
     id: "openai-gpt-6-1-terra-launch",
     vendor: "openai",
     modelSlug: "chatgpt",
