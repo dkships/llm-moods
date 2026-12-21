@@ -37,9 +37,10 @@ import { corsHeaders } from "../_shared/utils.ts";
 //     'action','submit', ...));
 // then read the reply from net._http_response.
 
-const CODE_VERSION = "2026-12-21.3";
+const CODE_VERSION = "2026-12-21.4";
 const BATCH_SIZE = 20; // drain DEFAULT_BATCH_SIZE
 const MAX_POSTS = 500;
+const MAX_NOTES_CHARS = 2000;
 const LOAD_CHUNK = 100; // ids travel in the URL; 400 at once overflowed it
 const MAX_ARMS = 8;
 const ALLOWED_MODEL = /^(gpt-|claude-|gemini-)[a-z0-9.-]+$/;
@@ -57,7 +58,7 @@ const MAX_PROBE_REPEATS = 4;
 
 type Effort = "none" | "low" | "medium" | "high";
 type Provider = "openai" | "anthropic" | "gemini";
-interface Arm { id: string; model: string; effort: Effort; layout?: OpenAiPromptLayout; format?: ClassifierOutputFormat }
+interface Arm { id: string; model: string; effort: Effort; layout?: OpenAiPromptLayout; format?: ClassifierOutputFormat; notes?: string }
 interface StoredReply { status: number; body: unknown }
 
 const realFetch = globalThis.fetch.bind(globalThis);
@@ -80,7 +81,8 @@ function parseArms(raw: unknown): Arm[] | string {
     }
     if (a.layout !== undefined && !ALLOWED_LAYOUTS.has(String(a.layout))) { return `bad layout ${JSON.stringify(a)}`; }
     if (a.format !== undefined && !ALLOWED_FORMATS.has(String(a.format))) { return `bad format ${JSON.stringify(a)}`; }
-    arms.push({ id: a.id, model: a.model, effort: a.effort, layout: a.layout, format: a.format });
+    if (a.notes !== undefined && (typeof a.notes !== "string" || a.notes.length > MAX_NOTES_CHARS)) { return `bad notes for ${a.id}`; }
+    arms.push({ id: a.id, model: a.model, effort: a.effort, layout: a.layout, format: a.format, notes: a.notes });
   }
   return arms;
 }
@@ -138,6 +140,7 @@ function armOptions(arm: Arm, usage: UsageSample[]): ClassifyOptions {
     reasoningEffort: arm.effort,
     promptLayout: arm.layout,
     outputFormat: arm.format,
+    categoryNotes: arm.notes,
     serviceTier: "default",
     onUsage: (s) => { usage.push(s); },
   };

@@ -65,4 +65,14 @@ describe("lean classifier output", () => {
     expect(body).not.toContain("one result per post in the same order");
     expect(JSON.parse(body).response_format.json_schema.schema.properties.results.items.anyOf).toHaveLength(2);
   });
+
+  it("swaps the category notes for a prompt eval", async () => {
+    const fetchMock = stubReply([]);
+
+    await classifyBatchTargeted(ITEMS, "test-key", 20, undefined, { model: "gpt-6.1-sol", categoryNotes: "\n- trial wording" });
+    const body = String(fetchMock.mock.calls[0][1].body);
+
+    expect(body).toContain("- trial wording");
+    expect(body).not.toContain("BETTER THAN BEFORE");
+  });
 });

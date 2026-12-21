@@ -117,6 +117,8 @@ export interface ClassifyOptions {
   toolChoice?: ToolChoiceMode;
   // Default is env CLASSIFIER_OUTPUT_FORMAT, else lean. See ClassifierOutputFormat.
   outputFormat?: ClassifierOutputFormat;
+  // Lean only. Eval knob: replaces LEAN_CATEGORY_NOTES to test prompt wording.
+  categoryNotes?: string;
 }
 
 // What a batch reply looks like. Output tokens are most of the classifier bill
@@ -299,9 +301,11 @@ const LEAN_CATEGORY_NOTES = `
 
 const CATEGORY_GUIDANCE_END = "lazy_responses = low-effort text (NOT image/video artifacts — use multimodal_quality).";
 
-const LEAN_TARGETED_PROMPT = BATCH_CLASSIFY_TARGETED_PROMPT
-  .replace(TARGETED_OUTPUT_FULL, () => TARGETED_OUTPUT_LEAN)
-  .replace(CATEGORY_GUIDANCE_END, () => CATEGORY_GUIDANCE_END + LEAN_CATEGORY_NOTES);
+function leanTargetedPrompt(categoryNotes: string = LEAN_CATEGORY_NOTES): string {
+  return BATCH_CLASSIFY_TARGETED_PROMPT
+    .replace(TARGETED_OUTPUT_FULL, () => TARGETED_OUTPUT_LEAN)
+    .replace(CATEGORY_GUIDANCE_END, () => CATEGORY_GUIDANCE_END + categoryNotes);
+}
 
 export type ClassifierStatus = "classified" | "irrelevant" | "classifier_error" | "parse_error" | "quota_deferred";
 
@@ -1401,6 +1405,6 @@ export async function classifyBatchTargeted(
       singles: cleaned.map((c) => `Post 1 [TARGET: ${c.target}]: "${c.text}"`),
     });
   }
-  const prompt = outputFormat(options) === "lean" ? LEAN_TARGETED_PROMPT : BATCH_CLASSIFY_TARGETED_PROMPT;
+  const prompt = outputFormat(options) === "lean" ? leanTargetedPrompt(options.categoryNotes) : BATCH_CLASSIFY_TARGETED_PROMPT;
   return runBatches(prompt, descriptors, items.length, apiKey, logError, options);
 }
