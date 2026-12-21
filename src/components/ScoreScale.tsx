@@ -50,15 +50,15 @@ const ScoreScale = ({ score, history = [], muted = false, className = "" }: Scor
       {[BAD_VIBES_MAX, MIXED_VIBES_MAX].map((bound) => (
         <span key={bound} className="absolute inset-y-0 w-px bg-border" style={{ left: `${bound}%` }} />
       ))}
-      <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-track" />
+      <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-secondary" />
       {low !== null && high !== null && (
         <span
-          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-foreground/20"
+          className="absolute top-1/2 h-[9px] -translate-y-1/2 rounded-full bg-track"
           style={{ left: `${low}%`, width: `${high - low}%` }}
         />
       )}
       <span
-        className={`scale-marker absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-background ${muted ? "opacity-60" : ""}`}
+        className={`scale-marker absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background ${muted ? "opacity-60" : ""}`}
         style={{ left: `${clampScore(score)}%`, background: getVibeStatus(score).color }}
       />
     </div>

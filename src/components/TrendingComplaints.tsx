@@ -25,7 +25,7 @@ interface TrendingItem {
 // label ~640px to hold a ~130px string — a dead gap down the middle of the
 // card. Letting the bar rail take the slack keeps the row visually connected.
 const GRID_COLS =
-  "grid grid-cols-[1.4fr_72px_56px] sm:grid-cols-[minmax(0,1fr)_88px_minmax(0,2fr)_64px] items-center gap-3 sm:gap-4";
+  "grid grid-cols-[minmax(0,1fr)_4.5rem_4rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_3rem_6rem] items-center gap-3 sm:gap-4";
 
 function useTrendingComplaints() {
   return useQuery({
@@ -85,8 +85,8 @@ const TrendingComplaints = () => {
           <div className="mt-2">
             <div className={`${GRID_COLS} border-b border-border pb-2`}>
               <Shimmer className="h-[17px] w-12" />
+              <span className="hidden sm:block" />
               <Shimmer className="h-[17px] w-full" />
-              <Shimmer className="hidden h-[17px] w-14 sm:block" />
               <Shimmer className="h-[17px] w-full" />
             </div>
             <div className="divide-y divide-border">
@@ -97,8 +97,8 @@ const TrendingComplaints = () => {
                     <Shimmer className="h-[18px] w-28" />
                     <Shimmer className="h-[14px] w-16" />
                   </div>
-                  <Shimmer className="h-[17px] w-full" />
                   <Shimmer className="hidden h-1 w-full rounded-full sm:block" />
+                  <Shimmer className="h-[17px] w-full" />
                   <Shimmer className="h-[17px] w-full" />
                 </div>
               ))}
@@ -134,14 +134,14 @@ const TrendingComplaints = () => {
     <Surface>
       <SectionHeader
         title="Trending complaints"
-        action={<span className="text-meta text-text-tertiary">This week against last week</span>}
+        action={<span className="text-meta text-text-tertiary">Fastest-growing topic per model, last 7 days</span>}
       />
 
       <div className="mt-2">
         <div className={`${GRID_COLS} border-b border-border pb-2 text-mono-cap text-text-tertiary`}>
           <span>Topic</span>
-          <span className="text-right">Mentions</span>
-          <span className="hidden sm:block">Volume</span>
+          <span className="hidden sm:block" aria-hidden="true" />
+          <span className="text-right">Posts</span>
           <span className="text-right">Change</span>
         </div>
 
@@ -150,6 +150,9 @@ const TrendingComplaints = () => {
             const label = formatComplaintLabel(item.category);
             const pct = item.pct_change;
             const sign = pct > 0 ? "+" : "";
+            // The RPC reports +100% when last week had none; that is a new
+            // topic, not a doubling.
+            const isNew = item.last_week === 0;
             const widthPct = maxVolume > 0 ? Math.max(4, (item.this_week / maxVolume) * 100) : 0;
 
             return (
@@ -162,13 +165,6 @@ const TrendingComplaints = () => {
                   <p className="text-mono-cap text-text-tertiary">{item.model_name}</p>
                 </div>
 
-                <span
-                  className="tabular-nums text-right text-mono-cap text-text-secondary"
-                  aria-label={`${item.this_week.toLocaleString()} mentions this week`}
-                >
-                  {item.this_week.toLocaleString()}
-                </span>
-
                 <div
                   className="hidden h-1 w-full overflow-hidden rounded-full bg-track sm:block"
                   aria-hidden="true"
@@ -180,10 +176,17 @@ const TrendingComplaints = () => {
                 </div>
 
                 <span
-                  className={`tabular-nums text-right text-meta font-semibold ${changeToneClass(pct)}`}
-                  aria-label={`${pct >= 0 ? "up" : "down"} ${Math.abs(pct)} percent`}
+                  className="tabular-nums text-right text-mono-cap text-text-secondary"
+                  aria-label={`${item.this_week.toLocaleString()} mentions this week`}
                 >
-                  {sign}{pct}%
+                  {item.this_week.toLocaleString()}
+                </span>
+
+                <span
+                  className={`tabular-nums text-right text-meta font-semibold ${changeToneClass(pct)}`}
+                  aria-label={isNew ? "new this week" : `${pct >= 0 ? "up" : "down"} ${Math.abs(pct)} percent`}
+                >
+                  {isNew ? "New" : `${sign}${pct}%`}
                 </span>
               </li>
             );

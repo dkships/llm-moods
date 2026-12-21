@@ -258,7 +258,7 @@ const Compare = () => {
           </div>
         ) : modelsError ? (
           <Surface className="text-center" role="status" aria-live="polite">
-            <p className="text-section text-foreground">Model scores didn't load</p>
+            <p className="text-section text-foreground">Couldn't load model scores</p>
             <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
           </Surface>
         ) : !modelA || !modelB ? (

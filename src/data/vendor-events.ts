@@ -413,6 +413,26 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
     notes: "Google's cyber-defense model, open only to vetted partners through the new Fairwind Beacon tier. $6/$30 per million tokens; no date for general access.",
   },
+  {
+    id: "anthropic-opus-5-6-launch",
+    vendor: "anthropic",
+    modelSlug: "claude",
+    eventDate: "2026-12-21",
+    eventType: "model_launch",
+    title: "Claude Opus 5.6 launch",
+    url: "https://www.anthropic.com/news/claude-opus-5-6",
+    notes: "$4/$20 per million tokens, same as Opus 5.5. Paid plans get up to double usage limits until January 3.",
+  },
+  {
+    id: "anthropic-sonnet-5-6-launch",
+    vendor: "anthropic",
+    modelSlug: "claude",
+    eventDate: "2026-12-21",
+    eventType: "model_launch",
+    title: "Claude Sonnet 5.6 launch",
+    url: "https://www.anthropic.com/news/claude-opus-5-6",
+    notes: "Launched with Opus 5.6 at Sonnet 5.5's $2/$10 per million tokens. The new default on Claude's free plan.",
+  },
 ];
 
 export function getEventsForModel(slug: string | undefined): VendorEvent[] {

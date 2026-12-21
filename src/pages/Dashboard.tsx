@@ -94,7 +94,7 @@ const Dashboard = () => {
 
             {chatterError ? (
               <Surface role="status" aria-live="polite">
-                <p className="text-section text-foreground">Posts didn't load</p>
+                <p className="text-section text-foreground">Couldn't load recent posts</p>
                 <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
               </Surface>
             ) : !chatterVisible || chatterLoading ? (

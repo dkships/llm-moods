@@ -893,7 +893,7 @@ describe("isSupersededVersion", () => {
 
   it("keeps newer versions, other lines, and variants of the current generation", () => {
     expect(isSupersededVersion("claude", "Opus 6", null)).toBe(false);
-    expect(isSupersededVersion("claude", "Sonnet 5.5", null)).toBe(false);
+    expect(isSupersededVersion("claude", "Sonnet 6", null)).toBe(false);
     expect(isSupersededVersion("claude", "Fable 5.5", null)).toBe(false);
     expect(isSupersededVersion("chatgpt", "GPT-6.3 Astra Max", null)).toBe(false);
     expect(isSupersededVersion("grok", "Grok 4.8", null)).toBe(false);
@@ -905,7 +905,9 @@ describe("isSupersededVersion", () => {
   it("retires next/new placeholders last seen before the line shipped", () => {
     expect(isSupersededVersion("claude", null, "Opus-Next", "2026-09-18T12:00:00Z")).toBe(true);
     expect(isSupersededVersion("claude", null, "Opus-new", "2026-09-21T12:00:00Z")).toBe(true);
-    expect(isSupersededVersion("claude", null, "Opus-Next", "2026-09-30T12:00:00Z")).toBe(false);
+    expect(isSupersededVersion("claude", null, "Opus-Next", "2026-12-20T12:00:00Z")).toBe(true); // Opus 5.6 shipped 2026-12-21
+    expect(isSupersededVersion("claude", null, "Sonnet-Next", "2026-12-20T12:00:00Z")).toBe(true);
+    expect(isSupersededVersion("claude", null, "Opus-Next", "2026-12-30T12:00:00Z")).toBe(false);
     expect(isSupersededVersion("claude", null, "Opus-Next", null)).toBe(false);
   });
 
@@ -1234,59 +1236,39 @@ describe("mergeRumorRows", () => {
     expect(isReleasedVersion("chatgpt", null, "aurora-blue-alpha")).toBe(false);
   });
 
-  it("combines Sonnet Next and Sonnet 5.6 into one unreleased card (live board 2026-12-03)", () => {
+  it("retires the Opus 5.6 and Sonnet 5.6 cards, test names included (shipped 2026-12-21)", () => {
+    const seen = { last_seen_at: "2026-12-15", representative_sources: [{ url: "o1", platform: "twitter" }] };
     const out = mergeRumorRows([
-      rrow({ model_slug: "claude", version_label: "Sonnet Next", codename: null, last_seen_at: "2026-12-02",
-        representative_sources: [{ url: "s1", platform: "twitter" }] }),
-      rrow({ model_slug: "claude", version_label: "Sonnet 5.6", codename: null, last_seen_at: "2026-12-02",
-        representative_sources: [{ url: "s2", platform: "reddit" }] }),
+      rrow({ model_slug: "claude", version_label: "Opus 5.6", codename: "Opus Next", ...seen }),
+      rrow({ model_slug: "claude", version_label: "Opus Next", codename: null, ...seen }),
+      rrow({ model_slug: "claude", version_label: "Sonnet 5.6", codename: null, ...seen }),
+      rrow({ model_slug: "claude", version_label: "Sonnet Next", codename: null, ...seen }),
+      rrow({ model_slug: "claude", version_label: null, codename: "claude-nougat", ...seen }),
+      rrow({ model_slug: "claude", version_label: null, codename: "claude-fruitcake", ...seen }),
     ]);
-    expect(out).toHaveLength(1);
-    expect(out[0].version_label).toBe("Sonnet 5.6");
-    expect(out[0].codename).toBe("Sonnet Next");
-    expect(canonicalVersionKey("claude", null, "Claude Sonnet-Next").key).toBe("sonnet56");
-    expect(isReleasedVersion("claude", "Sonnet Next", null)).toBe(false);
+    expect(out).toHaveLength(0);
+
+    // The test names are free again: the next "Opus Next" is a new model.
+    expect(isReleasedVersion("claude", null, "Opus Next")).toBe(false);
+    expect(isReleasedVersion("claude", null, "Sonnet Next")).toBe(false);
   });
 
-  it("sorts the Cursor codenames and the Next names onto the right cards (live board 2026-12-16)", () => {
-    const cursorPost = { url: "c1", platform: "twitter", evidence_kind: "artifact" as const };
+  it("merges both spellings of Fable Next into one card (live board 2026-12-16)", () => {
     const out = mergeRumorRows([
-      rrow({ model_slug: "claude", version_label: "Opus 5.6", codename: "Opus Next", last_seen_at: "2026-12-15",
-        representative_sources: [{ url: "o1", platform: "twitter" }] }),
-      rrow({ model_slug: "claude", version_label: null, codename: "claude-nougat", last_seen_at: "2026-12-11",
-        representative_sources: [cursorPost] }),
-      rrow({ model_slug: "claude", version_label: null, codename: "claude-fruitcake", last_seen_at: "2026-12-11",
-        representative_sources: [cursorPost] }),
       rrow({ model_slug: "claude", version_label: null, codename: "Fable Next", last_seen_at: "2026-12-16",
         representative_sources: [{ url: "f1", platform: "twitter" }] }),
       rrow({ model_slug: "claude", version_label: "Claude Fable Next", codename: null, last_seen_at: "2026-12-16",
         representative_sources: [{ url: "f2", platform: "bluesky" }] }),
     ]);
-    expect(out).toHaveLength(2);
-
-    const opus = out.find((r) => r.version_label === "Opus 5.6");
-    expect(opus?.codename).toBe("Opus Next");
-    expect(opus?.mention_count).toBe(2);
-
-    const fable = out.find((r) => r.codename === "Fable Next");
-    expect(fable?.mention_count).toBe(2);
-
-    // Fruitcake leaked in June as a Fable 5 early-access ID, so it is not new.
-    expect(isReleasedVersion("claude", null, "claude-fruitcake-eap")).toBe(true);
-    expect(isReleasedVersion("claude", null, "claude-nougat-eap")).toBe(false);
-    expect(isReleasedVersion("claude", "Opus 5.6", "Opus Next")).toBe(false);
+    expect(out).toHaveLength(1);
+    expect(out[0].mention_count).toBe(2);
     expect(isReleasedVersion("claude", null, "Fable Next")).toBe(false);
   });
 
   it("explains a card's other names with a source for each", () => {
-    const names = (label: string | null, codename: string | null) =>
-      rumorNameNotes("claude", label, codename).map((n) => n.name);
-    expect(names("Opus 5.6", "Opus Next")).toEqual(["Opus Next", "claude-nougat"]);
-    expect(names("Sonnet 5.6", null)).toEqual(["Sonnet Next"]);
-    expect(names(null, "Fable Next")).toEqual(["Fable Next"]);
-    expect(names("Opus 6", null)).toEqual([]);
-
-    const notes = rumorNameNotes("claude", "Opus 5.6", null);
+    const notes = rumorNameNotes("claude", null, "Fable Next");
+    expect(notes.map((n) => n.name)).toEqual(["Fable Next"]);
+    expect(rumorNameNotes("claude", "Opus 6", null)).toEqual([]);
     expect(notes.every((n) => n.note && n.sources.every((s) => s.url.includes(`/${s.handle}/status/`)))).toBe(true);
   });
 
@@ -1622,12 +1604,12 @@ describe("rumor ETA year", () => {
 describe("start dates at write time", () => {
   it("never saves a since date as a launch estimate, but keeps the rumor", () => {
     const claim = {
-      is_rumor: true, target_family: "claude", version_label: "Sonnet 5.6", is_unreleased: true,
-      claim_type: "in_testing", claim_summary: "Sonnet 5.6 is in stealth testing.",
+      is_rumor: true, target_family: "claude", version_label: "Sonnet 6", is_unreleased: true,
+      claim_type: "in_testing", claim_summary: "Sonnet 6 is in stealth testing.",
       claim_mode: "observed_signal", evidence_kind: "artifact", confidence: 0.9,
     } as unknown as RawClaim;
     const source = src("https://x.com/a/status/1", "twitter", "2026-12-02T12:00:00Z");
-    const text = "Sonnet 5.6 checkpoint spotted in the app config";
+    const text = "Sonnet 6 checkpoint spotted in the app config";
     const build = (eta_text: string, eta_date: string | null) =>
       buildContribution({ ...claim, eta_text, eta_date } as RawClaim, source, text);
 

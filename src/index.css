@@ -125,13 +125,13 @@
     letter-spacing: -0.045em;
   }
   .text-score-xl {
-    @apply font-display font-bold tabular-nums;
+    @apply font-display font-bold;
     font-size: 72px;
     line-height: 1;
     letter-spacing: -0.045em;
   }
   .text-score {
-    @apply font-display font-bold tabular-nums;
+    @apply font-display font-bold;
     font-size: 44px;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -160,12 +160,12 @@
     line-height: 1.7;
   }
   .text-meta {
-    @apply font-body font-normal tabular-nums;
+    @apply font-body font-normal;
     font-size: 13px;
     line-height: 1.55;
   }
   .text-mono-cap {
-    @apply font-body font-medium tabular-nums;
+    @apply font-body font-medium;
     font-size: 13px;
     line-height: 1.5;
   }

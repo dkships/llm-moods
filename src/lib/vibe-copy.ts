@@ -12,18 +12,32 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** Plain-language change since the previous day, e.g. "Up 3 since yesterday". */
-export function trendText(model: TrendModel): string {
+/** Appended to a moved score. Not "yesterday": a day with no scored posts is skipped. */
+const SINCE_LAST_SCORE = " since the last score";
+
+const hasMoved = ({ trend }: TrendModel) => trend.direction !== "flat" && trend.pts !== 0;
+
+/** "Up 3", or why there is no change to report. */
+export function trendShort(model: TrendModel): string {
   if (model.isStale) {
-    return "Not updated recently";
+    return "Score out of date";
   }
   if (model.isLatestCarryForward) {
     return "No new posts";
   }
-  if (model.trend.direction === "flat" || model.trend.pts === 0) {
-    return "Same as yesterday";
+  if (!hasMoved(model)) {
+    return "No change";
   }
-  return `${model.trend.direction === "up" ? "Up" : "Down"} ${model.trend.pts} since yesterday`;
+  return `${model.trend.direction === "up" ? "Up" : "Down"} ${model.trend.pts}`;
+}
+
+/** The part that says what the change is measured against, when there is one. */
+export function trendSuffix(model: TrendModel): string {
+  return model.isStale || model.isLatestCarryForward ? "" : SINCE_LAST_SCORE;
+}
+
+export function trendText(model: TrendModel): string {
+  return trendShort(model) + trendSuffix(model);
 }
 
 /**

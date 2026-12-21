@@ -18,15 +18,15 @@ const LATEST_RESEARCH = [...RESEARCH_POSTS]
 const STEPS = [
   {
     title: "Collect",
-    body: "Posts about each model come in through the day from Reddit, Hacker News, Bluesky, X and App Store reviews.",
+    body: "New posts come from Reddit, Hacker News, Bluesky and X, plus App Store reviews, one to three times a day.",
   },
   {
     title: "Read",
-    body: "GPT-6.2 Sol marks each post positive, neutral or negative, and sorts complaints into 12 topics.",
+    body: "GPT-6.2 Sol drops off-topic posts and marks the rest positive, neutral or negative. Negative posts also get one of 12 complaint types.",
   },
   {
     title: "Score",
-    body: "Each model gets a daily score from 0 to 100. Every source keeps its usual share, so one busy site can't swing it.",
+    body: "Each model gets a daily score from 0 to 100. Every source keeps its usual weight, so a busy day on one site doesn't tilt the result.",
   },
 ];
 
@@ -113,9 +113,9 @@ const Index = () => {
           <div>
             <h2 id="landing-benchmark" className="text-page text-foreground">Ship Sense benchmark</h2>
             <p className="mt-3 max-w-[46ch] text-body text-text-secondary">
-              Vibes show how people feel about a model. Ship Sense tests its product judgment
-              on {SHIP_SENSE_TEASER_RUN.bankItems} real decisions: what it refuses to build, what it won't claim
-              from thin evidence, and whether it holds a call under pressure.
+              Vibes show how people feel about a model. Ship Sense tests its judgment
+              on {SHIP_SENSE_TEASER_RUN.bankItems} cases drawn from real product decisions: what it refuses to
+              build, what it won't claim from thin evidence, and whether it holds a call under pressure.
             </p>
             <Link to="/benchmark" className={`mt-2 ${TEXT_LINK_CLASS}`}>
               See all {SHIP_SENSE_TEASER_RUN.currentCount} models

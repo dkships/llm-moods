@@ -27,7 +27,7 @@ const ModelScores = ({ header }: { header: (context: ScoresContext) => ReactNode
       {header({ models, updated: oldest ? `Updated ${formatTimeAgo(oldest)}` : null })}
       {isError ? (
         <Surface role="status">
-          <p className="text-section text-foreground">Model scores didn't load</p>
+          <p className="text-section text-foreground">Couldn't load model scores</p>
           <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
         </Surface>
       ) : isLoading ? (

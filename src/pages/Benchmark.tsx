@@ -234,12 +234,11 @@ const Benchmark = () => {
       <section className="container page-intro">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className=" text-page text-foreground">Ship Sense</h1>
+            <h1 className="text-page text-foreground">Ship Sense</h1>
             <p className="mt-2 max-w-2xl text-body text-text-secondary">
-              A benchmark of product judgment under uncertainty. Most evals reward a
-              model for producing more. Ship Sense tests whether it knows when to
-              stop: what not to build, what evidence cannot establish, and when
-              pressure should not change a decision.
+              A benchmark of product judgment under uncertainty. It tests whether a
+              model knows what not to build, what the evidence can't support, and
+              when pressure shouldn't change a decision.
             </p>
             <p className="mt-3 text-meta text-text-tertiary">
               Version {run.version.replace(/^v/i, "")}, {run.bankItems} items, {SHIP_SENSE_LINEUP.length} current models, {scoredWindow}.
@@ -280,7 +279,7 @@ const Benchmark = () => {
                   key={t}
                   className={`absolute ${
                     t !== AXIS_MAX && (index % 2 !== 0 || index === AXIS_TICKS.length - 2)
-                      ? "hidden min-[400px]:block"
+                      ? "hidden min-[400px]:block lg:hidden"
                       : ""
                   }`}
                   style={{
@@ -305,7 +304,7 @@ const Benchmark = () => {
           </div>
           <ol className="divide-y divide-border">
             {SHIP_SENSE_LINEUP.map((m) => (
-              <li key={m.name} className={`${LINEUP_GRID} items-center py-4 lg:py-3`}>
+              <li key={m.name} className={`${LINEUP_GRID} items-center py-4 tabular-nums lg:py-3`}>
                 <span className="self-start pt-0.5 text-meta text-text-tertiary lg:self-center lg:pt-0">{m.pos}</span>
                 <p className="min-w-0 text-body font-medium leading-snug text-foreground">
                   {m.label}

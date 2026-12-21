@@ -82,13 +82,13 @@ const StatusEventRow = memo(({ event }: { event: CorrelatedStatusEvent }) => {
         </div>
         <p className="mt-1.5 text-body text-text-secondary">{event.title}</p>
         {topCorrelations.length > 0 && (
-          <ul className="mt-2 space-y-1" aria-label="Low scores near this incident">
+          <ul className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Low scores near this incident">
             {topCorrelations.map((a) => (
               <li key={`${a.modelSlug}-${a.periodStart}`}>
                 {/* Severity and z-score are internal anomaly-detector terms;
                     they stay available on hover rather than in the label. */}
                 <Tag shape="pill" title={anomalyDetail(a)}>
-                  Score moved {formatAnomalyDate(a.periodStart)}
+                  Low score on {formatAnomalyDate(a.periodStart)}
                 </Tag>
               </li>
             ))}
@@ -154,7 +154,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
           <span className="sr-only">Loading official status</span>
           <StatusEventsSkeleton count={3} />
         </div>
-      ) : isError ? (
+      ) : isError || data?.error ? (
         <p className="text-body text-text-tertiary" role="status" aria-live="polite">
           Couldn't load official status. Refresh the page to try again.
         </p>

@@ -266,7 +266,7 @@ const ModelDetail = () => {
                   <ScoreScale score={latestScore} history={enriched.sparkline} muted={enriched.isStale} className="h-10" />
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-text-tertiary">
                     <span>
-                      {`${latestEligiblePosts.toLocaleString()} posts scored today, ${recentPosts7d.toLocaleString()} collected this week`}
+                      {`${latestEligiblePosts.toLocaleString()} posts in this score, ${recentPosts7d.toLocaleString()} collected in 7 days`}
                     </span>
                     {enriched.isStale && (
                       <Tag tone="warning" title="Score not refreshed with new posts recently">Stale</Tag>
@@ -276,13 +276,13 @@ const ModelDetail = () => {
                     )}
                     {failedPosts > 0 && (
                       <Tag tone="warning" title="Posts that couldn't be classified after several attempts">
-                        {failedPosts.toLocaleString()} couldn't be read
+                        {failedPosts.toLocaleString()} unclassified
                       </Tag>
                     )}
                   </div>
                 </div>
               ) : landingError ? (
-                <p className="text-body text-text-secondary">The live score didn't load. Refresh the page to try again.</p>
+                <p className="text-body text-text-secondary">Couldn't load the score. Refresh the page to try again.</p>
               ) : (
                 <div className="space-y-3" role="status" aria-live="polite">
                   <Shimmer className="h-10 w-full" />
@@ -318,7 +318,7 @@ const ModelDetail = () => {
                 <Surface>
                   {historyError ? (
                     <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                      The chart didn't load. Refresh the page to try again.
+                      Couldn't load the chart. Refresh the page to try again.
                     </p>
                   ) : historyLoading ? (
                     <div role="status" aria-live="polite">
@@ -403,7 +403,7 @@ const ModelDetail = () => {
               <div className="space-y-6">
                 {hasMeaningfulSurfaceRows && (
                   <Surface>
-                    <SectionHeader title="Where the negative posts come from" />
+                    <SectionHeader title="Negative posts by product" />
                     <BarList
                       ramp
                       max={100}

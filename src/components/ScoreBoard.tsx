@@ -5,12 +5,12 @@ import Sparkline from "@/components/Sparkline";
 import { Shimmer } from "@/components/Skeletons";
 import type { ModelWithVibes } from "@/hooks/useVibesData";
 import { formatComplaintLabel, getModelAccent, getVibeStatus } from "@/lib/vibes";
-import { trendText } from "@/lib/vibe-copy";
+import { trendShort, trendSuffix } from "@/lib/vibe-copy";
 
 // Phones stack name + score, scale, then notes. From `lg` every model is one
 // line of a shared plot, so the four scores compare at a glance.
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-[9.5rem_minmax(0,1fr)_4.5rem_11rem_8rem_10rem] lg:gap-x-8";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-[8rem_minmax(0,1fr)_3.75rem_7rem_8rem_9rem] lg:gap-x-7";
 
 const BoardHeader = () => (
   <div className={`${ROW_GRID} border-b border-border pb-2 text-meta text-text-tertiary`} aria-hidden="true">
@@ -65,7 +65,10 @@ const BoardRow = memo(({ model, onHover }: BoardRowProps) => {
           <span className="sr-only"> out of 100</span>
         </span>
 
-        <span className="order-4 mt-2 text-meta text-text-secondary lg:order-none lg:mt-0">{trendText(model)}</span>
+        <span className="order-4 mt-2 text-meta text-text-secondary lg:order-none lg:mt-0">
+          {trendShort(model)}
+          <span className="lg:sr-only">{trendSuffix(model)}</span>
+        </span>
 
         <span className="hidden h-10 lg:block" aria-hidden="true">
           {model.sparkline.length > 1 && <Sparkline data={model.sparkline} accent={getModelAccent(model)} />}
@@ -102,6 +105,7 @@ const ScoreBoard = ({ models, onHover }: ScoreBoardProps) => {
           <BoardRow key={model.id} model={model} onHover={onHover} />
         ))}
       </ol>
+      <p className="mt-3 text-meta text-text-tertiary">Grey bars show each model's range over the last 10 days.</p>
     </div>
   );
 };
@@ -126,6 +130,7 @@ export const ScoreBoardSkeleton = ({ rows = 4 }: { rows?: number }) => (
         </div>
       ))}
     </div>
+    <Shimmer className="mt-3 h-5 w-72 max-w-full" />
   </div>
 );
 

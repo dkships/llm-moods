@@ -129,8 +129,8 @@ const ResearchIndex = () => {
             <FeaturedPost post={posts[0]} />
 
             {posts.length > 1 && (
-              <section className="mt-12" aria-label="Earlier research">
-                <SectionHeader title="Earlier research" />
+              <section className="mt-12" aria-label="Earlier articles">
+                <SectionHeader title="Earlier articles" />
                 <ul className="divide-y divide-border border-y border-border">
                   {posts.slice(1).map((post) => (
                     <ArchiveRow key={post.slug} post={post} />
