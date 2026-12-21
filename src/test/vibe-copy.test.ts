@@ -32,9 +32,9 @@ describe("answerBadDay", () => {
 
 describe("trendText", () => {
   it("describes the day-over-day change", () => {
-    expect(trendText(trend("up", 3))).toBe("Up 3 since the last score");
-    expect(trendText(trend("down", 2))).toBe("Down 2 since the last score");
-    expect(trendText(trend("flat", 0))).toBe("No change since the last score");
+    expect(trendText(trend("up", 3))).toBe("Up 3 since last score");
+    expect(trendText(trend("down", 2))).toBe("Down 2 since last score");
+    expect(trendText(trend("flat", 0))).toBe("No change since last score");
     expect(trendText({ ...trend("up", 3), isStale: true })).toBe("Score out of date");
     expect(trendText({ ...trend("up", 3), isLatestCarryForward: true })).toBe("No new posts");
   });

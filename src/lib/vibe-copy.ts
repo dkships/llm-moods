@@ -13,7 +13,7 @@ export function joinNames(names: string[]): string {
 }
 
 /** Appended to a moved score. Not "yesterday": a day with no scored posts is skipped. */
-const SINCE_LAST_SCORE = " since the last score";
+const SINCE_LAST_SCORE = " since last score";
 
 const hasMoved = ({ trend }: TrendModel) => trend.direction !== "flat" && trend.pts !== 0;
 

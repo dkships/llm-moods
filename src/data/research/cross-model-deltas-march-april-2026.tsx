@@ -47,7 +47,7 @@ const CrossModelDeltasBody = () => (
     <h2 id="the-numbers">Each model against its own week before</h2>
     <p>
       LLM Vibes started collecting steady daily volume on March 20, six days before the cache bug shipped.
-      So the "before" for each model is those six days.
+      So the “before” for each model is those six days.
     </p>
     <ResearchTableFrame label="Average daily score before, during and after the Claude cache bug">
       <table className="w-full">
@@ -127,8 +127,8 @@ const CrossModelDeltasBody = () => (
 
     <h2 id="caveats">Caveats</h2>
     <p>
-      The "before" is six days. That's all the steady data there was. An earlier version of this article
-      compared the bug window with a "February baseline" and concluded that every model had dropped. Those
+      The “before” is six days. That's all the steady data there was. An earlier version of this article
+      compared the bug window with a “February baseline” and concluded that every model had dropped. Those
       February rows were placeholder data from the app's first build, not scraped posts. Against real data,
       ChatGPT rose and Grok was flat. I've rewritten the article around the real numbers, and the{" "}
       <a href="/research/claude-april-2026/data.csv">dataset</a> now starts on March 8, the first day of

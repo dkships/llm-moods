@@ -103,11 +103,11 @@ const Grok45LaunchBody = () => (
 
     <h2 id="what-launch-week-sounded-like">What launch week sounded like</h2>
     <p>
-      On July 9, 29% of the Grok posts I ingested used pricing or value language ("cheap," "$2/M," "cost"),
+      On July 9, 29% of the Grok posts I ingested used pricing or value language (“cheap,” “$2/M,” “cost”),
       against a low-single-digit norm. The Decoder's launch summary,{" "}
       <ExternalLink href="https://bsky.app/profile/ainieuwtjes.bsky.social/post/3mq5wdedtva2p">posted on
-      Bluesky</ExternalLink>, put it in one line: "Grok 4.5 is so cheap compared to Fable 5 and GPT 5.5 that
-      benchmark gaps may not matter much."
+      Bluesky</ExternalLink>, put it in one line: “Grok 4.5 is so cheap compared to Fable 5 and GPT 5.5 that
+      benchmark gaps may not matter much.”
     </p>
     <PullQuote
       text="Grok 4.5 first impressions: 1/ definitely far better than Composer 2.5 2/ not as good as Opus/Fable for frontend designs 3/ pretty good with other tasks, felt more like GPT-5.5 4/ reasonably priced ($2/MTok input, $6/MTok output) 5/ and it's much faster than Opus/GPT latest models"
@@ -126,8 +126,8 @@ const Grok45LaunchBody = () => (
     <p>
       The tech press framed this launch as defection, with users abandoning Claude and ChatGPT for the
       cheaper model. My passive corpus barely shows it. Across 16,724 unique posts in 96 days (April 13 –
-      July 17), explicit switching statements ("switched to Grok," "cancelled my Claude subscription,"
-      "moved to Grok," and a dozen pattern variants) matched <strong>three posts</strong>.
+      July 17), explicit switching statements (“switched to Grok,” “cancelled my Claude subscription,”
+      “moved to Grok,” and a dozen pattern variants) matched <strong>three posts</strong>.
     </p>
     <p>
       A negative result from a passive sample is weak evidence, so I tested it. On July 17 I ran a targeted,
@@ -161,7 +161,7 @@ const Grok45LaunchBody = () => (
     <p>
       What the corpus does have in volume is <em>comparison</em>. Nearly half the posts that name Grok 4.5
       were classified under a different model, because they're side-by-side posts: build-offs, benchmark
-      threads, "which one for my stack" questions. A common take in those posts is that Fable 5 is better
+      threads, “which one for my stack” questions. A common take in those posts is that Fable 5 is better
       and Grok 4.5 is cheaper.
     </p>
     <p>
@@ -266,7 +266,7 @@ const Grok45LaunchBody = () => (
       and switching-phrase matching is regex over title + content; the patterns are listed in the repo.
       Daily scores come from <code>get_public_vibes_history</code>. Where scores cross my July 10 pipeline
       deploy, they're flagged as non-comparable rather than adjusted. The targeted switching-phrase search
-      was a one-shot, Top-sorted query set ("switched to grok," "cancelled claude," and variants) through
+      was a one-shot, Top-sorted query set (“switched to grok,” “cancelled claude,” and variants) through
       the same <code>apidojo~tweet-scraper</code> actor the pipeline used at the time, run July 17, 80
       tweets returned; Top-sorting biases it toward high-engagement posts, which is the point. It bounds the
       visible ceiling of the switching narrative, not its base rate.
