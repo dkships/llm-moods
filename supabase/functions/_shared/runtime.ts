@@ -1,9 +1,3 @@
-import {
-  PACIFIC_TIMEZONE,
-  type CoordinatedWindow,
-  normalizeWindowTimes,
-} from "./vibes-scoring.ts";
-
 declare const Deno: { env: { get(name: string): string | undefined } };
 
 export interface ScraperConfigMap {
@@ -78,7 +72,8 @@ export const RUN_PIPELINE_TRIGGER_HEADER = "x-run-pipeline-trigger-secret";
 
 export function isRunPipelineTriggerRequest(req: Request): boolean {
   const triggerSecret = Deno.env.get("RUN_PIPELINE_TRIGGER_SECRET");
-  return Boolean(triggerSecret && req.headers.get(RUN_PIPELINE_TRIGGER_HEADER) === triggerSecret);
+  const provided = req.headers.get(RUN_PIPELINE_TRIGGER_HEADER);
+  return Boolean(triggerSecret && provided && secretsMatch(provided, triggerSecret));
 }
 
 // pg_cron invokes edge functions with the public anon JWT (the only key safe to
@@ -163,10 +158,6 @@ export function internalOnlyResponse(corsHeaders: HeadersInit): Response {
   });
 }
 
-export function isMaintenanceRequestAllowed(maintenance: unknown, isInternal: boolean): boolean {
-  return maintenance !== "reaggregate-vibes" || isInternal;
-}
-
 export async function loadScraperConfig(
   supabase: any,
   scraper: string,
@@ -221,21 +212,6 @@ export function getConfigBoolean(
   if (["true", "1", "yes", "on"].includes(raw.toLowerCase())) return true;
   if (["false", "0", "no", "off"].includes(raw.toLowerCase())) return false;
   return fallback;
-}
-
-export function getConfiguredWindows(config: ScraperConfigMap): {
-  timeZone: string;
-  windows: CoordinatedWindow[];
-} {
-  const configuredTimes = getConfigValues(config, "window_time");
-  const windows = normalizeWindowTimes(
-    configuredTimes.length > 0 ? configuredTimes : ["05:00", "14:00", "21:00"],
-  );
-
-  return {
-    timeZone: getConfigValue(config, "timezone", PACIFIC_TIMEZONE)!,
-    windows,
-  };
 }
 
 export function deriveRunMetrics(summary: Record<string, unknown>): DerivedRunMetrics {
@@ -307,15 +283,6 @@ export async function createRunRecord(
     .select("id, source, status, run_kind, window_label, window_local_date")
     .maybeSingle();
   return result as { data: RunRecordRow | null; error: any };
-}
-
-// Helper used by callers that have already verified `error` is null —
-// asserts that data is present and returns a non-null row.
-export function assertRunRecord(record: RunRecordRow | null): RunRecordRow {
-  if (!record) {
-    throw new Error("createRunRecord returned no row");
-  }
-  return record;
 }
 
 export async function updateRunRecord(

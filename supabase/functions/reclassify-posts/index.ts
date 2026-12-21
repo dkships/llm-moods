@@ -1,4 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import {
+  buildClassificationStateUpdate,
+  createUsageCollector,
+  modelMentionText,
+  recordClassifierUsage,
+  type PendingModelMentionRow,
+} from "../_shared/classification-state.ts";
 import { classifyBatchTargeted, getClassifierApiKey, isClassifierFailure } from "../_shared/classifier.ts";
 import { isInternalServiceRequest, internalOnlyResponse } from "../_shared/runtime.ts";
 
@@ -88,6 +95,9 @@ const TRANSIENT_ERROR_PATTERNS = [
   "UNAVAILABLE",
   "fetch failed",
   "timeout",
+  // AbortSignal.timeout and Deno's dropped-connection messages.
+  "timed out",
+  "error sending request",
   "ETIMEDOUT",
   "ECONNRESET",
   "429",
@@ -95,6 +105,8 @@ const TRANSIENT_ERROR_PATTERNS = [
   "502",
   "503",
   "504",
+  // 520-524 (Cloudflare) and 529 (Anthropic overloaded).
+  "HTTP 52",
   // JSON parse errors from Gemini batch-response truncation. These show up as
   // raw JS exception messages like "Expected ',' or ']' after array element
   // in JSON at position N" — transient once max_tokens is sized correctly.
@@ -110,6 +122,9 @@ const TRANSIENT_ERROR_PATTERNS = [
   "result_count_mismatch",
   "missing_result_index",
 ];
+
+// A larger `.in()` list makes the PostgREST request URL too long.
+const RESET_CHUNK_SIZE = 200;
 
 async function handleResetFailed(
   supabase: any,
@@ -168,19 +183,21 @@ async function handleResetFailed(
   }
 
   const ids = posts.map((p: any) => p.id);
-  const { error: updateErr } = await supabase
-    .from("scraped_posts")
-    .update({
-      classification_status: "pending",
-      classification_attempts: 0,
-      next_classification_at: null,
-      last_classification_error: null,
-    })
-    .in("id", ids);
+  for (let from = 0; from < ids.length; from += RESET_CHUNK_SIZE) {
+    const { error: updateErr } = await supabase
+      .from("scraped_posts")
+      .update({
+        classification_status: "pending",
+        classification_attempts: 0,
+        next_classification_at: null,
+        last_classification_error: null,
+      })
+      .in("id", ids.slice(from, from + RESET_CHUNK_SIZE));
 
-  if (updateErr) {
-    await logError(`Reset failed posts batch error: ${updateErr.message}`, "reset-failed-update");
-    throw updateErr;
+    if (updateErr) {
+      await logError(`Reset failed posts batch error: ${updateErr.message}`, "reset-failed-update");
+      throw updateErr;
+    }
   }
 
   return new Response(JSON.stringify({
@@ -192,31 +209,6 @@ async function handleResetFailed(
     remaining_after_batch: Math.max((count || ids.length) - ids.length, 0),
     message: `Reset ${ids.length} failed posts to pending; drain will pick them up on next 2-min tick.`,
   }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-}
-
-async function handleMultiModel(
-  supabase: any,
-  apiKey: string,
-  batchSize: number,
-  logError: (msg: string, ctx?: string) => Promise<void>,
-): Promise<Response> {
-  // Find posts where the same source_url has multiple model_ids with identical sentiment.
-  // These are multi-model posts that were classified with generic (non-targeted) sentiment.
-  const { data: dupes, error: dupeErr } = await supabase.rpc("find_multi_model_misclassified", { batch_limit: batchSize });
-
-  if (dupeErr) {
-    // RPC doesn't exist yet — fall back to a manual query approach
-    await logError(`RPC not found, using fallback query: ${dupeErr.message}`, "multi-model-fallback");
-    return await handleMultiModelFallback(supabase, apiKey, batchSize, logError);
-  }
-
-  if (!dupes || dupes.length === 0) {
-    return new Response(JSON.stringify({ mode: "multi_model", message: "No multi-model misclassifications found", reclassified: 0 }), {
-      headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
-    });
-  }
-
-  return await reclassifyTargetedPosts(supabase, apiKey, dupes, "multi_model", null, logError);
 }
 
 async function handleRecentTargeted(
@@ -234,7 +226,7 @@ async function handleRecentTargeted(
 
   let postsQuery = supabase
     .from("scraped_posts")
-    .select("id, model_id, title, content, posted_at")
+    .select("id, model_id, title, content, posted_at, source_url, classification_attempts")
     .gte("posted_at", effectiveAfter)
     .order("posted_at", { ascending: false })
     .range(offset, offset + batchSize - 1);
@@ -264,11 +256,11 @@ async function handleRecentTargeted(
 
   const items = (posts || [])
     .map((post: any) => ({
-      id: post.id,
-      text: `${post.title || ""} ${post.content || ""}`.trim(),
+      row: post as PendingModelMentionRow,
+      text: modelMentionText(post),
       model_slug: slugById[post.model_id] || "unknown",
     }))
-    .filter((item: { id: string; text: string; model_slug: string }) => item.text.length > 0 && item.model_slug !== "unknown");
+    .filter((item: ReclassifyItem) => item.text.length > 0 && item.model_slug !== "unknown");
 
   if (items.length === 0) {
     return new Response(JSON.stringify({
@@ -300,7 +292,11 @@ async function handleRecentTargeted(
   );
 }
 
-async function handleMultiModelFallback(
+// PostgREST returns at most 1000 rows per request.
+const SCAN_PAGE_SIZE = 1000;
+const SCAN_MAX_ROWS = 5000;
+
+async function handleMultiModel(
   supabase: any,
   apiKey: string,
   batchSize: number,
@@ -308,15 +304,26 @@ async function handleMultiModelFallback(
 ): Promise<Response> {
   // Get posts that share a source_url with other posts but have different model_ids and same sentiment
   // We find source_urls that appear with 2+ different model_ids
-  const { data: posts, error } = await supabase
-    .from("scraped_posts")
-    .select("id, source_url, model_id, title, content, sentiment")
-    .not("source_url", "is", null)
-    .order("source_url")
-    .limit(5000);
+  // Scored rows only: irrelevant and pending rows all share a null sentiment.
+  const posts: any[] = [];
+  for (let from = 0; from < SCAN_MAX_ROWS; from += SCAN_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("scraped_posts")
+      .select("id, source_url, model_id, title, content, sentiment, classification_attempts")
+      .eq("classification_status", "classified")
+      .not("source_url", "is", null)
+      .order("source_url")
+      .order("id")
+      .range(from, from + SCAN_PAGE_SIZE - 1);
+    if (error) throw error;
 
-  if (error) throw error;
-  if (!posts || posts.length === 0) {
+    posts.push(...(data ?? []));
+    if ((data ?? []).length < SCAN_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  if (posts.length === 0) {
     return new Response(JSON.stringify({ mode: "multi_model", message: "No posts found", reclassified: 0 }), {
       headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
     });
@@ -359,22 +366,31 @@ async function handleMultiModelFallback(
   for (const m of models || []) slugById[m.id] = m.slug;
 
   return await reclassifyTargetedPosts(supabase, apiKey, toProcess.map((p: any) => ({
-    id: p.id,
-    text: `${p.title || ""} ${p.content || ""}`.trim(),
+    row: p as PendingModelMentionRow,
+    text: modelMentionText(p),
     model_slug: slugById[p.model_id] || "unknown",
   })), "multi_model", null, logError);
+}
+
+interface ReclassifyItem {
+  row: PendingModelMentionRow;
+  // Same text the drain sends, so a Reddit post keeps its subreddit context.
+  text: string;
+  model_slug: string;
 }
 
 async function reclassifyTargetedPosts(
   supabase: any,
   apiKey: string,
-  items: { id: string; text: string; model_slug: string }[],
+  items: ReclassifyItem[],
   mode: "multi_model" | "recent_targeted",
   meta: Record<string, unknown> | null,
   logError: (msg: string, ctx?: string) => Promise<void>,
 ): Promise<Response> {
   const targetedItems = items.map(item => ({ text: item.text, targetModel: item.model_slug }));
-  const classifications = await classifyBatchTargeted(targetedItems, apiKey, 25, logError);
+  const usage = createUsageCollector();
+  const classifications = await classifyBatchTargeted(targetedItems, apiKey, 25, logError, { onUsage: usage.onUsage });
+  await recordClassifierUsage(supabase, usage.totals(), logError);
 
   let reclassified = 0, clearedIrrelevant = 0, errors = 0;
 
@@ -384,29 +400,13 @@ async function reclassifyTargetedPosts(
 
     if (isClassifierFailure(result)) {
       errors++;
-      await logError(`Skipped targeted reclassify update for ${item.id}: ${result.status} ${result.error || ""}`, "classifier-failure");
+      await logError(`Skipped targeted reclassify update for ${item.row.id}: ${result.status} ${result.error || ""}`, "classifier-failure");
       continue;
     }
 
-    const payload = result.relevant
-      ? {
-          sentiment: result.sentiment,
-          complaint_category: result.complaint_category,
-          praise_category: result.praise_category,
-          confidence: result.confidence,
-          original_language: result.language || null,
-          translated_content: result.english_translation || null,
-        }
-      : {
-          sentiment: null,
-          complaint_category: null,
-          praise_category: null,
-          confidence: 0,
-          original_language: null,
-          translated_content: null,
-        };
-
-    const { error } = await supabase.from("scraped_posts").update(payload).eq("id", item.id);
+    // Sets the status along with the label; scoring reads classification_status.
+    const payload = buildClassificationStateUpdate(item.row, result);
+    const { error } = await supabase.from("scraped_posts").update(payload).eq("id", item.row.id);
 
     if (error) {
       errors++;

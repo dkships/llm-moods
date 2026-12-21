@@ -14,7 +14,7 @@ import {
 } from "../_shared/runtime.ts";
 
 const SOURCE = "aggregate-vibes";
-const CODE_VERSION = "2026-11-17.1-fixed-mix";
+const CODE_VERSION = "2026-12-21.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

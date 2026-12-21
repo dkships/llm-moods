@@ -1,32 +1,35 @@
 # LLM Vibes
 
-> A real-time dashboard tracking community sentiment about AI model quality. It answers "Is this LLM acting dumber today, or is it just me?" by scraping and AI-classifying public posts about Claude, ChatGPT, Gemini, and Grok, then scoring each model 0–100 daily.
+> A dashboard that scores how people feel about Claude, ChatGPT, Gemini, and Grok from 0 to 100 every day. It helps answer "Is this LLM acting dumber today, or is it just me?" using public posts and reviews labeled by an LLM.
 
-LLM Vibes is 100% automated — there are no user-submitted reports or votes. Sentiment is drawn from Reddit, Hacker News, Bluesky, X/Twitter, and App Store reviews, and classified into 12 complaint categories, then aggregated into a volume-weighted daily score per model.
+LLM Vibes takes no user-submitted reports or votes. It collects posts from Reddit, Hacker News, Bluesky, and X/Twitter, plus App Store reviews, one to three times a day. An LLM removes off-topic posts and marks the rest positive, neutral, or negative; negative posts also get one of 12 complaint categories. Scores refresh throughout the day, and each source is held at its usual share of a model's score. Higher means happier users.
 
 ## Pages
 
-- [Home](https://llmvibes.ai/): What LLM Vibes is and a live preview of current model sentiment.
-- [Dashboard](https://llmvibes.ai/dashboard): All tracked models with current scores, trends, sparklines, and recent community chatter.
-- [Claude](https://llmvibes.ai/model/claude): Community sentiment history, complaint breakdown, and incidents for Claude.
-- [ChatGPT](https://llmvibes.ai/model/chatgpt): Community sentiment history, complaint breakdown, and incidents for ChatGPT.
-- [Gemini](https://llmvibes.ai/model/gemini): Community sentiment history, complaint breakdown, and incidents for Gemini.
-- [Grok](https://llmvibes.ai/model/grok): Community sentiment history, complaint breakdown, and incidents for Grok.
-- [Research](https://llmvibes.ai/research): Independent long-form analysis of AI model quality and incidents.
-- [Benchmark](https://llmvibes.ai/benchmark): Ship Sense — a benchmark of product judgment under uncertainty, scoring each lab's current frontier models on restraint, honesty, and conviction against ten years of documented product decisions. Full harness at github.com/dkships/ship-sense.
-- [Rumors](https://llmvibes.ai/rumors): Aggregated community chatter about unreleased AI models, ranked by cross-platform corroboration. Unconfirmed estimates, not forecasts.
+- [Home](https://llmvibes.ai/): Current scores for all four models and a short explanation of how scoring works.
+- [Dashboard](https://llmvibes.ai/dashboard): Current scores, trends, trending complaints, and recent posts for every model.
+- [Claude](https://llmvibes.ai/model/claude): Score history, complaint breakdown, sources, and official incidents for Claude.
+- [ChatGPT](https://llmvibes.ai/model/chatgpt): Score history, complaint breakdown, sources, and official incidents for ChatGPT.
+- [Gemini](https://llmvibes.ai/model/gemini): Score history, complaint breakdown, sources, and official incidents for Gemini.
+- [Grok](https://llmvibes.ai/model/grok): Score history, complaint breakdown, sources, and official incidents for Grok.
+- [Compare](https://llmvibes.ai/compare): Any two of the four models side by side.
+- [Research](https://llmvibes.ai/research): Articles on model launches and regressions, built on LLM Vibes data.
+- [Benchmark](https://llmvibes.ai/benchmark): Ship Sense, a benchmark of product judgment under uncertainty. It scores frontier models on restraint, honesty, and conviction against ten years of documented product decisions. Full harness at github.com/dkships/ship-sense.
+- [Rumors](https://llmvibes.ai/rumors): What people are saying about unreleased AI models, with sources. Launch dates are unconfirmed community estimates, not forecasts.
 - [Privacy & data practices](https://llmvibes.ai/privacy): What LLM Vibes collects, how long it keeps it, and how to request removal of a quoted post.
 
 ## Research
 
-- [Opus 5.5 got the warmest Claude launch we've measured](https://llmvibes.ai/research/opus-5-5-vs-opus-5-launch-sentiment-2026): Six days of launch sentiment for Opus 5.5 vs Opus 5 and Fable 5.1: Opus 5.5 warmed up after day two, Opus 5 cooled.
-- [Fable 5's launch took 17% of tracked AI chatter](https://llmvibes.ai/research/fable-5-lifecycle-june-july-2026): Five weeks of daily data across Fable 5's launch, government suspension, redeploy and farewell that was called off.
-- [Grok 4.5's launch pop faded in five days](https://llmvibes.ai/research/grok-45-launch-july-2026): A tripled share of voice, a five-day score pop, and a switching story smaller than the headlines.
-- [Claude Code lost 19 points during the cache bug](https://llmvibes.ai/research/surface-segmentation-march-may-2026): Per-product-surface sentiment shows the same model's scores diverge sharply by surface during a regression.
-- [We caught Claude's March slide 28 days before Anthropic confirmed it](https://llmvibes.ai/research/claude-april-2026): Independent sentiment data caught Claude Code's regression the day Anthropic shipped the cache bug.
-- [How LLM Vibes classifies sentiment](https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment): The full pipeline from scraper to score, including documented failure modes.
-- [Every model dropped during the cache bug. Only Claude kept falling after the fix.](https://llmvibes.ai/research/cross-model-deltas-march-april-2026): Why cross-model score deltas mislead, and what the post-fix recovery shape reveals.
+- [In August SemiAnalysis put Google's odds of leading AI again at zero. The market now says 88%.](https://llmvibes.ai/research/google-gemini-4-comeback-2026): Gemini 4 against the frontier, betting odds, and public posts, which went from 39% positive to 61%.
+- [The first Astra opened at 69% positive. GPT-6.2 opened at 43%.](https://llmvibes.ai/research/gpt-6-2-astra-launch-claims-vs-reception-2026): What OpenAI claimed for GPT-6.2 Astra and Sol, and how public posts received them.
+- [Opus 5.5 got the warmest Claude launch we've measured. Opus 5 looked warm too, for three days.](https://llmvibes.ai/research/opus-5-5-vs-opus-5-launch-sentiment-2026): Six days of launch sentiment for Opus 5.5 vs Opus 5, and GPT-6 Sol/Luna vs GPT-5.6.
+- [Fable 5's launch took 17% of tracked AI chatter. Its return from the government ban took 23%.](https://llmvibes.ai/research/fable-5-lifecycle-june-july-2026): Daily data across Fable 5's launch, government suspension, redeploy, and deadline extensions.
+- [Grok 4.5's launch pop faded in five days. Nine days in, its share of chatter was still triple.](https://llmvibes.ai/research/grok-45-launch-july-2026): A tripled share of voice, a five-day score pop, and a switching story smaller than the headlines.
+- [Claude Code lost 19 points during the cache bug. The rest of Claude lost 4.](https://llmvibes.ai/research/surface-segmentation-march-may-2026): Two months of Claude sentiment split by product.
+- [We caught Claude's March slide 28 days before Anthropic confirmed it](https://llmvibes.ai/research/claude-april-2026): Sentiment data from the day Anthropic shipped the cache bug to the postmortem.
+- [How LLM Vibes classifies sentiment](https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment): Five sources, one LLM grader, a daily score, and its known limitations.
+- [On average, Claude outscored ChatGPT during its own regression. The change gave it away.](https://llmvibes.ai/research/cross-model-deltas-march-april-2026): Why to compare a model with its own recent past, not with its neighbors.
 
 ## Optional
 
-- [RSS feed](https://llmvibes.ai/research/feed.xml): Subscribe to new LLM Vibes research.
+- [RSS feed](https://llmvibes.ai/research/feed.xml): New LLM Vibes research articles.

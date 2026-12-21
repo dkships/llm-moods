@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { estimateRunCost, sumLedgerSpend, withLedgerCost } from "../../supabase/functions/_shared/apify-budget";
+import { apifyDatasetItemsUrl, apifyHeaders, apifyRunStatusUrl, apifyRunUrl, estimateRunCost, sumLedgerSpend, withLedgerCost } from "../../supabase/functions/_shared/apify-budget";
 
 describe("Apify budget ledger", () => {
   const now = new Date("2026-09-02T04:00:00.000Z");
@@ -101,5 +101,15 @@ describe("Apify run cost estimate", () => {
     expect(withLedgerCost(null, "xquik/x-tweet-scraper", 0, 0.15)).toBeNull();
     expect(withLedgerCost({ id: null, usageTotalUsd: null }, "xquik/x-tweet-scraper", 0, 0.15))
       .toEqual({ id: null, usageTotalUsd: null });
+  });
+});
+
+describe("Apify request credentials", () => {
+  it("sends the token in a header and never in a URL", () => {
+    const urls = [apifyRunUrl("a~b", 10), apifyDatasetItemsUrl("d1", { limit: 5 }), apifyRunStatusUrl("r1")];
+    for (const url of urls) {
+      expect(url).not.toMatch(/token/i);
+    }
+    expect(apifyHeaders("secret").Authorization).toBe("Bearer secret");
   });
 });

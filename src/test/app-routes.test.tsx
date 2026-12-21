@@ -194,7 +194,6 @@ describe("public app routes", () => {
     expect(await screen.findByRole("heading", { name: /is your ai having a bad day/i })).toBeInTheDocument();
     expect(screen.getByText(/skip to main content/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /chatgpt.*mixed signals.*59/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/328 POSTS/).length).toBeGreaterThan(0);
   });
 
   it("renders the dashboard route with freshness status", async () => {
@@ -212,10 +211,9 @@ describe("public app routes", () => {
       );
       expect(freshnessStatus).toBeDefined();
     });
-    expect(screen.getAllByText(/328 POSTS/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/recent volume:/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^low confidence$/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /recent community chatter/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^recent posts$/i })).toBeInTheDocument();
   });
 
   it("renders the benchmark route", async () => {
@@ -252,7 +250,7 @@ describe("public app routes", () => {
   it("renders model detail with compact score metadata", async () => {
     await renderAt("/model/chatgpt");
 
-    expect(await screen.findByText("2 SCORED · 328 COLLECTED · 7D")).toBeInTheDocument();
+    expect(await screen.findByText("2 posts in this score, 328 collected in 7 days")).toBeInTheDocument();
     expect(screen.queryByText(/^low confidence$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/100% classified/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/daily score based on/i)).not.toBeInTheDocument();
@@ -260,10 +258,10 @@ describe("public app routes", () => {
     expect(screen.queryByText(/limited sample in the latest window/i)).not.toBeInTheDocument();
   });
 
-  it("renders the negative-posts-by-surface distribution", async () => {
+  it("renders the negative-posts-by-product distribution", async () => {
     await renderAt("/model/chatgpt");
 
-    const heading = await screen.findByRole("heading", { name: /negative posts by surface/i });
+    const heading = await screen.findByRole("heading", { name: /negative posts by product/i });
     // The mock post ("…ChatGPT unreliable…") resolves to the ChatGPT product surface,
     // so the panel's bar list carries that label. Scope the lookup to the panel since
     // "ChatGPT" appears elsewhere on the page.

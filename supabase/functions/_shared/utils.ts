@@ -25,11 +25,19 @@ const LOCAL_GPT_MODEL_PATTERNS = [
 export interface KeywordEntry { keyword: string; tier: string; context_words: string | null; model_slug: string; }
 
 export async function loadKeywords(supabase: any): Promise<{ modelMap: Record<string, string>; keywords: KeywordEntry[] }> {
-  const { data: models } = await supabase.from("models").select("id, slug");
+  // An empty keyword list would drop every post of a paid run that still logs
+  // success, so a failed read stops the scrape instead.
+  const { data: models, error: modelsError } = await supabase.from("models").select("id, slug");
+  if (modelsError) {
+    throw new Error(`Failed to load models: ${modelsError.message}`);
+  }
   const modelMap: Record<string, string> = {};
   const slugById: Record<string, string> = {};
   for (const m of models || []) { modelMap[m.slug] = m.id; slugById[m.id] = m.slug; }
-  const { data: kws } = await supabase.from("model_keywords").select("keyword, tier, context_words, model_id");
+  const { data: kws, error: keywordsError } = await supabase.from("model_keywords").select("keyword, tier, context_words, model_id");
+  if (keywordsError) {
+    throw new Error(`Failed to load model keywords: ${keywordsError.message}`);
+  }
   const keywords: KeywordEntry[] = (kws || []).map((k: any) => ({
     keyword: k.keyword, tier: k.tier, context_words: k.context_words, model_slug: slugById[k.model_id] || "",
   }));
@@ -100,12 +108,34 @@ export function meetsMinLength(title: string, content: string): boolean {
   return stripUrls(`${title} ${content}`).replace(/\s+/g, " ").trim().length >= 20;
 }
 
+// PostgREST returns at most 1000 rows per request, whatever `.limit()` asks for.
+const TITLE_PAGE_SIZE = 1000;
+
+// Titles of the last 48 hours (2,208 rows on 2026-12-21), read page by page.
+// Dedup is best effort: a failed read is logged and the scrape goes on.
 export async function loadRecentTitleKeys(supabase: any): Promise<Set<string>> {
   const since = new Date(Date.now() - 48 * 3600000).toISOString();
-  const { data } = await supabase.from("scraped_posts").select("title, model_id").gte("posted_at", since).not("title", "is", null);
   const keys = new Set<string>();
-  for (const p of data || []) if (p.title) keys.add(`${p.model_id}:${p.title.slice(0, 80).toLowerCase()}`);
-  return keys;
+
+  for (let from = 0; ; from += TITLE_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("scraped_posts")
+      .select("title, model_id")
+      .gte("posted_at", since)
+      .not("title", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + TITLE_PAGE_SIZE - 1);
+    if (error) {
+      await logToErrorLog(supabase, "loadRecentTitleKeys", `Title dedup read failed: ${error.message}`, "title-dedup");
+      return keys;
+    }
+
+    const page = data ?? [];
+    for (const p of page) if (p.title) keys.add(`${p.model_id}:${p.title.slice(0, 80).toLowerCase()}`);
+    if (page.length < TITLE_PAGE_SIZE) {
+      return keys;
+    }
+  }
 }
 
 export function isDuplicate(titleKeys: Set<string>, title: string, modelId: string): boolean {
@@ -133,10 +163,7 @@ export function isLikelyPromotionalShare(title: string, content: string): boolea
     .trim();
   const lower = stripped.toLowerCase();
   const hasUrl = /https?:\/\/\S+/i.test(raw);
-  const hasDirectExperience =
-    /\b(?:i|we)\s+(?:asked|connected|debugged|hooked up|noticed|prefer|prompted|ran|rely|switched|tested|tried|use|used)\b/i.test(lower) ||
-    /\bi(?:'ve| have| just)?\s+(?:asked|connected|debugged|hooked up|noticed|preferred|prompted|run|ran|relied|switched|tested|tried|used|been using)\b/i.test(lower) ||
-    /\b(?:my|our)\s+(?:code|project|prompt|prompts|refactor|setup|usage|workflow)\b/i.test(lower);
+  const hasDirectExperience = hasDirectExperienceSignal(lower);
 
   if (/\[\uAD11\uACE0\]/u.test(raw)) return true;
   if (/\b(affiliate|sponsored|paid partnership|partner link|coupon|referral)\b/i.test(lower)) return true;

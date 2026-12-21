@@ -187,22 +187,22 @@ const VibesTooltip = ({ active, payload, label, accent, events, dayIndex }: Vibe
     >
       <p style={{ color: CHART_COLORS.mutedForeground, margin: 0 }}>{label}</p>
       <p style={{ color: accent, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>
-        score: {datum.score}
+        Score: {datum.score}
       </p>
       {datum.isProvisional && (
         <p style={noteStyle}>
-          Still filling — {datum.eligiblePosts ?? 0} posts scored so far
+          Day in progress, {datum.eligiblePosts ?? 0} posts scored so far
         </p>
       )}
       {datum.isCarryForward && (
-        <p style={noteStyle}>No new posts — previous score carried forward</p>
+        <p style={noteStyle}>No new posts, so this repeats the previous score</p>
       )}
       {limited && !datum.isProvisional && (
-        <p style={noteStyle}>Limited sample — {datum.eligiblePosts} high-confidence posts</p>
+        <p style={noteStyle}>Low sample: {datum.eligiblePosts} posts scored</p>
       )}
       {isPartialCoverage && (
         <p style={noteStyle}>
-          Partial data{queuedCount > 0 ? ` — ${queuedCount} posts still processing` : ""}
+          Partial data{queuedCount > 0 ? `: ${queuedCount} posts still processing` : ""}
         </p>
       )}
       {showAbandoned && (
@@ -282,7 +282,7 @@ const renderStatusDot = (accent: string, series: "settled" | "tail") => (props: 
 
 function buildAriaLabel(chartData: VibesChartDatum[], timeRange: string): string {
   const scored = chartData.filter((d) => typeof d.score === "number");
-  if (scored.length === 0) return "Sentiment score chart: no score data for this period.";
+  if (scored.length === 0) return "Sentiment score chart: no scores in this period.";
   const latest = scored[scored.length - 1];
   const first = scored[0];
   const delta = Math.round((latest.score as number) - (first.score as number));

@@ -11,7 +11,6 @@
 // Representative origin metadata is retained so later runs do not re-count it.
 
 import {
-  TRACKED_LEAKER_HANDLES,
   canonicalVersionKey,
   dedupeRumorSources,
   inferSourceQuality,
@@ -78,11 +77,6 @@ export interface SourceRef {
   /** Extractor confidence that this post asserts genuine non-public information. */
   claim_confidence?: number | null;
 }
-
-// Tracked leaker handles (lowercased, no @). EPHEMERAL: refresh each model cycle
-// alongside the codename `model_keywords` and rumor-canon alias catalog. The
-// matching `from:<handle>` Twitter search terms live in scraper_config.
-export const KNOWN_LEAKERS = TRACKED_LEAKER_HANDLES;
 
 const VERIFIED_FOLLOWER_FLOOR = 10000;
 const HIGH_ENGAGEMENT_FLOOR = 250;
@@ -238,14 +232,6 @@ function minTs(values: (string | null | undefined)[]): string | null {
   let best: string | null = null;
   for (const v of values) if (v && (best === null || ts(v) < ts(best))) best = v;
   return best;
-}
-
-export function normalizeVersionKey(
-  label: string | null | undefined,
-  codename: string | null | undefined,
-): string | null {
-  const raw = (label || codename || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return raw.length >= 2 ? raw : null;
 }
 
 function clampConfidence(c: unknown): number {

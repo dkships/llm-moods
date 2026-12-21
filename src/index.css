@@ -80,13 +80,9 @@
        which left small bars floating with no reference. */
     --track: 220 12% 32%;
 
-    /* Elevation + surface depth tokens (additive — used via utilities below).
-       Layered soft shadows give cards gentle depth without breaking the flat,
-       restraint-first dark theme. */
-    --shadow-card: 0 1px 2px hsl(220 50% 2% / 0.42), 0 8px 24px -20px hsl(220 50% 1% / 0.8);
+    /* Floating layers only (chart tooltips). Cards are flat. */
     --shadow-elevated: 0 5px 16px -4px hsl(220 50% 1% / 0.7), 0 18px 38px -16px hsl(220 50% 1% / 0.72);
-    /* Faint top highlight so card surfaces catch light at their upper edge. */
-    --gradient-surface: linear-gradient(180deg, hsl(0 0% 100% / 0.035) 0%, hsl(0 0% 100% / 0) 38%);
+
   }
 }
 
@@ -124,27 +120,33 @@
      See "ONE RHYTHM" in the UX & UI polish doc. */
   .text-hero {
     @apply font-display font-bold;
-    font-size: clamp(2rem, 10vw, 4.5rem);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    font-size: clamp(2.5rem, 7.2vw, 5.25rem);
+    line-height: 1;
+    letter-spacing: -0.045em;
   }
   .text-score-xl {
-    @apply font-mono font-extrabold;
+    @apply font-display font-bold;
     font-size: 72px;
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.045em;
   }
   .text-score {
-    @apply font-mono font-extrabold;
-    font-size: 48px;
+    @apply font-display font-bold;
+    font-size: 44px;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
   }
   .text-page {
     @apply font-display font-bold;
     font-size: clamp(32px, 4vw, 40px);
     line-height: 1.15;
     letter-spacing: -0.035em;
+  }
+  .text-lead {
+    @apply font-body font-normal;
+    font-size: clamp(18px, 2.1vw, 22px);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
   }
   .text-section {
     @apply font-display font-semibold;
@@ -158,15 +160,14 @@
     line-height: 1.7;
   }
   .text-meta {
-    @apply font-mono font-normal;
-    font-size: 12px;
-    line-height: 1.65;
+    @apply font-body font-normal;
+    font-size: 13px;
+    line-height: 1.55;
   }
   .text-mono-cap {
-    @apply font-mono font-medium uppercase;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    line-height: 1.6;
+    @apply font-body font-medium;
+    font-size: 13px;
+    line-height: 1.5;
   }
 
   /* A shared opening rhythm keeps every public page aligned with navigation. */
@@ -175,14 +176,15 @@
     padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
   }
 
-  .hero-backdrop {
-    background:
-      radial-gradient(ellipse 26rem 22rem at 85% 25%, hsl(var(--glow) / 0.11), transparent),
-      radial-gradient(ellipse 20rem 16rem at 10% 85%, hsl(var(--glow) / 0.055), transparent);
+  /* A score marker settles from the middle of the scale to its value. This is
+     the page's one entrance movement; reduced motion skips it. */
+  .scale-marker {
+    animation: scale-settle 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both;
   }
-
-  .glow-text {
-    text-shadow: 0 0 20px hsl(var(--glow) / 0.4), 0 0 60px hsl(var(--glow) / 0.15);
+  @keyframes scale-settle {
+    from {
+      left: 50%;
+    }
   }
 
   .glass {
@@ -190,10 +192,6 @@
   }
 
   /* Interactive surfaces keep their position; a brighter edge signals focus. */
-  .surface-card {
-    box-shadow: var(--shadow-card);
-    background-image: var(--gradient-surface);
-  }
   .surface-lift {
     transition: border-color 0.2s ease;
   }

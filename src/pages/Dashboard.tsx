@@ -5,7 +5,7 @@ import SectionHeader from "@/components/SectionHeader";
 import PageHeader from "@/components/PageHeader";
 import Surface from "@/components/Surface";
 import ModelScores from "@/components/ModelScores";
-import ChatterPost from "@/components/ChatterPost";
+import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
 import useHead from "@/hooks/useHead";
 import { useRecentChatter } from "@/hooks/useVibesData";
 import { ChatterSkeleton } from "@/components/Skeletons";
@@ -14,7 +14,7 @@ import TrendingComplaints from "@/components/TrendingComplaints";
 const Dashboard = () => {
   useHead({
     title: "Dashboard — LLM Vibes",
-    description: "Latest sentiment scores, trends, and community chatter for Claude, ChatGPT, Gemini, and Grok.",
+    description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
     url: "/dashboard",
   });
 
@@ -32,13 +32,6 @@ const Dashboard = () => {
   }, []);
 
   const { data: chatterData, isLoading: chatterLoading, isError: chatterError, fetchNextPage, hasNextPage, isFetchingNextPage } = useRecentChatter(chatterVisible);
-
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 
   // Dedupe multi-model fanout: the same scraped post is stored once per
   // matched model, so the feed otherwise shows the exact same text twice in a
@@ -69,52 +62,43 @@ const Dashboard = () => {
 
   return (
     <>
-          <section className="container pb-12">
-            <ModelScores header={(updated) => (
+          <section className="container pb-14">
+            <ModelScores header={({ updated }) => (
               <PageHeader
                 className="page-intro"
                 title="Current vibes"
-                description="A daily pulse on how people feel about the models they use."
-                meta={today}
+                description="How people feel about the models they use, scored from 0 to 100. Higher means happier."
                 aside={updated && (
                   <p className="text-meta text-text-tertiary" role="status">{updated}</p>
                 )}
               />
             )} />
-            <p className="mt-3 text-mono-cap text-text-tertiary">
-              {/* Each separator is glued to the item after it, so a wrap
-                  never strands a trailing "·" at the end of a line. */}
-              Scores are 0–100{" "}
-              <span className="whitespace-nowrap">· higher means happier users</span>{" "}
-              <span className="whitespace-nowrap">·{" "}
-                <Link
-                  to="/research/how-llm-vibes-classifies-sentiment"
-                  className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  How scoring works
-                </Link>
-              </span>
-            </p>
+            <Link
+              to="/research/how-llm-vibes-classifies-sentiment"
+              className="mt-2 inline-flex min-h-11 items-center rounded-md text-meta text-text-secondary underline decoration-track underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              How the score works
+            </Link>
           </section>
 
           {/* Trending Complaints */}
-          <section className="container pb-12">
+          <section className="container pb-14">
             <TrendingComplaints />
           </section>
 
           {/* Community Chatter — lazy loaded on scroll */}
           <section className="container pb-12" ref={chatterRef}>
             <SectionHeader
-              title="Recent community chatter"
+              title="Recent posts"
             />
 
             {chatterError ? (
-              <Surface className="text-center" role="status" aria-live="polite">
-                <p className="text-section text-foreground">Community chatter is unavailable</p>
-                <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
+              <Surface role="status" aria-live="polite">
+                <p className="text-section text-foreground">Couldn't load recent posts</p>
+                <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
               </Surface>
             ) : !chatterVisible || chatterLoading ? (
-              <div className="space-y-3" role="status" aria-live="polite">
+              <div className={POST_LIST_CLASS} role="status" aria-live="polite">
                 {Array.from({ length: 6 }).map((_, i) => <ChatterSkeleton key={i} />)}
               </div>
             ) : dedupedChatter.length === 0 ? (
@@ -122,7 +106,7 @@ const Dashboard = () => {
                 <p className="text-body text-text-tertiary">No posts in the last 7 days.</p>
               </Surface>
             ) : (
-              <div className="space-y-3">
+              <div className={POST_LIST_CLASS}>
                 {dedupedChatter.map(({ post, models }) => (
                   <ChatterPost
                     key={post.id}
@@ -136,9 +120,9 @@ const Dashboard = () => {
             )}
 
             {hasNextPage && (
-              <div className="mt-6 flex justify-center">
+              <div className="mt-6">
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}

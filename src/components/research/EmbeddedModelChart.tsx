@@ -77,7 +77,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   if (isError) {
     return (
       <Surface className="not-prose my-6 text-center text-body text-text-tertiary">
-        Failed to load chart data.
+        Couldn't load the chart. Refresh the page to try again.
       </Surface>
     );
   }
@@ -87,7 +87,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   if (!isLoading && chartData.every((d) => d.score == null)) {
     return (
       <Surface className="not-prose my-6 text-center text-body text-text-tertiary">
-        No score data for this window.
+        No scores in this period.
       </Surface>
     );
   }
@@ -115,7 +115,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
           <ErrorBoundary
             fallback={
               <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Chart failed to render.
+                Couldn't draw the chart. Refresh the page to try again.
               </p>
             }
           >
@@ -152,13 +152,12 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
 
 const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
   const placeholderRef = useRef<HTMLDivElement>(null);
-  const [shouldMount, setShouldMount] = useState(false);
+  // Without an observer to wait for, mount straight away.
+  const [shouldMount, setShouldMount] = useState(() => typeof IntersectionObserver === "undefined");
 
   useEffect(() => {
     const element = placeholderRef.current;
-    if (!element) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setShouldMount(true);
+    if (!element || shouldMount) {
       return;
     }
 
@@ -173,7 +172,7 @@ const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [shouldMount]);
 
   if (shouldMount) return <EmbeddedModelChartContent {...props} />;
 

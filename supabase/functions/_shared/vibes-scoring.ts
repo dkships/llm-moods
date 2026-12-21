@@ -21,11 +21,6 @@ export interface ScoreResult {
   source_weights: Record<string, number>;
 }
 
-export interface DailyScoreSeedRow {
-  period_start: string;
-  score: number;
-}
-
 export interface TimeZoneDayWindow {
   periodStart: string;
   rangeStart: string;
@@ -188,76 +183,8 @@ export function getTimeZoneDayWindow(date: Date, timeZone: string): TimeZoneDayW
   };
 }
 
-export function getUtcDayWindow(date: Date): TimeZoneDayWindow {
-  return getTimeZoneDayWindow(date, "UTC");
-}
-
 export function getPacificDayWindow(date: Date): TimeZoneDayWindow {
   return getTimeZoneDayWindow(date, PACIFIC_TIMEZONE);
-}
-
-export interface CoordinatedWindow {
-  label: string;
-  time: string;
-}
-
-export interface MatchingWindow extends CoordinatedWindow {
-  localDate: string;
-  localTime: string;
-  timeZone: string;
-}
-
-export function normalizeWindowTimes(windowTimes: string[]): CoordinatedWindow[] {
-  const uniqueTimes = Array.from(new Set(windowTimes))
-    .filter((value) => /^\d{2}:\d{2}$/.test(value))
-    .sort();
-
-  const fallbackLabels = ["morning", "afternoon", "evening"];
-  return uniqueTimes.map((time, index) => ({
-    time,
-    label: fallbackLabels[index] ?? `window_${index + 1}`,
-  }));
-}
-
-export function getMatchingWindow(
-  date: Date,
-  timeZone: string,
-  windowTimes: string[],
-  graceMinutes = 0,
-): MatchingWindow | null {
-  const parts = getTimeZoneParts(date, timeZone);
-  const localTime = `${pad2(parts.hour)}:${pad2(parts.minute)}`;
-  const windows = normalizeWindowTimes(windowTimes);
-  const currentMinutes = parts.hour * 60 + parts.minute;
-  const matched = windows.find((window) => {
-    const [hour, minute] = window.time.split(":").map(Number);
-    const windowMinutes = hour * 60 + minute;
-    return currentMinutes >= windowMinutes && currentMinutes <= windowMinutes + graceMinutes;
-  });
-
-  if (!matched) return null;
-
-  return {
-    ...matched,
-    localDate: `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`,
-    localTime,
-    timeZone,
-  };
-}
-
-export function getPreviousDailyScore(
-  rows: DailyScoreSeedRow[],
-  currentPeriodStart: string,
-): number | null {
-  const currentStartMs = new Date(currentPeriodStart).getTime();
-
-  for (const row of rows) {
-    if (new Date(row.period_start).getTime() < currentStartMs) {
-      return row.score;
-    }
-  }
-
-  return null;
 }
 
 export function applyScoreSmoothing(

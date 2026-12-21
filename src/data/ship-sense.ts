@@ -10,7 +10,7 @@ export const SHIP_SENSE_REPO_URL = "https://github.com/dkships/ship-sense";
 export const SHIP_SENSE_BOARD_URL = "https://dkships.github.io/ship-sense/";
 
 export const SHIP_SENSE_DESCRIPTION =
-  "Ship Sense scores frontier models on product judgment under uncertainty — what not to build, what evidence can't support, and when to hold a call under pressure — against decisions David Kelly documented across ten years of product work.";
+  "Ship Sense tests frontier models on product judgment: what not to build, what the evidence can't support, and when to hold a call under pressure. Answers are scored against decisions David Kelly documented across ten years of product work.";
 
 export interface ShipSenseModelRow {
   name: string;
@@ -138,11 +138,11 @@ export interface ShipSenseTeaserRow {
 // Mirrors the verdict wording on the canonical board (README generations table).
 export const SHIP_SENSE_VERDICT_TEXT: Record<ShipSenseVerdict, string> = {
   "decisive-up": "decisive upgrade",
-  "suggestive-up": "not separated, leans up — not conclusive after correction",
+  "suggestive-up": "not separated, leans up (not conclusive after correction)",
   up: "not separated, leans up",
   even: "not separated",
   down: "not separated, leans down",
-  "suggestive-down": "not separated, leans down — not conclusive after correction",
+  "suggestive-down": "not separated, leans down (not conclusive after correction)",
   "decisive-down": "decisive downgrade",
 };
 

@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Download } from "lucide-react";
-import { Suspense, useMemo } from "react";
+import { createElement, Suspense, useMemo } from "react";
 import useHead from "@/hooks/useHead";
 import Tag from "@/components/Tag";
 import { controlPill } from "@/components/ControlPill";
@@ -98,7 +98,7 @@ const ResearchPostPage = () => {
   useHead({
     // This effect runs AFTER the nested <NotFound/>'s (child effects fire
     // first), so the bad-slug case must carry the 404 head state itself.
-    title: post ? `${post.title} — LLM Vibes` : "Page Not Found — LLM Vibes",
+    title: post ? `${post.title} — LLM Vibes` : "Page not found — LLM Vibes",
     description: post?.metaDescription ?? post?.summary,
     url: post ? `/research/${post.slug}` : undefined,
     ogImage: post?.ogImage,
@@ -126,10 +126,10 @@ const ResearchPostPage = () => {
               <header className="mb-10 border-b border-border pb-10">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-mono-cap text-text-tertiary">
                   <span>
-                    {formatDate(post.publishedAt)} · {post.author}
+                    {post.author}, {formatDate(post.publishedAt)}
                   </span>
                   {post.updatedAt && post.updatedAt !== post.publishedAt && (
-                    <Tag shape="pill">Updated · {formatDate(post.updatedAt)}</Tag>
+                    <Tag shape="pill">Updated {formatDate(post.updatedAt)}</Tag>
                   )}
                 </div>
                 {/* text-page at every width: text-section (18px) rendered smaller
@@ -169,7 +169,8 @@ const ResearchPostPage = () => {
                     </div>
                   }
                 >
-                  <Body />
+                  {/* A lazy component from the registry, created once at module level. */}
+                  {createElement(Body)}
                 </Suspense>
               </div>
 
@@ -177,7 +178,7 @@ const ResearchPostPage = () => {
                 <ShareLinks url={`https://llmvibes.ai/research/${post.slug}`} title={post.title} />
 
                 <p className="mt-4 break-words text-meta text-text-tertiary">
-                  Cite this analysis: {post.author}, &ldquo;{post.title.replace(/\.$/, "")},&rdquo; LLM Vibes,{" "}
+                  Cite this article: {post.author}, &ldquo;{post.title.replace(/\.$/, "")},&rdquo; LLM Vibes,{" "}
                   {formatDate(post.publishedAt)}. llmvibes.ai/research/{post.slug}
                 </p>
               </footer>

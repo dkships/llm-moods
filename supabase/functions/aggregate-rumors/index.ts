@@ -41,10 +41,13 @@ import {
 // changes — Lovable deploys can silently ship stale code, and this field in
 // the run summary (response body + error_log context) is the only external
 // deploy check.
-// 2026-12-18.1 = Gemini Helium released.
-const CODE_VERSION = "2026-12-18.1";
+// 2026-12-21.1 = Opus 5.6 and Sonnet 5.6 released; posts are marked checked only
+// once their rumors are stored; cut-off tool calls are retried.
+const CODE_VERSION = "2026-12-21.1";
 const SOURCE = "aggregate-rumors";
 const LOCK_KEY = "rumor-aggregate";
+// Outlives the 400 s edge-function budget, so two runs never overlap.
+const LOCK_TTL_SECONDS = 420;
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
 const OPENAI_NEWS_RSS_URL = "https://openai.com/news/rss.xml";
@@ -60,8 +63,10 @@ const EXTRACT_BATCH_SIZE = 10;
 const EXTRACT_CONCURRENCY = 4;
 // A hung Anthropic request must not eat the edge function's 400 s budget.
 const EXTRACT_TIMEOUT_MS = 60_000;
+// The release checks run before extraction and are best effort.
+const RELEASE_FETCH_TIMEOUT_MS = 15_000;
 const MAX_REPRESENTATIVE = 12;
-const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504, 529]);
+const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -115,7 +120,7 @@ async function callAnthropic(
   const body = JSON.stringify(rumorRequestBody(model, userBlock));
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    let res: Response | null = null;
+    let res: Response;
     try {
       res = await fetch(ANTHROPIC_API_URL, {
         method: "POST",
@@ -141,6 +146,10 @@ async function callAnthropic(
       // truncation is reported so the batch stays unchecked for the next run.
       if ("failure" in read && read.kind === "no_tool_call" && attempt < 2) {
         continue;
+      }
+      // A cut-off call would read as "no rumor" for the posts it never reached.
+      if ("input" in read && read.truncated) {
+        return { failure: `max_tokens inside the ${RECORD_RUMORS_TOOL_NAME} call` };
       }
       return "input" in read ? { input: read.input } : { failure: read.failure };
     }
@@ -203,6 +212,7 @@ async function fetchAnthropicModelIds(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch("https://api.anthropic.com/v1/models?limit=100", {
       headers: { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION },
+      signal: AbortSignal.timeout(RELEASE_FETCH_TIMEOUT_MS),
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -217,7 +227,8 @@ async function fetchAnthropicModelIds(apiKey: string): Promise<string[]> {
 async function fetchGeminiModelIds(apiKey: string): Promise<string[]> {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=${apiKey}`,
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+      { headers: { "x-goog-api-key": apiKey }, signal: AbortSignal.timeout(RELEASE_FETCH_TIMEOUT_MS) },
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -236,6 +247,7 @@ async function fetchOpenAiReleaseRss(): Promise<string> {
   try {
     const res = await fetch(OPENAI_NEWS_RSS_URL, {
       headers: { "User-Agent": "LLMVibes-RumorRadar/1.0" },
+      signal: AbortSignal.timeout(RELEASE_FETCH_TIMEOUT_MS),
     });
     return res.ok ? await res.text() : "";
   } catch {
@@ -273,7 +285,7 @@ Deno.serve(async (req) => {
 
   let lockOwner: string | null = null;
   try {
-    const lock = await claimServiceLock(supabase, LOCK_KEY, 300);
+    const lock = await claimServiceLock(supabase, LOCK_KEY, LOCK_TTL_SECONDS);
     lockOwner = lock.owner;
     if (!lock.claimed) {
       return new Response(JSON.stringify({ status: "skipped", reason: "already_running" }), {
@@ -323,6 +335,7 @@ Deno.serve(async (req) => {
       });
 
     const contributions: RumorContribution[] = [];
+    const extracted: { url: string; claims: unknown[] }[] = [];
     let checkedPosts = 0;
     let failedCandidates = 0;
 
@@ -343,7 +356,6 @@ Deno.serve(async (req) => {
 
     if (candidates.length > 0) {
       const claimsByCandidate = await extractAll(candidates, apiKey, rumorModel(), logError);
-      const nowIso = new Date().toISOString();
 
       for (let i = 0; i < candidates.length; i++) {
         const cand = candidates[i];
@@ -375,15 +387,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Mark every row sharing this source_url as checked (the scraper inserts
-        // one row per matched model), storing the raw claims for audit.
-        const { error: updErr } = await supabase
-          .from("scraped_posts")
-          .update({ rumor_checked_at: nowIso, rumor_data: auditClaims })
-          .eq("source_url", cand.row.source_url)
-          .is("rumor_checked_at", null);
-        if (updErr) await logError(`mark checked failed (${cand.row.source_url}): ${updErr.message}`, "mark-checked");
-        else checkedPosts++;
+        extracted.push({ url: cand.source.url, claims: auditClaims });
 
         const seenContributionKeys = new Set<string>();
         for (const raw of auditClaims) {
@@ -409,6 +413,12 @@ Deno.serve(async (req) => {
     }
     const clusters = groupByCluster(contributions, identityRows ?? []);
     let upserts = 0;
+    const unstoredUrls = new Set<string>();
+    const keepForNextRun = (group: RumorContribution[]) => {
+      for (const contribution of group) {
+        unstoredUrls.add(contribution.source.url);
+      }
+    };
     for (const rawGroup of clusters.values()) {
       // Drop quote-tweet echoes so they can't self-corroborate a single leak.
       const group = collapseQuoteEchoes(rawGroup);
@@ -424,6 +434,7 @@ Deno.serve(async (req) => {
         .limit(1);
       if (readErr) {
         await logError(`read cluster failed (${modelSlug}/${versionKey}): ${readErr.message}`, "read-cluster");
+        keepForNextRun(rawGroup);
         continue;
       }
 
@@ -433,8 +444,30 @@ Deno.serve(async (req) => {
       const { error: upErr } = await supabase
         .from("model_rumors")
         .upsert({ ...merged, updated_at: new Date().toISOString() }, { onConflict: "model_slug,version_key" });
-      if (upErr) await logError(`upsert cluster failed (${modelSlug}/${versionKey}): ${upErr.message}`, "upsert-cluster");
-      else upserts++;
+      if (upErr) {
+        await logError(`upsert cluster failed (${modelSlug}/${versionKey}): ${upErr.message}`, "upsert-cluster");
+        keepForNextRun(rawGroup);
+      } else {
+        upserts++;
+      }
+    }
+
+    // Mark every row sharing a source_url as checked (the scraper inserts one row
+    // per matched model), storing the raw claims for audit. Last on purpose: a
+    // checked post is never read again, so its rumor has to be stored first.
+    // Repeating a post is safe, because mergeCluster dedups by source.
+    const checkedAt = new Date().toISOString();
+    for (const { url, claims } of extracted) {
+      if (unstoredUrls.has(url)) {
+        continue;
+      }
+      const { error: updErr } = await supabase
+        .from("scraped_posts")
+        .update({ rumor_checked_at: checkedAt, rumor_data: claims })
+        .eq("source_url", url)
+        .is("rumor_checked_at", null);
+      if (updErr) await logError(`mark checked failed (${url}): ${updErr.message}`, "mark-checked");
+      else checkedPosts++;
     }
 
     // Retire launched versions. Match on CANONICAL identity (not raw version_key)

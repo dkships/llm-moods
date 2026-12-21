@@ -5,7 +5,7 @@ const LINK_CLASS =
   "inline-flex min-h-11 items-center rounded-md transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const Footer = () => (
-  <footer className="border-t border-border bg-card/35">
+  <footer className="border-t border-border">
     <div className="container flex flex-col gap-6 py-10 text-meta text-text-tertiary sm:py-12 md:flex-row md:items-start md:justify-between md:gap-8">
       <div>
         <Link to="/" className={`${LINK_CLASS} text-section text-foreground`}>LLM Vibes</Link>

@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
-import { useModelsWithLatestVibes, usePrefetchModelDetail } from "@/hooks/useVibesData";
+import { useModelsWithLatestVibes, usePrefetchModelDetail, type ModelWithVibes } from "@/hooks/useVibesData";
 import { formatTimeAgo } from "@/lib/vibes";
-import ModelCard from "./ModelCard";
-import { CardSkeleton } from "./Skeletons";
+import ScoreBoard, { ScoreBoardSkeleton } from "./ScoreBoard";
 import Surface from "./Surface";
 
-const ModelScores = ({ header }: { header: (updated: string | null) => ReactNode }) => {
+interface ScoresContext {
+  models: ModelWithVibes[];
+  /** "Updated 1h ago", or null before the scores load. */
+  updated: string | null;
+}
+
+const ModelScores = ({ header }: { header: (context: ScoresContext) => ReactNode }) => {
   const { data: models = [], isLoading, isError } = useModelsWithLatestVibes();
   const prefetch = usePrefetchModelDetail();
 
@@ -19,23 +24,16 @@ const ModelScores = ({ header }: { header: (updated: string | null) => ReactNode
 
   return (
     <>
-      {header(oldest ? `Updated ${formatTimeAgo(oldest)}` : null)}
+      {header({ models, updated: oldest ? `Updated ${formatTimeAgo(oldest)}` : null })}
       {isError ? (
-        <Surface className="text-center" role="status">
-          <p className="text-section text-foreground">Model scores are unavailable</p>
-          <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
+        <Surface role="status">
+          <p className="text-section text-foreground">Couldn't load model scores</p>
+          <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
         </Surface>
+      ) : isLoading ? (
+        <ScoreBoardSkeleton />
       ) : (
-        <div className="grid gap-4 min-[560px]:grid-cols-2 lg:grid-cols-4" aria-busy={isLoading}>
-          {isLoading ? (
-            <>
-              <span role="status" className="sr-only">Loading model scores</span>
-              {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
-            </>
-          ) : models.map((model) => (
-            <ModelCard key={model.id} m={model} onHover={prefetch} />
-          ))}
-        </div>
+        <ScoreBoard models={models} onHover={prefetch} />
       )}
     </>
   );

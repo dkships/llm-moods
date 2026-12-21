@@ -7,8 +7,9 @@ import {
   type ModelRow,
   type ScoreUpsertRow,
 } from "../_shared/score-refresh.ts";
+import { getPacificDayWindow } from "../_shared/vibes-scoring.ts";
 
-const CODE_VERSION = "2026-11-17.1-fixed-mix";
+const CODE_VERSION = "2026-12-21.1";
 
 // Cron currently calls this function with the public anon JWT. Keep handler
 // auth compatible with pg_cron and use service-role credentials only from env.
@@ -44,16 +45,15 @@ interface BackfillDiffClient {
   from: (table: "vibes_scores") => BackfillDiffQueryBuilder;
 }
 
+// PostgREST returns "+00:00" timestamps and the scorer writes ".000Z", so both
+// go through Date to compare equal.
 function scoreKey(modelId: string, periodStart: string): string {
-  return `${modelId}|${periodStart}`;
+  return `${modelId}|${new Date(periodStart).toISOString()}`;
 }
 
-async function buildBackfillDiffReport(
-  supabase: BackfillDiffClient,
-  rows: ScoreUpsertRow[],
-  daysBack: number,
-) {
-  const fromIso = new Date(Date.now() - (daysBack + 1) * 24 * 60 * 60 * 1000).toISOString();
+// Must run before the refresh, which overwrites these rows.
+async function fetchStoredScores(supabase: BackfillDiffClient, daysBack: number): Promise<ExistingDailyScoreRow[]> {
+  const fromIso = getPacificDayWindow(new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000)).periodStart;
   const { data, error } = await supabase
     .from("vibes_scores")
     .select("model_id, period_start, score, total_posts, eligible_posts, score_basis_status, queued_posts, unclassified_posts")
@@ -61,9 +61,12 @@ async function buildBackfillDiffReport(
     .gte("period_start", fromIso)
     .order("period_start", { ascending: true });
   if (error) throw new Error(`Failed to fetch existing score diff rows: ${error.message}`);
+  return (data ?? []) as ExistingDailyScoreRow[];
+}
 
+function buildBackfillDiffReport(storedRows: ExistingDailyScoreRow[], rows: ScoreUpsertRow[]) {
   const oldByKey = new Map<string, ExistingDailyScoreRow>();
-  for (const row of (data ?? []) as ExistingDailyScoreRow[]) {
+  for (const row of storedRows) {
     oldByKey.set(scoreKey(row.model_id, row.period_start), row);
   }
 
@@ -133,6 +136,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    const storedScores = includeDiffReport ? await fetchStoredScores(supabase, daysBack) : [];
     const summary = await refreshScores(supabase, models as ModelRow[], {
       daysBack,
       includeHourly: daysBack <= 2,
@@ -142,7 +146,7 @@ Deno.serve(async (req) => {
       includeRows: includeDiffReport,
     });
     const diffReport = includeDiffReport
-      ? await buildBackfillDiffReport(supabase, summary.rows ?? [], daysBack)
+      ? buildBackfillDiffReport(storedScores, summary.rows ?? [])
       : null;
     delete summary.rows;
 

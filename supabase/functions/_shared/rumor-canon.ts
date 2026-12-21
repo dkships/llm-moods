@@ -55,7 +55,7 @@ export interface SourceQualityInput {
 }
 
 // Tracked leaker handles (lowercased, no @). Mirrors scraper_config X search
-// terms and the old KNOWN_LEAKERS export in rumor-rollup.ts.
+// terms.
 export const TRACKED_LEAKER_HANDLES: ReadonlySet<string> = new Set([
   "synthwavedd",
   "btibor91",
@@ -424,46 +424,21 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       codename: null,
       aliases: ["opus55", "claudeopus55"],
       released: true,
-      releasePrompt: "Opus 5.5 and earlier",
       releasedOn: "2026-09-22",
     },
     {
-      // "Opus-Next" is the stealth-test name leakers use for Opus 5.6. When 5.6
-      // ships, drop the "next" aliases and codename, as for Sonnet 5.6 below.
-      // "claude-nougat" is disputed (see its note): if it turns out to be the
-      // old Opus 4.7 ID, move its aliases to the opus47 entry.
+      // Tested as "Opus Next". That name and its aliases are gone on purpose:
+      // released aliases retire for good, and the next "Opus Next" will be a
+      // different model. "claude-nougat" stays here so its card retires too,
+      // though one leaker says it is an old Opus 4.7 ID.
       key: "opus56",
       label: "Opus 5.6",
-      codename: "Opus Next",
-      aliases: [
-        "opus56",
-        "claudeopus56",
-        "opusnext",
-        "claudeopusnext",
-        "nextopus",
-        "nougat",
-        "claudenougat",
-        "nougateap",
-        "claudenougateap",
-      ],
-      nameNotes: [
-        {
-          name: "Opus Next",
-          note: "Testers' name for the model that some Opus 5.5 requests have reached since November 24. The 5.6 number is their guess.",
-          sources: [
-            { handle: "synthwavedd", url: "https://x.com/synthwavedd/status/2125018875217547382" },
-            { handle: "legit_api", url: "https://x.com/legit_api/status/2125215156380557656" },
-          ],
-        },
-        {
-          name: "claude-nougat",
-          note: "Disputed. The ID appeared in Cursor's code on December 10, next to claude-fruitcake, an ID from June tied to Fable 5. Some read nougat as Opus 5.6; @lyraxana says it is an old Opus 4.7 ID.",
-          sources: [
-            { handle: "tensorson", url: "https://x.com/tensorson/status/2130934756854640664" },
-            { handle: "lyraxana", url: "https://x.com/lyraxana/status/2131146359751205056" },
-          ],
-        },
-      ],
+      codename: null,
+      aliases: ["opus56", "claudeopus56", "nougat", "claudenougat", "nougateap", "claudenougateap"],
+      released: true,
+      releasePrompt: "Opus 5.6 and earlier",
+      releaseAliases: ["opus56", "claudeopus56"],
+      releasedOn: "2026-12-21",
     },
     {
       key: "sonnet46",
@@ -523,7 +498,7 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       overtakenBy: "fable52",
     },
     {
-      // A separate checkpoint from Opus Next, per the testers who reached both.
+      // A separate checkpoint from Opus Next (now Opus 5.6), per the testers who reached both.
       // No number has leaked, so there is no label. Once it ships or gets a
       // number, replace this entry with a numbered one.
       key: "fablenext",
@@ -556,27 +531,18 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       codename: null,
       aliases: ["sonnet55", "claudesonnet55"],
       released: true,
-      releasePrompt: "Sonnet 5.5 and earlier",
       releasedOn: "2026-09-28",
     },
     {
-      // "Sonnet-Next" is the stealth-test name leakers use for Sonnet 5.6. When
-      // 5.6 ships, drop the "next" aliases and codename: released aliases retire
-      // for good, and the next "Sonnet Next" will be a different model.
-      // releasedOn already retires the old placeholder cards.
+      // Tested as "Sonnet Next"; that name is dropped for the same reason as
+      // "Opus Next" above.
       key: "sonnet56",
       label: "Sonnet 5.6",
-      codename: "Sonnet Next",
-      aliases: ["sonnet56", "claudesonnet56", "sonnetnext", "claudesonnetnext", "nextsonnet"],
-      nameNotes: [
-        {
-          name: "Sonnet Next",
-          note: "Testers' name for the model that some Claude Code users have been getting since late November. The 5.6 number is their guess.",
-          sources: [
-            { handle: "synthwavedd", url: "https://x.com/synthwavedd/status/2126375716518252889" },
-          ],
-        },
-      ],
+      codename: null,
+      aliases: ["sonnet56", "claudesonnet56"],
+      released: true,
+      releasePrompt: "Sonnet 5.6 and earlier",
+      releasedOn: "2026-12-21",
     },
     {
       key: "haiku45",
@@ -1080,7 +1046,7 @@ function etaKey(v: string | null | undefined): string | null {
   return q.length > 0 ? q : null;
 }
 
-/** Lowercase and strip every non-alphanumeric. Matches normalizeVersionKey's core. */
+/** Lowercase and strip every non-alphanumeric. */
 // "since Nov 24" says when something already began (usually testing), so it is
 // never a launch estimate. Shared by the write path and the card display.
 const START_DATE_RE = /^\s*since\b/i;

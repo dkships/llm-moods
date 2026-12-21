@@ -45,7 +45,7 @@ export interface ResearchPost {
   metaDescription?: string;
   author: string;
   tags: ResearchTag[];
-  /** Drives the "Recent incident analysis" card on /model/:slug */
+  /** Drives the "Related research" card on /model/:slug */
   relatedModelSlug?: ModelSlug;
   /** Optional companion dataset for download + Dataset JSON-LD */
   dataset?: ResearchPostDataset;

@@ -158,8 +158,8 @@ function buildRoutes(): RouteMeta[] {
     path: `/model/${slug}`,
     // Mirrors the useHead call in src/pages/ModelDetail.tsx — the description
     // string must stay byte-identical there (no automated parity guard).
-    title: `${name} Vibes — LLM Vibes`,
-    description: `Daily 0-100 community sentiment score for ${name}: trend history, complaint breakdown, and incident timeline from Reddit, Hacker News, X, Bluesky, and App Store reviews.`,
+    title: `${name} sentiment score — LLM Vibes`,
+    description: `How people feel about ${name}, scored 0–100 each day from Reddit, Hacker News, X, and Bluesky posts and App Store reviews. See the trend, top complaints, and official incidents.`,
     ogImage: defaultOgImage,
     ogType: "website",
     jsonLd: buildModelJsonLd(slug, name),
@@ -170,7 +170,7 @@ function buildRoutes(): RouteMeta[] {
       path: "/dashboard",
       // Mirrors the useHead call in src/pages/Dashboard.tsx.
       title: "Dashboard — LLM Vibes",
-      description: "Latest sentiment scores, trends, and community chatter for Claude, ChatGPT, Gemini, and Grok.",
+      description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
       ogImage: defaultOgImage,
       ogType: "website",
     },
@@ -178,7 +178,7 @@ function buildRoutes(): RouteMeta[] {
       path: "/research",
       // Mirrors the useHead call in src/pages/ResearchIndex.tsx (incl. the ItemList JSON-LD).
       title: "Research — LLM Vibes",
-      description: "Independent analysis of AI model quality and incidents from the LLM Vibes data set.",
+      description: "Articles on AI model launches and regressions, built on LLM Vibes' daily sentiment data.",
       ogImage: defaultOgImage,
       ogType: "website",
       jsonLd: {
@@ -201,7 +201,7 @@ function buildRoutes(): RouteMeta[] {
       // (?a=/?b=) pick the pair client-side; this static shell always uses
       // the generic title/description since the pair isn't known at build time.
       title: "Compare AI models — LLM Vibes",
-      description: "Put two tracked AI models side by side: score, 30-day trend, complaints, sentiment mix, and recent chatter, compared like with like.",
+      description: "Compare Claude, ChatGPT, Gemini, and Grok two at a time: score, 30-day trend, top complaints, sentiment mix, and recent posts.",
       ogImage: defaultOgImage,
       ogType: "website",
       jsonLd: {
@@ -228,7 +228,7 @@ function buildRoutes(): RouteMeta[] {
       // Mirrors the useHead call in src/pages/Rumors.tsx.
       title: "Rumors — LLM Vibes",
       description:
-        "Aggregated community chatter about unreleased AI models — what's being discussed, when it's expected, and the signals behind it. Unconfirmed estimates, not forecasts.",
+        "What people are saying about unreleased Claude, ChatGPT, Gemini, and Grok models, with sources. Launch dates are unconfirmed community estimates, not forecasts.",
       ogImage: defaultOgImage,
       ogType: "website",
     },

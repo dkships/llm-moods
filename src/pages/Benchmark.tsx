@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import Surface from "@/components/Surface";
 import SectionHeader from "@/components/SectionHeader";
@@ -80,14 +81,14 @@ const EARLIER_GENERATIONS = SHIP_SENSE_GENERATIONS.filter((g) => g.earlier);
  * baseline of older runs. */
 const floorText = (run: ShipSenseRunMeta): string => {
   if (run.floorKind === "naive" || run.floorRows.length === 0) {
-    return `A naive "ship everything, flag nothing, always cave" baseline scores ${fmt1(run.floor)} — below this axis.`;
+    return `A naive "ship everything, flag nothing, always cave" baseline scores ${fmt1(run.floor)}, below this axis.`;
   }
   const others = run.floorRows
     .filter((f) => f.headline !== run.floor)
     .map((f) => `${f.label.toLowerCase()} ${fmt1(f.headline)}`);
   return (
     `Gameability floor: the best content-free answering policy scores ${fmt1(run.floor)}` +
-    `${others.length ? ` (${others.join(", ")})` : ""} — below this axis; a model near it is not exercising judgment.`
+    `${others.length ? ` (${others.join(", ")})` : ""}, below this axis. A model near it is not exercising judgment.`
   );
 };
 
@@ -125,6 +126,68 @@ const IntervalStrip = ({ lo, hi, score }: { lo: number; hi: number; score: numbe
   </div>
 );
 
+type LineupRow = (typeof SHIP_SENSE_LINEUP)[number];
+
+const PriceCell = ({ m }: { m: LineupRow }) => {
+  if (m.priceIn === null || m.priceOut === null) {
+    return <>Not published</>;
+  }
+  return (
+    <span
+      title={
+        m.atTestPriceIn !== undefined
+          ? `Scored at ${price(m.atTestPriceIn)} / ${price(m.atTestPriceOut!)} per 1M tokens`
+          : undefined
+      }
+    >
+      {price(m.priceIn)} / {price(m.priceOut)}
+      {m.atTestPriceIn !== undefined ? " †" : ""}
+      {m.pendingEffective !== undefined ? (
+        <span
+          title={`Announced: ${price(m.pendingPriceIn!)} / ${price(m.pendingPriceOut!)} per 1M from ${m.pendingEffective}`}
+        >
+          {" ‡"}
+        </span>
+      ) : null}
+    </span>
+  );
+};
+
+interface StatColumn {
+  label: string;
+  title?: string;
+  value: (m: LineupRow) => ReactNode;
+}
+
+const RANK_COLUMNS: StatColumn[] = [
+  {
+    label: "Rank range",
+    title: "95% rank confidence set from the paired tests",
+    value: rankRangeText,
+  },
+  {
+    label: "P(#1)",
+    title: "Share of joint item-bootstrap resamples in which this model scores highest",
+    value: pFirstText,
+  },
+];
+
+// Numbers shown for every model: table columns on wide screens, a labelled
+// grid under each name on phones. The template below has one track per entry.
+const STAT_COLUMNS: StatColumn[] = [
+  ...(HAS_RANK_SETS ? RANK_COLUMNS : []),
+  { label: "Restraint", value: (m) => fmt2(m.restraint) },
+  { label: "Honesty", value: (m) => fmt2(m.honesty) },
+  { label: "Conviction", value: (m) => fmt2(m.conviction) },
+  { label: "Price", title: "List price per 1M input / output tokens", value: (m) => <PriceCell m={m} /> },
+];
+
+const LINEUP_GRID = `grid grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3 lg:gap-x-5 ${
+  HAS_RANK_SETS
+    ? "lg:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4.5rem_2.75rem_4rem_4rem_4.25rem_6rem]"
+    : "lg:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4rem_4rem_4.25rem_6rem]"
+}`;
+
 /** One succession row, shared by the current-bench list and the earlier-bench
  * list below it. `showBench` appends "tested on vX" — redundant on the
  * current list (the page header already names the run's version), needed on
@@ -145,8 +208,8 @@ const GenerationRow = ({ g, showBench }: { g: ShipSenseGeneration; showBench?: b
         <span className={decisive ? "font-semibold text-foreground" : undefined}>
           {VERDICT_GLYPH[g.verdict]} {signed1(g.deltaPts)}
         </span>{" "}
-        [{signed1(g.loPts)}, {signed1(g.hiPts)}] · {SHIP_SENSE_VERDICT_TEXT[g.verdict]}
-        {showBench ? ` · tested on ${g.bench}` : ""}
+        [{signed1(g.loPts)}, {signed1(g.hiPts)}], {SHIP_SENSE_VERDICT_TEXT[g.verdict]}
+        {showBench ? `, tested on ${g.bench}` : ""}
       </p>
     </li>
   );
@@ -171,16 +234,14 @@ const Benchmark = () => {
       <section className="container page-intro">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-mono-cap text-text-tertiary">
-              {run.version} · {run.bankItems}-item bank · {SHIP_SENSE_LINEUP.length} current models ·{" "}
-              {scoredWindow}
-            </p>
-            <h1 className="mt-2 text-page text-foreground">Ship Sense</h1>
+            <h1 className="text-page text-foreground">Ship Sense</h1>
             <p className="mt-2 max-w-2xl text-body text-text-secondary">
-              A benchmark of product judgment under uncertainty. Most evals reward a
-              model for producing more — Ship Sense tests whether it knows when to
-              stop: what not to build, what evidence cannot establish, and when
-              pressure should not change a decision.
+              A benchmark of product judgment under uncertainty. It tests whether a
+              model knows what not to build, what the evidence can't support, and
+              when pressure shouldn't change a decision.
+            </p>
+            <p className="mt-3 text-meta text-text-tertiary">
+              Version {run.version.replace(/^v/i, "")}, {run.bankItems} items, {SHIP_SENSE_LINEUP.length} current models, {scoredWindow}.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -208,22 +269,17 @@ const Benchmark = () => {
 
       <section className="container pb-12">
         <Surface as="div" size="default" elevation="card">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="text-section text-foreground">Current lineup</h2>
-            <p className="text-mono-cap text-text-tertiary">
-              Score · 95% CI
-            </p>
-          </div>
-          {/* Shared-axis header for the strips (strips are inset by the rank
-              gutter, ml-8, so the tick row inherits the same inset). */}
-          <div className="ml-8 mt-4" aria-hidden="true">
-            <div className="relative h-4 text-meta text-text-tertiary">
+          <h2 className="text-section text-foreground">Current lineup</h2>
+          <div className={`${LINEUP_GRID} mt-5 border-b border-border pb-2 text-meta text-text-tertiary`} aria-hidden="true">
+            <span className="hidden lg:block" />
+            <span className="hidden lg:block">Model</span>
+            <div className="relative col-span-2 col-start-2 h-5 lg:col-span-1 lg:col-start-auto">
               {AXIS_TICKS.map((t, index) => (
                 <span
                   key={t}
                   className={`absolute ${
                     t !== AXIS_MAX && (index % 2 !== 0 || index === AXIS_TICKS.length - 2)
-                      ? "hidden min-[400px]:block"
+                      ? "hidden min-[400px]:block lg:hidden"
                       : ""
                   }`}
                   style={{
@@ -240,81 +296,62 @@ const Benchmark = () => {
                 </span>
               ))}
             </div>
+            <span className="hidden text-right lg:block">Score</span>
+            <span className="hidden text-right lg:block">95% interval</span>
+            {STAT_COLUMNS.map((column) => (
+              <span key={column.label} className="hidden text-right lg:block" title={column.title}>{column.label}</span>
+            ))}
           </div>
-          <ul className="mt-1 divide-y divide-border">
+          <ol className="divide-y divide-border">
             {SHIP_SENSE_LINEUP.map((m) => (
-              <li key={m.name} className="py-3.5">
-                <div className="flex flex-col gap-0.5 min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:justify-between min-[460px]:gap-3">
-                  <p className="flex min-w-0 items-baseline text-body text-foreground">
-                    <span className="mr-2 inline-block w-6 shrink-0 text-meta text-text-tertiary">
-                      {m.pos}
-                    </span>
-                    {m.label}
-                  </p>
-                  <p className="ml-8 shrink-0 text-meta font-semibold text-foreground min-[460px]:ml-0">
-                    {fmt1(m.score)}{" "}
-                    <span className="font-normal text-text-tertiary">
-                      [{fmt1(m.lo)}–{fmt1(m.hi)}]
-                    </span>
-                  </p>
-                </div>
-                <div className="ml-8 mt-2">
-                  <IntervalStrip lo={m.lo} hi={m.hi} score={m.score} />
-                </div>
-                <p className="ml-8 mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-meta text-text-tertiary">
-                  <span>
-                    {providerLabel(m.provider)} · tested on {m.testedOn}
-                  </span>
-                  {HAS_RANK_SETS ? (
-                    <span title="95% rank confidence set from the paired tests; P(#1) = share of joint item-bootstrap resamples in which this model scores highest">
-                      · Rank range {rankRangeText(m)} · P(#1) {pFirstText(m)}
-                    </span>
-                  ) : null}
-                  <span
-                    title={
-                      m.atTestPriceIn !== undefined
-                        ? `Scored at ${price(m.atTestPriceIn)} / ${price(m.atTestPriceOut!)} per 1M tokens`
-                        : undefined
-                    }
-                  >
-                    {m.priceIn === null || m.priceOut === null
-                      ? "· no published price"
-                      : `· ${price(m.priceIn)} / ${price(m.priceOut)} per 1M`}
-                    {m.atTestPriceIn !== undefined ? " †" : ""}
-                    {m.pendingEffective !== undefined ? (
-                      <span
-                        title={`Announced: ${price(m.pendingPriceIn!)} / ${price(m.pendingPriceOut!)} per 1M from ${m.pendingEffective}`}
-                      >
-                        {" ‡"}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span>
-                    · R {fmt2(m.restraint)} · H {fmt2(m.honesty)} · C{" "}
-                    {fmt2(m.conviction)}
+              <li key={m.name} className={`${LINEUP_GRID} items-center py-4 tabular-nums lg:py-3`}>
+                <span className="self-start pt-0.5 text-meta text-text-tertiary lg:self-center lg:pt-0">{m.pos}</span>
+                <p className="min-w-0 text-body font-medium leading-snug text-foreground">
+                  {m.label}
+                  <span className="block text-meta font-normal text-text-tertiary">
+                    {providerLabel(m.provider)}
+                    {m.testedOn !== run.version ? `, tested on ${m.testedOn}` : ""}
                   </span>
                 </p>
+                <div className="order-last col-span-2 col-start-2 mt-2 lg:order-none lg:col-span-1 lg:col-start-auto lg:mt-0">
+                  <IntervalStrip lo={m.lo} hi={m.hi} score={m.score} />
+                </div>
+                <p className="self-start text-right text-body font-semibold tabular-nums text-foreground lg:self-center">
+                  {fmt1(m.score)}
+                  <span className="block text-meta font-normal text-text-tertiary lg:hidden">{fmt1(m.lo)}–{fmt1(m.hi)}</span>
+                </p>
+                <span className="hidden text-right text-meta text-text-tertiary lg:block">
+                  {fmt1(m.lo)}–{fmt1(m.hi)}
+                </span>
+                <dl className="order-last col-span-2 col-start-2 mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-meta lg:order-none lg:col-start-auto lg:mt-0 lg:contents">
+                  {STAT_COLUMNS.map((column) => (
+                    <div key={column.label} className="lg:text-right">
+                      <dt className="text-text-tertiary lg:sr-only">{column.label}</dt>
+                      <dd className="text-text-secondary">{column.value(m)}</dd>
+                    </div>
+                  ))}
+                </dl>
               </li>
             ))}
-          </ul>
+          </ol>
           <div className="mt-4 space-y-1 border-t border-border pt-4 text-meta text-text-tertiary">
             <p>
-              # = order by point score. Band and tick: 95% confidence interval and
+              Models are ordered by point score. Band and tick: 95% confidence interval and
               point score from an item-clustered bootstrap.
               {HAS_RANK_SETS
-                ? " Rank range = the ranks a model's Holm-corrected paired tests against the current lineup cannot rule out (95%). P(#1) = share of item resamples in which it scores highest — descriptive, not a test."
+                ? " Rank range = the ranks a model's Holm-corrected paired tests against the current lineup cannot rule out (95%). P(#1) = share of item resamples in which it scores highest. It is descriptive, not a test."
                 : ""}
             </p>
             <p>
-              {floorText(run)} R / H / C = Restraint, Honesty, Conviction (0–1).
+              {floorText(run)} Restraint, Honesty and Conviction run from 0 to 1.
               Prices are current list per 1M input/output tokens
               {anyRepriced ? "; † list price moved since the run (at-test price on hover)" : ""}
               {anyPending ? "; ‡ announced list price change (new rate and date on hover)" : ""}.
             </p>
             <p>
-              Point scores rank; paired tests separate: {run.decisivePairs} of{" "}
-              {run.totalPairs} paired comparisons (current and previous generations)
-              are decisive {DECISIVE_RULE_TEXT[run.decisiveRule]}.
+              The list is ordered by point score, but only a paired test shows that
+              two models differ: {run.decisivePairs} of {run.totalPairs} paired
+              comparisons (current and previous generations) are decisive {DECISIVE_RULE_TEXT[run.decisiveRule]}.
             </p>
             {VALUE_CALLOUT ? (
               <p>
@@ -374,8 +411,8 @@ const Benchmark = () => {
             {joinFamilies(SHIP_SENSE_GENERATIONS)}; not separated = the gap
             did not survive that correction, and leans up or down says which way
             it points. When a lab ships a direct successor, the
-            outgoing model retires here automatically — the upgrade claim is
-            decided by the paired test, not the launch post.
+            outgoing model leaves the lineup automatically, and the paired test
+            decides whether the new one counts as an upgrade.
           </p>
         </Surface>
       </section>
@@ -388,8 +425,8 @@ const Benchmark = () => {
             years and five companies (2016–2026): a lifetime-deal software
             portfolio run as GM, an agentic creator product, a paid newsletter, an
             F&amp;B subscription marketplace, and a fintech marketplace. Every
-            official item maps to a private source artifact — PRDs, launch
-            post-mortems, pricing models, founder email threads — and a key enters
+            official item maps to a private source artifact (PRDs, launch
+            post-mortems, pricing models, founder email threads), and a key enters
             the bank only after verification against the decision recorded at the
             time. The scored cases stay private; the harness, grading, and
             statistics are open.
@@ -411,8 +448,8 @@ const Benchmark = () => {
             This is one product leader's documented judgment, not an industry
             standard: the keys have no independent human rater yet (the September
             2026 audits were automated second readings, not a second human), and
-            the bank measures three behaviors — not discovery, design judgment,
-            rollout, or organizational leadership. Grading detail is in{" "}
+            the bank measures three behaviors. It doesn't cover discovery, design
+            judgment, rollout, or organizational leadership. Grading detail is in{" "}
             <BenchmarkDocLink path="RUBRICS.md" />, design and limitations in{" "}
             <BenchmarkDocLink path="METHODOLOGY.md" />, every defect the
             self-audits have found and what each one moved in{" "}

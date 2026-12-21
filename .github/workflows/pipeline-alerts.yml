@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Query critical alerts (last 6h)
         id: alerts
@@ -44,33 +46,34 @@ jobs:
             -d '{"hours_back": 6}' > alerts.json
           COUNT=$(jq 'length' alerts.json)
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          # The body goes to a file, not a step output, and each field is kept
+          # to one table cell: no line breaks, pipes, backticks or mentions.
           {
-            echo "body<<EOF"
             echo "The pipeline watchdog recorded **$COUNT critical alert(s)** in the last 6 hours (checked $(date -u +'%Y-%m-%d %H:%M UTC'))."
             echo
             echo "| When (UTC) | Function | Alert |"
             echo "|---|---|---|"
-            jq -r '.[] | "| \(.created_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "")) | `\(.function_name)` | \(.error_message) |"' alerts.json
+            jq -r '
+              def cell: tostring | gsub("[\r\n]+"; " ") | gsub("[|`]"; "/") | gsub("@"; "(at)");
+              .[] | "| \(.created_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "") | cell) | `\(.function_name | cell)` | \(.error_message | cell) |"' alerts.json
             echo
             echo "Non-watchdog messages are redacted in the public RPC — read the full rows with:"
             echo '```sql'
             echo "select function_name, context, error_message, created_at from error_log where severity='critical' and created_at > now() - interval '24 hours' order by created_at desc;"
             echo '```'
             echo "Usual suspects: Apify budget exhausted (\`scraper_runs.status='skipped'\`), classifier key/quota (\`last_classification_error\`), a scraper that stopped running. Close this issue once handled; it reopens on the next firing."
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
+          } > body.md
 
       - name: Open or update the alert issue
         if: steps.alerts.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
-          BODY: ${{ steps.alerts.outputs.body }}
         run: |
           set -euo pipefail
           gh label create pipeline-alert --color B60205 --description "Watchdog critical alerts" --force >/dev/null 2>&1 || true
           EXISTING=$(gh issue list --label pipeline-alert --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --body "$BODY"
+            gh issue comment "$EXISTING" --body-file body.md
           else
-            gh issue create --title "Pipeline watchdog: critical alerts" --label pipeline-alert --body "$BODY"
+            gh issue create --title "Pipeline watchdog: critical alerts" --label pipeline-alert --body-file body.md
           fi
