@@ -291,7 +291,8 @@ describe("scrape-reddit-apify cost ledger", () => {
     await pending;
 
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/actor-runs/apify-run/abort"))).toBe(true);
-    const finalUpdate = client.queries.filter((q) => q.table === "scraper_runs" && q.action === "update").at(-1);
+    const runUpdates = client.queries.filter((q) => q.table === "scraper_runs" && q.action === "update");
+    const finalUpdate = runUpdates[runUpdates.length - 1];
     const usage = (finalUpdate?.values as { metadata: { apify_usage: { ledger_usd: number } } }).metadata.apify_usage;
     expect(usage.ledger_usd).toBeGreaterThan(0);
   });
