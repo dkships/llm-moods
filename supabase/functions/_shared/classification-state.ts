@@ -6,6 +6,7 @@ import {
   resolveClassifierModel,
   type ClassifyResult,
   type FlexFallback,
+  type UsageSample,
 } from "./classifier.ts";
 
 type DenoGlobal = typeof globalThis & {
@@ -25,9 +26,6 @@ const CLASSIFIER_VERSION_DATE = "2026-06-01";
 export function currentClassifierVersion(model?: string): string {
   return `targeted-${model ?? resolveClassifierModel()}-${CLASSIFIER_VERSION_DATE}`;
 }
-
-// Back-compat export; equals the env-resolved version at module load.
-export const CURRENT_CLASSIFIER_VERSION = currentClassifierVersion();
 
 // Gemini spillover: when a non-Gemini model (Claude or GPT) is the active
 // classifier, posts that hit a transient classifier_error are retried through
@@ -205,7 +203,7 @@ function statusFromUpdate(payload: Record<string, unknown>): ModelMentionClassif
 
 // Mutates `results` in place: retries only the rows that came back as a transient
 // classifier_error through Gemini (GEMINI_API_KEY) and merges any positive
-// recoveries. Returns the count recovered. No-op unless a non-Gemini model is
+// recoveries. Returns the indices recovered. No-op unless a non-Gemini model is
 // the active classifier and GEMINI_API_KEY is set.
 //
 // Correctness guards (so a spillover blip can never corrupt good data):
@@ -221,48 +219,74 @@ async function applyFreeGeminiSpillover(
   items: { text: string; targetModel: string }[],
   results: ClassifyResult[],
   batchSize: number,
+  onUsage: (sample: UsageSample) => void,
   logError?: (msg: string, ctx?: string) => Promise<void>,
-): Promise<number> {
-  if (providerForModel(resolveClassifierModel()) === "gemini") return 0;
+): Promise<ReadonlySet<number>> {
+  const recovered = new Set<number>();
+  if (providerForModel(resolveClassifierModel()) === "gemini") return recovered;
   const env = (globalThis as DenoGlobal).Deno?.env;
   const geminiKey = env?.get("GEMINI_API_KEY");
-  if (!geminiKey) return 0;
+  if (!geminiKey) return recovered;
 
   const failedIdx: number[] = [];
   for (let i = 0; i < results.length; i++) {
     if (results[i]?.status === "classifier_error") failedIdx.push(i);
   }
-  if (failedIdx.length === 0) return 0;
+  if (failedIdx.length === 0) return recovered;
 
   const spill = await classifyBatchTargeted(
     failedIdx.map((idx) => items[idx]),
     geminiKey,
     batchSize,
     logError,
-    { model: FREE_GEMINI_MODEL },
+    { model: FREE_GEMINI_MODEL, onUsage },
   );
 
-  let recovered = 0;
   for (let k = 0; k < failedIdx.length; k++) {
     const candidate = spill[k];
     if (candidate && candidate.status === "classified") {
       results[failedIdx[k]] = candidate;
-      recovered++;
+      recovered.add(failedIdx[k]);
     }
   }
-  if (recovered > 0 && logError) {
+  if (recovered.size > 0 && logError) {
     await logError(
-      `Free-Gemini spillover recovered ${recovered}/${failedIdx.length} primary classifier errors`,
+      `Free-Gemini spillover recovered ${recovered.size}/${failedIdx.length} primary classifier errors`,
       "spillover-recovered",
     );
   }
   return recovered;
 }
 
+// Sums per-request usage by model and tier, ready for recordClassifierUsage.
+export function createUsageCollector() {
+  const usageByKey = new Map<string, ClassifierUsageTotals>();
+
+  const onUsage = (sample: UsageSample) => {
+    const tier = sample.serviceTier ?? "default";
+    const key = `${sample.model}|${tier}`;
+    const totals = usageByKey.get(key) ?? {
+      model: sample.model,
+      service_tier: tier,
+      calls: 0,
+      prompt_tokens: 0,
+      cached_tokens: 0,
+      completion_tokens: 0,
+    };
+    totals.calls += 1;
+    totals.prompt_tokens += sample.promptTokens ?? 0;
+    totals.cached_tokens += sample.cacheReadTokens ?? 0;
+    totals.completion_tokens += sample.completionTokens ?? 0;
+    usageByKey.set(key, totals);
+  };
+
+  return { onUsage, totals: () => [...usageByKey.values()] };
+}
+
 // Best-effort daily rollup (one row per day x model x tier). The test client
 // has no rpc(); production's supabase-js does. Never fails the pass.
-async function recordClassifierUsage(
-  supabase: PendingClassificationClient,
+export async function recordClassifierUsage(
+  supabase: unknown,
   usage: ClassifierUsageTotals[],
   logError?: (msg: string, ctx?: string) => Promise<void>,
 ): Promise<void> {
@@ -328,38 +352,26 @@ export async function processPendingClassifications(
   if (rows.length === 0 || dryRun) return summary;
 
   const items = rows.map((row) => ({ text: modelMentionText(row), targetModel: targetModelLabel(row) }));
-  const usageByKey = new Map<string, ClassifierUsageTotals>();
+  const usage = createUsageCollector();
   const results = await classifyBatchTargeted(items, apiKey, batchSize, options.logError, {
     flexFallback: flexFallbackFor(rows, now),
-    onUsage: (sample) => {
-      const tier = sample.serviceTier ?? "default";
-      const key = `${sample.model}|${tier}`;
-      const totals = usageByKey.get(key) ?? {
-        model: sample.model,
-        service_tier: tier,
-        calls: 0,
-        prompt_tokens: 0,
-        cached_tokens: 0,
-        completion_tokens: 0,
-      };
-      totals.calls += 1;
-      totals.prompt_tokens += sample.promptTokens ?? 0;
-      totals.cached_tokens += sample.cacheReadTokens ?? 0;
-      totals.completion_tokens += sample.completionTokens ?? 0;
-      usageByKey.set(key, totals);
-    },
+    onUsage: usage.onUsage,
   });
-  if (usageByKey.size > 0) {
-    summary.usage = [...usageByKey.values()];
-    await recordClassifierUsage(supabase, summary.usage, options.logError);
-  }
 
-  // Recover transient Claude errors via free-tier Gemini before writing, so each
+  // Recover transient primary-model errors via Gemini before writing, so each
   // row is written exactly once with its final (possibly recovered) result.
-  await applyFreeGeminiSpillover(items, results, batchSize, options.logError);
+  const spilled = await applyFreeGeminiSpillover(items, results, batchSize, usage.onUsage, options.logError);
+
+  // Recorded after the spillover, so its Gemini spend is in the ledger too.
+  const usageTotals = usage.totals();
+  if (usageTotals.length > 0) {
+    summary.usage = usageTotals;
+    await recordClassifierUsage(supabase, usageTotals, options.logError);
+  }
 
   // Constant for the pass — hoisted out of the per-row loop.
   const classifierVersion = options.classifierVersion ?? currentClassifierVersion();
+  const spilloverVersion = currentClassifierVersion(FREE_GEMINI_MODEL);
 
   // Build the updates sequentially (cheap; keeps the status-counter tallies
   // deterministic), then fan the writes out with bounded concurrency. One
@@ -373,7 +385,10 @@ export async function processPendingClassifications(
     const result = results[i];
     if (!result) continue;
 
-    const update = buildClassificationStateUpdate(row, result, { now, classifierVersion });
+    const update = buildClassificationStateUpdate(row, result, {
+      now,
+      classifierVersion: spilled.has(i) ? spilloverVersion : classifierVersion,
+    });
     const status = statusFromUpdate(update);
     summary[status === "classified" ? "classified" : status === "irrelevant" ? "irrelevant" : status === "failed" ? "failed" : "retry"]++;
     writes.push({ id: row.id, update });

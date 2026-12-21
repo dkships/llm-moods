@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   classifyBatch,
   isClassifierFailure,
-  summarizeClassifierFailures,
 } from "../../supabase/functions/_shared/classifier";
 import {
   isLikelyNonExperienceShare,
@@ -65,12 +64,6 @@ describe("Gemini classifier failure handling", () => {
       expect.stringContaining("Gemini request quota deferred"),
       "classify-request-quota",
     );
-
-    const summary = summarizeClassifierFailures(results);
-    expect(summary.candidateFailures).toBe(2);
-    expect(summary.requestFailures).toBe(1);
-    expect(summary.quotaDeferred).toBe(2);
-    expect(summary.messages[0]).toContain("across 1 request");
   });
 
   it("stops later batches after the first quota deferral", async () => {
@@ -309,27 +302,6 @@ describe("Anthropic classifier path", () => {
     expect(results.every((r) => r.status === "quota_deferred")).toBe(true);
   });
 
-  it("marks a missing batch result as parse_error (retryable), not terminal irrelevant", async () => {
-    // Model returns only 1 result for a 2-post batch (truncation/omission).
-    const fetchMock = vi.fn(async () => anthropicToolUseResponse([
-      { relevant: true, sentiment: "positive", complaint_category: null, praise_category: "output_quality", confidence: 0.9, language: null, english_translation: null },
-    ]));
-    vi.stubGlobal("fetch", fetchMock);
-
-    const results = await classifyBatch(
-      ["Claude a", "Claude b"],
-      "anthropic-key",
-      25,
-      vi.fn(async () => {}),
-      { model: CLAUDE_MODEL },
-    );
-
-    expect(results).toHaveLength(2);
-    expect(results[0].status).toBe("classified");
-    expect(results[1].status).toBe("parse_error");
-    expect(isClassifierFailure(results[1])).toBe(true);
-  });
-
   it("runs Anthropic batches concurrently and assembles results in positional order", async () => {
     const fetchMock = vi.fn(async (_url: unknown, init: RequestInit) => {
       const userText = JSON.parse(init.body as string).messages[0].content as string;
@@ -496,6 +468,24 @@ describe("free-Gemini spillover", () => {
     expect(summary.retry).toBe(0);
     expect(updates).toHaveLength(2);
     expect(updates.every((u) => u.values.classification_status === "classified")).toBe(true);
+  });
+
+  it("records the spillover's own spend and tags its rows with the Gemini version", async () => {
+    stubClaudeEnv();
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown) =>
+      String(url).includes("api.anthropic.com") ? hardFailure("anthropic") : geminiSuccess()));
+
+    const updates: MockUpdate[] = [];
+    const mock = mockSupabase(claudeRows, updates) as unknown as { rpc: ReturnType<typeof vi.fn> };
+    mock.rpc = vi.fn(async () => ({ error: null }));
+    await processPendingClassifications(mock as never, "ak", { limit: 10, batchSize: 20, logError: vi.fn(async () => {}) });
+
+    expect(mock.rpc).toHaveBeenCalledWith("record_classifier_usage", expect.objectContaining({
+      p_model: "gemini-2.5-flash",
+      p_prompt_tokens: 10,
+      p_completion_tokens: 5,
+    }));
+    expect(updates.every((u) => String(u.values.classifier_version).includes("gemini-2.5-flash"))).toBe(true);
   });
 
   it("leaves un-recovered items in retry when the free Gemini fallback also fails", async () => {
@@ -793,6 +783,29 @@ describe("result_count_mismatch singleton fallback", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
+  // Truncated JSON fails to parse, so a short array means the model skipped a
+  // post somewhere. Trusting the prefix put later labels on the wrong posts.
+  it("re-runs a batch that came back short instead of trusting its prefix", async () => {
+    let call = 0;
+    vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: RequestInit) => {
+      call += 1;
+      if (call === 1) {
+        // The model skipped the first post; its reply starts with Gemini's label.
+        return reply([ok("positive"), ok("neutral")]);
+      }
+      return reply([ok(String(init?.body).includes("broke my build") ? "negative" : "positive")]);
+    }));
+
+    const results = await classifyBatch(
+      ["Claude broke my build", "Gemini is solid", "Grok is great"],
+      "test-key",
+      25,
+      vi.fn(async () => {}),
+    );
+
+    expect(results.map((r) => r.sentiment)).toEqual(["negative", "positive", "positive"]);
+  });
+
   it("does not retry a single-post batch, so the fallback cannot recurse", async () => {
     const fetchMock = vi.fn(async () => reply([ok("negative"), ok("positive")]));
     vi.stubGlobal("fetch", fetchMock);
@@ -808,5 +821,44 @@ describe("result_count_mismatch singleton fallback", () => {
     // batchSize 1 -> two length-1 descriptors, each mismatching, neither retried.
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(results.every((r) => r.error === "result_count_mismatch")).toBe(true);
+  });
+});
+
+describe("provider request limits", () => {
+  const texts = ["Claude broke my build", "Gemini is solid"];
+  const okReply = () => new Response(JSON.stringify({
+    choices: [{ message: { content: JSON.stringify({ results: texts.map(() => ({
+      relevant: false, sentiment: null, complaint_category: null, praise_category: null, confidence: 0.9, language: null, english_translation: null,
+    })) }) } }],
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  // Production runs gpt-6.2-sol at standard priority, which had no timeout: one
+  // hung request would hold the drain until the platform killed it.
+  it.each(["gpt-6.2-sol", "claude-haiku-4-5-20251001", "gemini-2.5-flash"])("bounds and does not repeat a hung %s request", async (model) => {
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      throw Object.assign(new Error("Signal timed out."), { name: "TimeoutError" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const results = await classifyBatch(texts, "key", 25, vi.fn(async () => {}), { model });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(results.every((r) => r.status === "classifier_error" && r.error === "Signal timed out.")).toBe(true);
+  });
+
+  // 2026-12-16 04:08 UTC: two batches of 20 failed on a single HTTP 520.
+  it("retries a Cloudflare 520", async () => {
+    vi.useFakeTimers();
+    let call = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => (++call === 1 ? new Response("<!DOCTYPE html>", { status: 520 }) : okReply())));
+
+    const pending = classifyBatch(texts, "key", 25, vi.fn(async () => {}), { model: "gpt-6.2-sol" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const results = await pending;
+    vi.useRealTimers();
+
+    expect(call).toBe(2);
+    expect(results.every((r) => r.status === "irrelevant")).toBe(true);
   });
 });

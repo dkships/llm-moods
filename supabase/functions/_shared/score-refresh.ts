@@ -162,6 +162,8 @@ function asScoreInput(posts: ScrapedScorePost[]): ScoreInputPost[] {
   }));
 }
 
+// Both paged reads below also order by id: rows of one multi-model post share a
+// posted_at, and without a tiebreak a page boundary could repeat or skip them.
 async function fetchPostsInRange(supabase: any, rangeStart: string, rangeEnd: string): Promise<ScrapedScorePost[]> {
   const rows: ScrapedScorePost[] = [];
 
@@ -172,6 +174,7 @@ async function fetchPostsInRange(supabase: any, rangeStart: string, rangeEnd: st
       .gte("posted_at", rangeStart)
       .lt("posted_at", rangeEnd)
       .order("posted_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
     if (error) throw new Error(`Failed to fetch scraped posts: ${error.message}`);
@@ -196,6 +199,7 @@ async function fetchBaselinePosts(supabase: any, rangeStart: string, rangeEnd: s
       .gte("posted_at", rangeStart)
       .lt("posted_at", rangeEnd)
       .order("posted_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
     if (error) throw new Error(`Failed to fetch baseline posts: ${error.message}`);
@@ -256,8 +260,11 @@ function isClassifiedForScoring(post: ScrapedScorePost): boolean {
   return hasValidSentiment(post);
 }
 
-async function deleteScoreRange(
+// Removes the range's rows that this refresh did not rewrite. Runs after the
+// upsert, so a failed write leaves the old scores in place.
+async function deleteStaleScores(
   supabase: any,
+  computedAt: string,
   dailyRangeStart: string,
   dailyRangeEnd: string,
   includeHourly: boolean,
@@ -267,12 +274,14 @@ async function deleteScoreRange(
 ) {
   if (dryRun) return;
 
+  const notRewritten = `score_computed_at.is.null,score_computed_at.lt.${computedAt}`;
   const { error: dailyError } = await supabase
     .from("vibes_scores")
     .delete()
     .eq("period", "daily")
     .gte("period_start", dailyRangeStart)
-    .lt("period_start", dailyRangeEnd);
+    .lt("period_start", dailyRangeEnd)
+    .or(notRewritten);
   if (dailyError) throw new Error(`Failed to delete daily score range: ${dailyError.message}`);
 
   if (includeHourly) {
@@ -281,7 +290,8 @@ async function deleteScoreRange(
       .delete()
       .eq("period", "hourly")
       .gte("period_start", hourlyRangeStart)
-      .lt("period_start", hourlyRangeEnd);
+      .lt("period_start", hourlyRangeEnd)
+      .or(notRewritten);
     if (hourlyError) throw new Error(`Failed to delete hourly score range: ${hourlyError.message}`);
   }
 }
@@ -536,9 +546,11 @@ export async function refreshScores(
     }
   }
 
+  await upsertScoreRows(supabase, rows, dryRun);
   if (options.replaceRange) {
-    await deleteScoreRange(
+    await deleteStaleScores(
       supabase,
+      computedAt,
       dailyRangeStart,
       dailyRangeEnd,
       options.includeHourly,
@@ -547,7 +559,6 @@ export async function refreshScores(
       dryRun,
     );
   }
-  await upsertScoreRows(supabase, rows, dryRun);
   summary.daily_rows = rows.filter((row) => row.period === "daily").length;
   if (options.includeRows) summary.rows = rows;
 

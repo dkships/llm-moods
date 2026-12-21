@@ -48,7 +48,9 @@ const SOURCE = "scrape-twitter";
 // 2026-12-10.1 = shared insert drops half-cut emoji (no code change here).
 // 2026-12-11.1 = `trusted_handle` config rows: those authors' posts skip the
 // length and news-share checks and match a codename with no context word.
-const CODE_VERSION = "2026-12-11.1";
+// 2026-12-21.1 = a dropped status poll no longer loses the run it was polling;
+// title dedup reads all 48 hours.
+const CODE_VERSION = "2026-12-21.1";
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.15;
 // Actor is config-driven (`scraper_config.actor_id`); flip back to
 // apidojo/tweet-scraper with no redeploy. xquik ($0.00015/tweet, no run fee)
@@ -199,8 +201,8 @@ async function runApifyPath(
   let terminalRunData: any = null;
   for (let i = 0; i < 18; i++) {
     await delay(10000);
-    const statusRes = await fetch(`https://api.apify.com/v2/actor-runs/${apifyRunId}?token=${apifyToken}`);
-    if (!statusRes.ok) continue;
+    const statusRes = await fetch(`https://api.apify.com/v2/actor-runs/${apifyRunId}?token=${apifyToken}`).catch(() => null);
+    if (!statusRes?.ok) continue;
     const statusData = await statusRes.json();
     runStatus = statusData.data?.status || "";
     if (["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(runStatus)) {

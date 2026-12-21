@@ -34,7 +34,7 @@ const SOURCE = "scrape-bluesky";
 // Deploy marker, echoed in run metadata. 2026-11-17.1 = config-driven terms,
 // radar rumor terms, link-share + noisy-author skips, per-term hit counts.
 // 2026-12-10.1 = shared insert drops half-cut emoji (no code change here).
-const CODE_VERSION = "2026-12-10.1";
+const CODE_VERSION = "2026-12-21.1";
 // Fallback only; production reads the `search_term` scraper_config rows (brand
 // and product terms plus current model names, edited with SQL, no redeploy).
 // Rumor terms are appended at run time from the live radar (_shared/search-terms.ts).

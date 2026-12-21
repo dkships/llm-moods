@@ -46,7 +46,7 @@ import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 const SOURCE = "scrape-threads";
 const POST_SOURCE = "threads";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
-const CODE_VERSION = "2026-11-17.3";
+const CODE_VERSION = "2026-12-21.1";
 
 // lergassy/threads-scraper: $0.002/post, no start fee. Its logged-out
 // "recent" page is one page per query and was not recent: on 2026-11-17 the

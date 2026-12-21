@@ -33,7 +33,8 @@ function nullableString(value: unknown): string | null {
 const MAX_REMOTE_429_RETRY_WAIT_MS = Number(envValue("GEMINI_429_MAX_RETRY_WAIT_MS", "65000"));
 // 529 = Anthropic "overloaded"; treat as transient so overload events retry/defer
 // rather than dead-lettering posts as a non-retryable classifier_error.
-const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504, 529]);
+// 520-524 = Cloudflare could not reach the provider (OpenAI, 2026-12-16).
+const TRANSIENT_STATUSES = new Set([408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529]);
 const SAFE_ERROR_HEADERS = [
   "retry-after",
   "x-ratelimit-limit-requests",
@@ -117,6 +118,20 @@ const OPENAI_SERVICE_TIERS = new Set<OpenAiServiceTier>(["flex", "auto", "defaul
 // Flex requests are slower and may hang; bound them so one call can't eat the
 // drain's pass budget (a 20-post batch normally completes in well under 60 s).
 const OPENAI_FLEX_TIMEOUT_MS = Number(envValue("OPENAI_FLEX_TIMEOUT_MS", "120000"));
+// Every other request is bounded too: a hung one would hold the drain until the
+// platform kills it at 400 s, losing (and later re-billing) the whole pass. A
+// timed-out request is not repeated in the same pass; the rows go to Gemini
+// spillover or the next retry. Claude thinks before it answers, so it gets longer.
+const CLASSIFIER_TIMEOUT_MS = Number(envValue("CLASSIFIER_TIMEOUT_MS", "90000"));
+const ANTHROPIC_TIMEOUT_MS = Number(envValue("ANTHROPIC_TIMEOUT_MS", "180000"));
+
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  return typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
+}
+
+function isTimeout(e: unknown): boolean {
+  return (e as { name?: unknown } | null)?.name === "TimeoutError";
+}
 
 // gpt-6.2-sol rejects service_tier=flex on Chat Completions with a 400 ("use
 // background=true with background_options.completion_window"), verified
@@ -405,58 +420,6 @@ export function isClassifierFailure(result: ClassifyResult | undefined | null): 
   return result?.status === "classifier_error"
     || result?.status === "parse_error"
     || result?.status === "quota_deferred";
-}
-
-export interface ClassifierFailureSummary {
-  candidateFailures: number;
-  requestFailures: number;
-  quotaDeferred: number;
-  parseErrors: number;
-  classifierErrors: number;
-  firstError: string | null;
-  messages: string[];
-}
-
-export function summarizeClassifierFailures(
-  results: ClassifyResult[],
-  label = "Classifier",
-): ClassifierFailureSummary {
-  const failures = results.filter(isClassifierFailure);
-  const requestErrorIds = new Set(
-    failures
-      .map((result) => result.request_error_id)
-      .filter((id): id is string => Boolean(id)),
-  );
-  const quotaDeferred = failures.filter((result) => result.status === "quota_deferred").length;
-  const parseErrors = failures.filter((result) => result.status === "parse_error").length;
-  const classifierErrors = failures.filter((result) => result.status === "classifier_error").length;
-  const firstError = failures.find((result) => result.error)?.error ?? null;
-  const messages: string[] = [];
-
-  if (quotaDeferred > 0) {
-    const requestSuffix = requestErrorIds.size > 0
-      ? ` across ${requestErrorIds.size} request${requestErrorIds.size === 1 ? "" : "s"}`
-      : "";
-    messages.push(`${label} quota deferred for ${quotaDeferred}/${results.length} candidates${requestSuffix}${firstError ? `: ${firstError}` : ""}`);
-  }
-
-  const nonQuotaFailures = failures.length - quotaDeferred;
-  if (nonQuotaFailures > 0) {
-    const requestSuffix = requestErrorIds.size > 0
-      ? ` (${requestErrorIds.size} request-level failure${requestErrorIds.size === 1 ? "" : "s"})`
-      : "";
-    messages.push(`${label} failed for ${nonQuotaFailures}/${results.length} candidates${requestSuffix}${firstError ? `: ${firstError}` : ""}`);
-  }
-
-  return {
-    candidateFailures: failures.length,
-    requestFailures: requestErrorIds.size,
-    quotaDeferred,
-    parseErrors,
-    classifierErrors,
-    firstError,
-    messages,
-  };
 }
 
 function readUsageField(value: unknown): number | null {
@@ -830,9 +793,10 @@ async function fetchGemini(
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: requestBody(prompt, maxTokens, mode, options),
+        signal: timeoutSignal(CLASSIFIER_TIMEOUT_MS),
       });
     } catch (e) {
-      if (attempt === 2) {
+      if (attempt === 2 || isTimeout(e)) {
         return makeSkippedResult("classifier_error", e instanceof Error ? e.message : String(e));
       }
       await new Promise((r) => setTimeout(r, retryDelayMs(null, attempt)));
@@ -910,9 +874,7 @@ async function fetchOpenAi(
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: requestBody(prompt, maxTokens, mode, options, tier),
-        signal: tier === "flex" && typeof AbortSignal.timeout === "function"
-          ? AbortSignal.timeout(OPENAI_FLEX_TIMEOUT_MS)
-          : undefined,
+        signal: timeoutSignal(tier === "flex" ? OPENAI_FLEX_TIMEOUT_MS : CLASSIFIER_TIMEOUT_MS),
       });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -923,7 +885,7 @@ async function fetchOpenAi(
         tier = "auto";
         continue;
       }
-      if (attempt === 2) {
+      if (attempt === 2 || isTimeout(e)) {
         return makeSkippedResult("classifier_error", message);
       }
       await new Promise((r) => setTimeout(r, retryDelayMs(null, attempt)));
@@ -1005,7 +967,7 @@ const ANTHROPIC_BATCH_KEY_INSTRUCTION = " Set each result's `post` to that post'
 // compact {"relevant": false} on irrelevant posts (with `required` relaxed to
 // ["relevant"] here) made the classifier OMIT irrelevant posts from the
 // results array entirely instead of emitting compact entries. A short array
-// keeps its "trustworthy prefix" (see batchClassifyWithPrompt), so interleaved
+// then kept its "trustworthy prefix" (until 2026-12-21), so interleaved
 // omissions silently shifted sentiment onto the wrong posts as terminal
 // `classified`. Caught same-day by a live drain (66 posts → 30 classified /
 // 0 irrelevant / 36 parse_error) and reverted; cleanup keyed on
@@ -1132,9 +1094,10 @@ async function fetchAnthropic(
           "Content-Type": "application/json",
         },
         body,
+        signal: timeoutSignal(ANTHROPIC_TIMEOUT_MS),
       });
     } catch (e) {
-      if (attempt === 2) return makeSkippedResult("classifier_error", e instanceof Error ? e.message : String(e));
+      if (attempt === 2 || isTimeout(e)) return makeSkippedResult("classifier_error", e instanceof Error ? e.message : String(e));
       await new Promise((r) => setTimeout(r, retryDelayMs(null, attempt)));
       continue;
     }
@@ -1332,25 +1295,18 @@ async function batchClassifyWithPrompt(
   if (keyed) {
     return keyed.map((item) => item === undefined ? makeSkippedResult("parse_error", "missing_result_index") : parseResult(item));
   }
-  // MORE results than posts means the model miscounted the batch (e.g. framing
-  // tokens inside a post) — positional alignment is untrusted for the whole
-  // batch, so every row gets a retryable parse_error instead of shifted labels.
-  // A SHORT array (output truncation) keeps its trustworthy prefix below.
-  if (parsedResults.length > batchLength) {
+  // Any other count than one result per post means the model miscounted (framing
+  // tokens inside a post) or skipped a post at an unknown position, so positional
+  // alignment is untrusted for the whole batch: every row gets a retryable
+  // parse_error instead of shifted labels. A short array is never a truncated
+  // one with a good prefix, because cut-off JSON already failed to parse above.
+  if (parsedResults.length !== batchLength) {
     if (logError) {
       await logError(`Batch returned ${parsedResults.length} results for ${batchLength} posts — alignment untrusted`, "batch-classify-parse");
     }
     return Array.from({ length: batchLength }, () => makeSkippedResult("parse_error", "result_count_mismatch"));
   }
-  const results: ClassifyResult[] = [];
-  for (let j = 0; j < batchLength; j++) {
-    // A short results array means the model truncated or dropped trailing posts.
-    // Treat the missing tail as a retryable parse_error, NOT IRRELEVANT_RESULT —
-    // padding with irrelevant writes an unclassified post to terminal `irrelevant`
-    // (never retried, invisible to coverage), silently dropping it from scoring.
-    results.push(j < parsedResults.length ? parseResult(parsedResults[j]) : makeSkippedResult("parse_error", "missing_result_index"));
-  }
-  return results;
+  return parsedResults.map(parseResult);
 }
 
 function shouldStopAfterBatch(results: ClassifyResult[]): ClassifyResult | null {
@@ -1378,7 +1334,7 @@ function isBatchWideMismatch(results: ClassifyResult[], expected: number): boole
     && results.every((r) => r.status === "parse_error" && r.error === MISMATCH_ERROR);
 }
 
-// A batch whose results array is longer than the batch is discarded wholesale,
+// A batch whose results array is not one per post is discarded wholesale,
 // because one miscounted post makes every position untrustworthy. Re-running the
 // same posts one at a time isolates the offender: a batch of one cannot be
 // misaligned, so the other N-1 posts classify normally instead of dead-lettering
