@@ -112,6 +112,23 @@ export interface ClassifyOptions {
   // Anthropic only. Eval knob; the default is defaultToolChoice(model). Models
   // that reject forcing (Sonnet 5.5, Opus 5.5) get auto either way.
   toolChoice?: ToolChoiceMode;
+  // Default is env CLASSIFIER_OUTPUT_FORMAT. See ClassifierOutputFormat.
+  outputFormat?: ClassifierOutputFormat;
+}
+
+// What a batch reply looks like. Output tokens are most of the classifier bill
+// and about two thirds of posts are irrelevant.
+//
+//   full  every post gets all seven fields, matched to posts by position
+//   lean  an irrelevant post gets only {post, relevant:false}; every result
+//         carries its post number, so alignByPostNumber places it by key and a
+//         skipped post is retried instead of shifting its neighbours' labels
+export type ClassifierOutputFormat = "full" | "lean";
+const OUTPUT_FORMATS = new Set<ClassifierOutputFormat>(["full", "lean"]);
+
+function outputFormat(options: ClassifyOptions = {}): ClassifierOutputFormat {
+  const raw = (options.outputFormat ?? envValue("CLASSIFIER_OUTPUT_FORMAT", "full")).toLowerCase();
+  return OUTPUT_FORMATS.has(raw as ClassifierOutputFormat) ? raw as ClassifierOutputFormat : "full";
 }
 
 const OPENAI_SERVICE_TIERS = new Set<OpenAiServiceTier>(["flex", "auto", "default"]);
@@ -308,6 +325,12 @@ Posts to classify:
 // Haiku 4.5 $1/MTok; output is fixed-shape JSON and unchanged).
 const CLASSIFY_INPUT_MAX_CHARS = 2000;
 
+const TARGETED_OUTPUT_FULL = `Return ONLY a JSON object with one result per post in the same order:
+{"results":[{"relevant": true/false, "sentiment": "..."/null, "complaint_category": "..."/null, "praise_category": "..."/null, "confidence": 0.0-1.0, "language": "..."/null, "english_translation": "..."/null}, ...]}
+
+Posts to classify:
+`;
+
 const BATCH_CLASSIFY_TARGETED_PROMPT = `You are classifying social media posts about AI language models. Each post has a TARGET MODEL indicated in brackets. You must classify the sentiment SPECIFICALLY TOWARD that target model.
 
 IMPORTANT: A post may mention multiple AI models. Focus ONLY on what it says about the TARGET model. For example:
@@ -358,11 +381,27 @@ Category guidance: hallucinations = model generated factually incorrect info (NO
 
 CONFIDENCE: 0.0-1.0 (0.9+ = explicit target model name + clear sentiment from direct experience, 0.7-0.8 = clear but indirect, below 0.5 = weak)
 
-Return ONLY a JSON object with one result per post in the same order:
-{"results":[{"relevant": true/false, "sentiment": "..."/null, "complaint_category": "..."/null, "praise_category": "..."/null, "confidence": 0.0-1.0, "language": "..."/null, "english_translation": "..."/null}, ...]}
+${TARGETED_OUTPUT_FULL}`;
+
+const TARGETED_OUTPUT_LEAN = `Return ONLY a JSON object with exactly one result for EVERY post, in the same order. "post" is the post's number. Never skip a post: a post that is not relevant still gets its short result.
+- Not relevant: {"post": 1, "relevant": false} and nothing else.
+- Relevant: {"post": 2, "relevant": true, "sentiment": "...", "complaint_category": "..."/null, "praise_category": "..."/null, "confidence": 0.0-1.0, "language": "..."/null, "english_translation": "..."/null}
+{"results":[...]}
 
 Posts to classify:
 `;
+
+// Appended to the category guidance in the lean prompt. The 2026-10-07 eval
+// found smaller models confuse exactly these pairs.
+const LEAN_CATEGORY_NOTES = `
+- general_improvement only when the author says the model got BETTER THAN BEFORE; general praise is output_quality.
+- general_drop only when the author claims a DECLINE; a complaint that fits no category is "other".`;
+
+const CATEGORY_GUIDANCE_END = "lazy_responses = low-effort text (NOT image/video artifacts — use multimodal_quality).";
+
+const LEAN_TARGETED_PROMPT = BATCH_CLASSIFY_TARGETED_PROMPT
+  .replace(TARGETED_OUTPUT_FULL, () => TARGETED_OUTPUT_LEAN)
+  .replace(CATEGORY_GUIDANCE_END, () => CATEGORY_GUIDANCE_END + LEAN_CATEGORY_NOTES);
 
 export type ClassifierStatus = "classified" | "irrelevant" | "classifier_error" | "parse_error" | "quota_deferred";
 
@@ -547,7 +586,30 @@ const CLASSIFICATION_RESULT_SCHEMA = {
   },
 };
 
-function responseSchema(mode: "single" | "batch") {
+// Lean batch items: one of two closed shapes, picked by `relevant`.
+const LEAN_ITEM_SCHEMA = {
+  anyOf: [
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["post", "relevant"],
+      properties: { post: { type: "integer" }, relevant: { type: "boolean", enum: [false] } },
+    },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["post", ...CLASSIFICATION_RESULT_SCHEMA.required],
+      properties: {
+        post: { type: "integer" },
+        ...CLASSIFICATION_RESULT_SCHEMA.properties,
+        relevant: { type: "boolean", enum: [true] },
+      },
+    },
+  ],
+};
+
+function responseSchema(mode: "single" | "batch", format: ClassifierOutputFormat = "full") {
+  const items = format === "lean" ? LEAN_ITEM_SCHEMA : CLASSIFICATION_RESULT_SCHEMA;
   return mode === "single"
     ? {
       name: "llm_vibes_single_classification",
@@ -566,7 +628,7 @@ function responseSchema(mode: "single" | "batch") {
         type: "object",
         additionalProperties: false,
         required: ["results"],
-        properties: { results: { type: "array", items: CLASSIFICATION_RESULT_SCHEMA } },
+        properties: { results: { type: "array", items } },
       },
     };
 }
@@ -617,7 +679,7 @@ function requestBody(
       : openAiMessages(prompt, openAiPromptLayout(options)),
     response_format: {
       type: "json_schema",
-      json_schema: responseSchema(mode),
+      json_schema: responseSchema(mode, outputFormat(options)),
     },
   };
   if (provider === "openai") {
@@ -977,7 +1039,7 @@ const ANTHROPIC_BATCH_KEY_INSTRUCTION = " Set each result's `post` to that post'
 // alignment invariant for BOTH providers. Any retry needs index-keyed results
 // (e.g. {"i": N, ...}) or a hard length-match guard, not prompt wording. Full
 // record in OPERATIONS-HISTORY.md.
-function anthropicTool(mode: "single" | "batch") {
+function anthropicTool(mode: "single" | "batch", format: ClassifierOutputFormat = "full") {
   const keyedResult = {
     ...CLASSIFICATION_RESULT_SCHEMA,
     required: ["post", ...CLASSIFICATION_RESULT_SCHEMA.required],
@@ -994,7 +1056,7 @@ function anthropicTool(mode: "single" | "batch") {
       type: "object",
       additionalProperties: false,
       required: ["results"],
-      properties: { results: { type: "array", items: keyedResult } },
+      properties: { results: { type: "array", items: format === "lean" ? LEAN_ITEM_SCHEMA : keyedResult } },
     };
   return {
     name: ANTHROPIC_CLASSIFY_TOOL_NAME,
@@ -1040,7 +1102,7 @@ function anthropicRequestBody(
     // Sonnet/Opus do. cache_control after system also caches tools.
     system: [{ type: "text", text: instructions, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: postsBlock + ANTHROPIC_TOOL_INSTRUCTION + (mode === "batch" ? ANTHROPIC_BATCH_KEY_INSTRUCTION : "") }],
-    tools: [anthropicTool(mode)],
+    tools: [anthropicTool(mode, outputFormat(options))],
     tool_choice: toolChoice,
   });
 }
@@ -1529,5 +1591,6 @@ export async function classifyBatchTargeted(
       singles: cleaned.map((c) => `Post 1 [TARGET: ${c.target}]: "${c.text}"`),
     });
   }
-  return runBatches(BATCH_CLASSIFY_TARGETED_PROMPT, descriptors, items.length, apiKey, logError, options);
+  const prompt = outputFormat(options) === "lean" ? LEAN_TARGETED_PROMPT : BATCH_CLASSIFY_TARGETED_PROMPT;
+  return runBatches(prompt, descriptors, items.length, apiKey, logError, options);
 }

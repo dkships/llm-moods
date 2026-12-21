@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { classifyBatchTargeted, type ClassifyResult, type OpenAiPromptLayout, type UsageSample } from "../_shared/classifier.ts";
+import { classifyBatchTargeted, type ClassifierOutputFormat, type ClassifyOptions, type ClassifyResult, type OpenAiPromptLayout, type UsageSample } from "../_shared/classifier.ts";
 import { modelMentionText, targetModelLabel, type PendingModelMentionRow } from "../_shared/classification-state.ts";
 import {
   internalOnlyResponse,
@@ -21,6 +21,9 @@ import { corsHeaders } from "../_shared/utils.ts";
 //             with fetch answered from the batch output, so parsing and
 //             alignment are exactly production's. Returns labels + usage.
 //
+//   live    → runs the posts through production classification right now, at
+//             standard price. The only action that takes gemini-* arms.
+//
 //   cache_probe → sends one production request (first BATCH_SIZE posts)
 //             `repeats` times per variant, synchronously, and reports
 //             cached_tokens. Variants may only set CACHE_PROBE_KEYS.
@@ -34,13 +37,14 @@ import { corsHeaders } from "../_shared/utils.ts";
 //     'action','submit', ...));
 // then read the reply from net._http_response.
 
-const CODE_VERSION = "2026-12-21.1";
+const CODE_VERSION = "2026-12-21.2";
 const BATCH_SIZE = 20; // drain DEFAULT_BATCH_SIZE
 const MAX_POSTS = 500;
 const MAX_ARMS = 8;
-const ALLOWED_MODEL = /^(gpt-|claude-)[a-z0-9.-]+$/;
+const ALLOWED_MODEL = /^(gpt-|claude-|gemini-)[a-z0-9.-]+$/;
 const ALLOWED_EFFORTS = new Set(["none", "low", "medium", "high"]);
 const ALLOWED_LAYOUTS = new Set(["single", "two_user", "developer"]);
+const ALLOWED_FORMATS = new Set(["full", "lean"]);
 const UUID = /^[0-9a-f-]{36}$/i;
 const ARM_ID = /^[a-z0-9-]{1,40}$/;
 const OPENAI = "https://api.openai.com/v1";
@@ -51,8 +55,8 @@ const MAX_PROBE_VARIANTS = 6;
 const MAX_PROBE_REPEATS = 4;
 
 type Effort = "none" | "low" | "medium" | "high";
-type Provider = "openai" | "anthropic";
-interface Arm { id: string; model: string; effort: Effort; layout?: OpenAiPromptLayout }
+type Provider = "openai" | "anthropic" | "gemini";
+interface Arm { id: string; model: string; effort: Effort; layout?: OpenAiPromptLayout; format?: ClassifierOutputFormat }
 interface StoredReply { status: number; body: unknown }
 
 const realFetch = globalThis.fetch.bind(globalThis);
@@ -62,6 +66,7 @@ function json(data: unknown, status = 200): Response {
 }
 
 function providerOf(model: string): Provider {
+  if (model.startsWith("gemini")) { return "gemini"; }
   return model.startsWith("claude") ? "anthropic" : "openai";
 }
 
@@ -73,7 +78,8 @@ function parseArms(raw: unknown): Arm[] | string {
       return `bad arm ${JSON.stringify(a)}`;
     }
     if (a.layout !== undefined && !ALLOWED_LAYOUTS.has(String(a.layout))) { return `bad layout ${JSON.stringify(a)}`; }
-    arms.push({ id: a.id, model: a.model, effort: a.effort, layout: a.layout });
+    if (a.format !== undefined && !ALLOWED_FORMATS.has(String(a.format))) { return `bad format ${JSON.stringify(a)}`; }
+    arms.push({ id: a.id, model: a.model, effort: a.effort, layout: a.layout, format: a.format });
   }
   return arms;
 }
@@ -111,8 +117,29 @@ async function customId(arm: Arm, body: Record<string, unknown>): Promise<string
   return `${arm.id}__${hex.slice(0, 20)}`;
 }
 
+// Capture and replay swap globalThis.fetch, so only one may run at a time: two
+// overlapping submits once lost 3 of 15 requests to each other's swap.
+let swapQueue: Promise<unknown> = Promise.resolve();
+
+function runProduction(...args: Parameters<typeof runWithSwappedFetch>): ReturnType<typeof runWithSwappedFetch> {
+  const run = swapQueue.then(() => runWithSwappedFetch(...args));
+  swapQueue = run.catch(() => {});
+  return run;
+}
+
+function armOptions(arm: Arm, usage: UsageSample[]): ClassifyOptions {
+  return {
+    model: arm.model,
+    reasoningEffort: arm.effort,
+    promptLayout: arm.layout,
+    outputFormat: arm.format,
+    serviceTier: "default",
+    onUsage: (s) => { usage.push(s); },
+  };
+}
+
 // Runs production classification with every outbound call answered by `answer`.
-async function runProduction(
+async function runWithSwappedFetch(
   arm: Arm,
   items: { text: string; targetModel: string }[],
   answer: (body: Record<string, unknown>) => Promise<Response>,
@@ -120,21 +147,21 @@ async function runProduction(
   const usage: UsageSample[] = [];
   globalThis.fetch = ((_url: string, init: RequestInit) => answer(normalizedBody(init.body))) as typeof fetch;
   try {
-    const results = await classifyBatchTargeted(items, "eval", BATCH_SIZE, async () => {}, {
-      model: arm.model,
-      reasoningEffort: arm.effort,
-      promptLayout: arm.layout,
-      serviceTier: "default",
-      onUsage: (s) => { usage.push(s); },
-    });
+    const results = await classifyBatchTargeted(items, "eval", BATCH_SIZE, async () => {}, armOptions(arm, usage));
     return { results, usage };
   } finally {
     globalThis.fetch = realFetch;
   }
 }
 
+const KEY_NAMES: Record<Provider, string> = {
+  openai: "OPENAI_API_KEY",
+  anthropic: "ANTHROPIC_API_KEY",
+  gemini: "GEMINI_API_KEY",
+};
+
 function apiKey(provider: Provider): string {
-  const key = Deno.env.get(provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY");
+  const key = Deno.env.get(KEY_NAMES[provider]);
   if (!key) { throw new Error(`${provider} key missing`); }
   return key;
 }
@@ -173,6 +200,7 @@ async function submitAnthropic(arm: Arm, requests: [string, Record<string, unkno
 }
 
 async function submit(arms: Arm[], items: { text: string; targetModel: string }[]) {
+  if (arms.some((arm) => providerOf(arm.model) === "gemini")) { throw new Error("gemini arms: use action live"); }
   const batches: Record<string, { provider: Provider; batch_id: string; requests: number }> = {};
   for (const arm of arms) {
     const captured = new Map<string, Record<string, unknown>>();
@@ -255,14 +283,31 @@ async function collect(arms: Arm[], ids: string[], rows: PendingModelMentionRow[
       return new Response(JSON.stringify(hit.body), { status: hit.status, headers: { "Content-Type": "application/json" } });
     });
 
-    out[arm.id] = {
-      state: "completed",
-      misses,
-      usage: usage.map((u) => ({ in: u.promptTokens, cached: u.cacheReadTokens ?? 0, out: u.completionTokens })),
-      labels: rows.map((r, i) => ({ id: r.id, ...label(results[i]) })),
-    };
+    out[arm.id] = { ...armReport(rows, results, usage), misses };
   }
   return { missing_posts: ids.length - rows.length, arms: out };
+}
+
+function armReport(rows: PendingModelMentionRow[], results: ClassifyResult[], usage: UsageSample[]) {
+  return {
+    state: "completed",
+    usage: usage.map((u) => ({ in: u.promptTokens, cached: u.cacheReadTokens ?? 0, out: u.completionTokens, ms: u.latencyMs })),
+    labels: rows.map((r, i) => ({ id: r.id, ...label(results[i]) })),
+  };
+}
+
+// Live production calls at standard price, for Gemini (no batch path here) and
+// for latency. Keep post_ids small: Gemini runs its batches one after another.
+async function runLive(arms: Arm[], rows: PendingModelMentionRow[], items: { text: string; targetModel: string }[]) {
+  const out: Record<string, unknown> = {};
+  await Promise.all(arms.map(async (arm) => {
+    const usage: UsageSample[] = [];
+    const errors: string[] = [];
+    const logError = async (msg: string) => { errors.push(msg.slice(0, 200)); };
+    const results = await classifyBatchTargeted(items, apiKey(providerOf(arm.model)), BATCH_SIZE, logError, armOptions(arm, usage));
+    out[arm.id] = { ...armReport(rows, results, usage), errors: errors.slice(0, 5) };
+  }));
+  return { arms: out };
 }
 
 function parseVariants(raw: unknown): Record<string, unknown>[] | string {
@@ -332,6 +377,9 @@ Deno.serve(async (req) => {
     if (body?.action === "submit") {
       return json({ code_version: CODE_VERSION, posts: rows.length, batches: await submit(arms, items) });
     }
+    if (body?.action === "live") {
+      return json({ code_version: CODE_VERSION, posts: rows.length, ...await runLive(arms, rows, items) });
+    }
     if (body?.action === "cache_probe") {
       const variants = parseVariants(body?.variants);
       if (typeof variants === "string") { return json({ code_version: CODE_VERSION, error: variants }, 400); }
@@ -342,7 +390,7 @@ Deno.serve(async (req) => {
     if (body?.action === "collect") {
       return json({ code_version: CODE_VERSION, posts: rows.length, ...await collect(arms, ids, rows, items, body?.batch_ids ?? {}) });
     }
-    return json({ code_version: CODE_VERSION, error: "action must be submit, collect or cache_probe" }, 400);
+    return json({ code_version: CODE_VERSION, error: "action must be submit, collect, live or cache_probe" }, 400);
   } catch (e) {
     return json({ code_version: CODE_VERSION, error: e instanceof Error ? e.message : String(e) }, 500);
   }
