@@ -4,6 +4,57 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-21 (night) — Classifier back to gpt-6.1-sol, short keyed output, 17-arm eval
+
+Two samples of 300 posts created 12-08..12-21 through production `classifyBatchTargeted`,
+batch 20. Sample 1 is stratified (45 kept + 30 dropped per model); sample 2 is untouched
+posts in the natural mix (31% relevant). Reference: the majority of `claude-opus-5-6`,
+`gpt-6.3-astra` and `gemini-4-carbon`, all at medium. Label = relevance + sentiment.
+
+| arm | label S1 | label S2 | dropped / kept S2 | neg. category S2 | $/1k posts, S2 mix |
+|---|---|---|---|---|---|
+| gpt-6.2-sol low, full (previous production) | 91.0, 92.0 | 93.0 | 2 / 14 | 24/26 | 0.73 standard |
+| gpt-6.2-sol low, lean | 93.3 | 92.0 | 4 / 16 | 21/24 | 0.53 standard |
+| gpt-6.1-sol low, full | 93.6 | | | | |
+| **gpt-6.1-sol low, lean** | 93.0 | 96.0 | 4 / 6 | 22/25 | 0.35 flex |
+| **same, developer layout (adopted)** | | 95.3 | 5 / 7 | | **0.26 flex** |
+| gemini-helium low, lean (spillover) | 92.6 | 92.0 | 4 / 16 | 21/26 | |
+| claude-sonnet-5-6 low, lean / full | 92.3 / 89.0 | | | | |
+| gemini-4-hydrogen low, lean | 91.6 | | | | |
+| gpt-6.1-terra low, lean / full | 91.0 / 90.6 | | | | |
+| gemini-3.8-flash low, lean | 90.0 | 90.7 | 7 / 15 | 19/24 | |
+| gpt-6-luna high, lean | 90.0 | not finished | | | |
+| claude-haiku-5-5 medium, lean | 89.0 | 87.0 | 14 / 15 | 13/21 | 0.07 |
+| claude-haiku-5-5 high, full / lean | 86.3 / 84.6 | | | | |
+| gemini-3.1-flash-lite low, lean | 84.9 | | | | |
+| gemini-3.5-flash-lite lean | 81.9 | 86.0 | 11 / 25 | 15/22 | |
+| gemini-2.5-flash-lite lean | 70.2 | | | | |
+
+One post is 0.3 points and two runs of the same 6.2 arm differ by 1, so read gaps under ~3
+points as noise. Each reference votes in its own majority, which flatters it.
+
+- **Adopted: `gpt-6.1-sol` on flex, lean output, developer layout.** At least level with 6.2 on
+  both samples for about a third of the cost: ≈$10/mo against ≈$28/mo at 38k posts a month
+  (21-day ledger: 3.62M fresh + 2.59M cached prompt and 1.21M completion tokens).
+- **Lean output.** An irrelevant post returns `{post, relevant:false}`. Output fell 24% on S1
+  and 44% on S2 for 6.2. The 2026-07-30 attempt failed because results were matched by
+  position. They are now keyed by post number, and a skipped post becomes a retryable
+  `missing_result_index`. None of the lean arms skipped or duplicated a post.
+  Revert: `CLASSIFIER_OUTPUT_FORMAT=full`.
+- **Flex does cache** with the developer layout: 4,828 of 4,831 tokens on a repeat call, and
+  41% of prompt tokens across 15 different batches (standard tier, live).
+- **Haiku 5.5 and the Flash-Lites are not good enough for sentiment.** Haiku would save about
+  another $7/mo and get 4 in 10 complaint categories wrong. It stays on rumor extraction.
+- **Google shut down `gemini-2.5-flash` and `gemini-2.5-pro` on 2026-12-01** and answers those ids
+  with 3.5 Flash-Lite and 3.8 Flash. Spillover now names `gemini-helium` (effort low), and
+  `check-gemini-self-bias` uses `gemini-4-carbon` as its oracle.
+- `gemini-3.8-flash` doubles to $1.50 / $7.50 on 2027-01-01.
+- **Eval tool:** new `live` action (the only one that takes `gemini-*`), `format` per arm, chunked
+  loading (400 ids overflowed the URL). Two overlapping submits lost 3 of 15 requests to each
+  other's fetch swap, which voided one arm; captures now queue. Don't run `submit` while a
+  `live` run is going: the swap is global to the isolate.
+- Removed `classifyPost`, `classifyBatch` and their two untargeted prompts: no production callers.
+
 ## 2026-12-11 (late) — icedritual tracked, and the four things that kept his posts out
 
 David asked for the X account `icedritual` to be included properly. The account is

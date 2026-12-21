@@ -22,7 +22,7 @@ const STEPS = [
   },
   {
     title: "Read",
-    body: "GPT-6.2 Sol drops off-topic posts and marks the rest positive, neutral or negative. Negative posts also get one of 12 complaint types.",
+    body: "GPT-6.1 Sol drops off-topic posts and marks the rest positive, neutral or negative. Negative posts also get one of 12 complaint types.",
   },
   {
     title: "Score",

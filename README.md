@@ -52,7 +52,7 @@ LLM Vibes collects posts from those five sources, labels the sentiment of each o
 | Charts | In-house SVG |
 | State | TanStack React Query 5 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
-| Sentiment AI | GPT-6.2 Sol via the OpenAI API, with Gemini as a fallback (switch providers with `CLASSIFIER_MODEL`) |
+| Sentiment AI | GPT-6.1 Sol via the OpenAI API, with Gemini as a fallback (switch providers with `CLASSIFIER_MODEL`) |
 
 ## Getting Started
 

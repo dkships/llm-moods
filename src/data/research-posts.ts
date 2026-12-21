@@ -212,7 +212,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "how-llm-vibes-classifies-sentiment",
     title: "How LLM Vibes classifies sentiment",
     publishedAt: "2026-04-25",
-    updatedAt: "2026-12-10",
+    updatedAt: "2026-12-21",
     summary:
       "How the pipeline goes from scraped post to daily score: five sources, one LLM grader, a fixed-mix 0–100 score that holds each source at its usual share, and the limitations I know about.",
     metaDescription:

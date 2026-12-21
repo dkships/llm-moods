@@ -143,21 +143,20 @@ const HowLlmVibesClassifiesSentimentBody = () => (
     <p>
       A post that matches more than one model is graded separately for each, with a prompt that names the
       target model. In <em>“I switched from ChatGPT to Claude and it's so much better”</em>, the post is
-      positive for Claude and negative for ChatGPT. That example is in the prompt itself. The repo still holds two
-      older prompts that don't name a target; production uses only the targeted one.
+      positive for Claude and negative for ChatGPT. That example is in the prompt itself.
     </p>
 
     <h2>How sentiment gets classified</h2>
     <p>
-      Every attributed post goes to <strong>GPT-6.2 Sol</strong> (<code>gpt-6.2-sol</code>) through OpenAI's
+      Every attributed post goes to <strong>GPT-6.1 Sol</strong> (<code>gpt-6.1-sol</code>) through OpenAI's
       Chat Completions API, in batches of 20, at low reasoning effort, with the first 2,000 characters of each
       post. The provider is a config switch. <code>CLASSIFIER_MODEL</code> routes <code>claude-*</code> ids to
       Anthropic, <code>gpt-*</code> ids to OpenAI and anything else to Gemini, so changing the classifier needs
-      no deploy. When an OpenAI call fails with a transient error, the drain retries those posts through Gemini
-      2.5 Flash so the queue doesn't stall.
+      no deploy. When an OpenAI call fails with a transient error, the drain retries those posts through
+      Google's Gemini Helium so the queue doesn't stall.
     </p>
     <p>
-      The classifier returns seven fields per post: <code>relevant</code>, <code>sentiment</code> (positive /
+      A post that isn't relevant gets only that verdict. A relevant one gets seven fields: <code>relevant</code>, <code>sentiment</code> (positive /
       negative / neutral), <code>complaint_category</code> (if negative), <code>praise_category</code> (one of 10
       if positive), <code>confidence</code> (0.0–1.0), <code>language</code>, and an{" "}
       <code>english_translation</code> if the post isn't in English.
@@ -312,12 +311,13 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       hours before, because Sol is stricter about relevance.
     </p>
     <p>
-      The classifier vendor is one of the tracked models. GPT-6.2 Sol is an OpenAI model grading posts about
+      The classifier vendor is one of the tracked models. GPT-6.1 Sol is an OpenAI model grading posts about
       ChatGPT, so a pro-ChatGPT lean is the risk I watch most. From June to August the grader was Claude Haiku
-      4.5, which pointed the same risk at Claude. Before switching to GPT-6.2 Sol, I ran 240 posts (60 per model,
-      all five sources) through it and compared the labels against Claude Opus 5.5 as a reference. They agreed
-      on sentiment for 90.8% of posts. That sample covers all four models, so it tests accuracy more than
-      self-preference.
+      4.5, which pointed the same risk at Claude. In December I
+      compared it with 300 recent posts labeled by the strongest model from each of three vendors (Claude Opus
+      5.6, GPT-6.3 Astra and Gemini 4 Carbon), taking the majority as the answer. GPT-6.1 Sol matched it on 96%
+      of posts and GPT-6.2 Sol, the grader before it, on 93%. A second set of 300 put the two about level. Those
+      samples cover all four models, so they test accuracy more than self-preference.
     </p>
     <p>
       The closer test came with the{" "}
@@ -330,7 +330,7 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       The reusable harness lives at <code>supabase/functions/check-gemini-self-bias</code>. It draws a
       stratified sample of up to 300 classified posts from the past 21 days (75 per model by default, with
       minimums for non-English and multi-model posts) and runs them through candidate models and a reference
-      grader (Gemini 2.5 Pro by default), or compares against the stored production labels. It reports sentiment
+      grader (Gemini 4 Carbon by default), or compares against the stored production labels. It reports sentiment
       and complaint agreement without writing public scores. Neither it nor the batch eval
       (<code>classifier-eval-batch</code>) runs on a schedule; I run them before trusting a classifier change.
     </p>
@@ -402,6 +402,7 @@ score = round((effective_positive / total_weight) × 100)`}</code>
         December 10: X back on the apidojo actor after thin runs from December 4 to 10; Gemini's own X lane;
         r/Bard and r/OpenAI added; the four busiest subreddits read twice a day.
       </li>
+      <li>December 21: back to GPT-6.1 Sol, which graded as well as 6.2 for about a third of the cost.</li>
     </ul>
     <p>
       The <a href="/research/claude-april-2026">Claude April 2026</a> and{" "}
