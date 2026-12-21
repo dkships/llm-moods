@@ -579,3 +579,56 @@ export function generationPairsFromSuccessions(
   pairs.sort((a, b) => b.deltaPts - a.deltaPts);
   return pairs;
 }
+
+// ---------------------------------------------------------------------------
+// Upstream text checks
+//
+// The snapshot is written as TypeScript and its labels reach commit messages
+// and issue bodies, so text fetched from ship-sense must match a plain format
+// before it is used. A mismatch fails the sync; nothing is cleaned up silently.
+
+const BENCH_VERSION = /^v\d+(?:\.\d+){0,3}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const RUN_ID = /^\d{4}-\d{2}-\d{2}(?:-v\d+(?:\.\d+){0,3})?$/;
+const PLAIN_LABEL = /^[\p{L}\p{N}][\p{L}\p{N} ._+:()/-]{0,79}$/u;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** The text fields the sync reads from one ledger run. */
+export interface UpstreamRunText {
+  run_id: unknown;
+  version?: unknown;
+  run_date?: unknown;
+  updated?: unknown;
+  models: { name: unknown; label: unknown; bench_version?: unknown }[];
+}
+
+function assertFormat(value: unknown, format: RegExp, field: string): void {
+  if (typeof value !== "string" || !format.test(value)) {
+    throw new Error(`[ship-sense-derive] ${field} has an unexpected format: ${JSON.stringify(value)}`);
+  }
+}
+
+/** Throw unless every text field of the run matches its expected format. */
+export function assertRunText(run: UpstreamRunText): void {
+  assertFormat(run.run_id, RUN_ID, "run_id");
+  assertFormat(run.version, BENCH_VERSION, "version");
+  if (run.run_date != null) {
+    assertFormat(run.run_date, ISO_DATE, "run_date");
+  }
+  if (run.updated != null) {
+    assertFormat(run.updated, ISO_DATE, "updated");
+  }
+
+  for (const model of run.models) {
+    assertFormat(model.name, PLAIN_LABEL, "model name");
+    assertFormat(model.label, PLAIN_LABEL, "model label");
+    if (model.bench_version != null) {
+      assertFormat(model.bench_version, BENCH_VERSION, "bench_version");
+    }
+  }
+}
+
+/** True when the bytes start with the PNG signature. */
+export function isPng(bytes: Uint8Array): boolean {
+  return PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
+}

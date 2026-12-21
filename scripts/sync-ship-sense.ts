@@ -43,9 +43,11 @@ import { join, resolve } from "node:path";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  assertRunText,
   decisiveRule,
   floorValue,
   generationPairsFromSuccessions,
+  isPng,
   matrixWinner,
   orientPair,
   parseModelsYaml,
@@ -151,6 +153,7 @@ async function main() {
 
   const ledger = JSON.parse(leaderboardText);
   const run = ledger.runs[ledger.runs.length - 1];
+  assertRunText(run);
   const models: RunModel[] = run.models;
   const registry = parseModelsYaml(modelsYamlText);
   if (registry.size === 0) fail("models.yaml scanner matched no entries");
@@ -350,6 +353,7 @@ async function main() {
   const seen = new Set([...succ].map(([p, c]) => `${p}>>>${c}`));
   for (const priorRun of previousBenchSnapshots(ledger.runs as LedgerRun[])) {
     if (!priorRun.version) continue;
+    assertRunText(priorRun);
     const archivedText = await fetchOptionalText(
       `docs/history/${priorRun.version}/docs/pairwise.json`,
     );
@@ -460,9 +464,10 @@ export const SHIP_SENSE_TEASER_RUN = ${emit({
   if (dryRun) {
     console.log("[sync-ship-sense] --dry-run: no files written");
   } else {
+    const card = await fetchBinary("docs/card.png");
+    if (!isPng(card)) fail("docs/card.png is not a PNG file");
     writeFileSync(join(ROOT, "src/data/ship-sense-snapshot.ts"), snapshot);
     writeFileSync(join(ROOT, "src/data/ship-sense-teaser.ts"), teaserModule);
-    const card = await fetchBinary("docs/card.png");
     mkdirSync(join(ROOT, "public/benchmark"), { recursive: true });
     writeFileSync(join(ROOT, "public/benchmark/og.png"), card);
     console.log(`[sync-ship-sense] wrote snapshot, teaser, og.png (${card.length} bytes)`);
