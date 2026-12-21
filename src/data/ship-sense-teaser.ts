@@ -5,22 +5,22 @@ import type { ShipSenseTeaserRow } from "./ship-sense";
 
 export const SHIP_SENSE_TEASER: ShipSenseTeaserRow[] = [
   {
+    "label": "Claude Opus 5.6",
+    "score": 97.1
+  },
+  {
     "label": "Claude Fable 5.2",
     "score": 96.8
   },
   {
-    "label": "Claude Opus 5.5",
-    "score": 95.4
-  },
-  {
-    "label": "GPT-6.3 Astra",
-    "score": 94.9
+    "label": "Claude Sonnet 5.6",
+    "score": 95.3
   }
 ];
 
 export const SHIP_SENSE_TEASER_RUN = {
   "version": "v4.12",
   "bankItems": 100,
-  "modelCount": 77,
+  "modelCount": 79,
   "currentCount": 24
 };
