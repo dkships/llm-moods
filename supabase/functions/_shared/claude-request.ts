@@ -5,13 +5,13 @@
 //   model                         forced tool_choice   effort   thinking default
 //   claude-haiku-4-5 (and older)  ok                   400      off
 //   claude-haiku-5-5              ok, skips thinking   ok       adaptive, on
-//   claude-sonnet-5-5 / opus-5-5  400                  ok       adaptive, on
-//   claude-fable-5-1 / mythos-5-1 400                  ok       adaptive, on
+//   sonnet / opus 5-5, 5-6        400                  ok       adaptive, on
+//   fable / mythos 5-1, 5-2       400                  ok       adaptive, on
 //
 // Every model on this list rejects non-default temperature/top_p/top_k and
 // assistant prefill, so neither is ever sent.
 
-const FORCED_TOOL_REJECTED = /^claude-(opus-5-5|sonnet-5-5|fable-5-1|mythos-5-1)/;
+const FORCED_TOOL_REJECTED = /^claude-(opus-5-[56]|sonnet-5-[56]|fable-5-[12]|mythos-5-[12])/;
 const EFFORT_SUPPORTED = /^claude-(haiku-5|sonnet-5|opus-5|fable|mythos|opus-4-[5-9]|sonnet-4-6)/;
 
 // Thinking shares max_tokens with the tool call, so a thinking model needs
@@ -67,7 +67,8 @@ export function claudeBudgetFields(
 }
 
 export type ToolInputRead =
-  | { input: Record<string, unknown> }
+  // `truncated` marks a call cut off at max_tokens: its last entries are missing.
+  | { input: Record<string, unknown>; truncated?: true }
   | { failure: string; kind: "refusal" | "truncated" | "no_tool_call" };
 
 // Read the tool call by block type, never by position: a thinking model's
@@ -90,7 +91,7 @@ export function readToolInput(data: unknown, toolName: string): ToolInputRead {
   }) as { input: Record<string, unknown> } | undefined;
 
   if (toolUse) {
-    return { input: toolUse.input };
+    return stopReason === "max_tokens" ? { input: toolUse.input, truncated: true } : { input: toolUse.input };
   }
   if (stopReason === "max_tokens") {
     return { failure: `max_tokens before a ${toolName} call`, kind: "truncated" };

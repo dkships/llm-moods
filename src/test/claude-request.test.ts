@@ -25,7 +25,7 @@ describe("claudeToolChoice", () => {
   });
 
   it("falls back to auto on models that 400 on forced tool_choice", () => {
-    for (const model of ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"]) {
+    for (const model of ["claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1", "claude-sonnet-5-6", "claude-opus-5-6", "claude-fable-5-2"]) {
       expect(claudeToolChoice(model, TOOL, "forced")).toEqual({ type: "auto" });
     }
   });
@@ -79,6 +79,16 @@ describe("readToolInput", () => {
     expect(readToolInput({ stop_reason: "max_tokens", content: thinkingOnly }, TOOL)).toMatchObject({ kind: "truncated" });
     expect(readToolInput({ stop_reason: "end_turn", content: [{ type: "text", text: "{}" }] }, TOOL))
       .toMatchObject({ kind: "no_tool_call" });
+  });
+});
+
+describe("cut-off tool calls", () => {
+  it("flags a call that hit max_tokens, since its last entries are missing", () => {
+    const read = readToolInput({
+      stop_reason: "max_tokens",
+      content: [{ type: "tool_use", name: TOOL, input: { posts: [] } }],
+    }, TOOL);
+    expect(read).toEqual({ input: { posts: [] }, truncated: true });
   });
 });
 
