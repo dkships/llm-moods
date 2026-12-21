@@ -33,6 +33,7 @@ const ResearchPostPage = () => {
       "@type": "Article",
       headline: post.title,
       description: post.summary,
+      ...(post.ogImage ? { image: `https://llmvibes.ai${post.ogImage}` } : {}),
       datePublished: post.publishedAt,
       dateModified: post.updatedAt ?? post.publishedAt,
       url,
