@@ -124,10 +124,11 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
 
   const vendorName = VENDOR_LABEL[vendor] ?? vendor;
 
-  const correlatedEvents = useMemo(() => {
-    if (!data?.events?.length) return [];
-    return correlateStatusWithAnomalies(data.events, anomalies ?? [], modelSlug);
-  }, [data?.events, anomalies, modelSlug]);
+  const events = data?.events;
+  const correlatedEvents = useMemo(
+    () => (events?.length ? correlateStatusWithAnomalies(events, anomalies ?? [], modelSlug) : []),
+    [events, anomalies, modelSlug],
+  );
   const visibleEvents = correlatedEvents.slice(0, VISIBLE_EVENT_LIMIT);
 
   return (

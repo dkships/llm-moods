@@ -52,14 +52,13 @@ const NavBar = () => {
   const { pathname } = useLocation();
   const toggle = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // The page the phone menu was opened on. Any navigation, including the
+  // browser's back button, changes the path and so closes the menu.
+  const [menuOpenedOn, setMenuOpenedOn] = useState<string | null>(null);
+  const isMenuOpen = menuOpenedOn === pathname;
+  const closeMenu = () => setMenuOpenedOn(null);
   const items = NAV_ITEMS.filter((item) => item.to !== "/research" || RESEARCH_POSTS.length > 0);
   const activeItem = items.find((item) => item.isActive(pathname));
-
-  // A new page closes the phone menu.
-  useEffect(() => {
-    setIsMenuOpen(false);
-  }, [pathname]);
 
   // Escape closes it too.
   useEffect(() => {
@@ -68,7 +67,7 @@ const NavBar = () => {
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsMenuOpen(false);
+        setMenuOpenedOn(null);
         toggle.current?.focus();
       }
     };
@@ -92,7 +91,7 @@ const NavBar = () => {
     <header
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          setIsMenuOpen(false);
+          closeMenu();
         }
       }}
       className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85"
@@ -145,7 +144,7 @@ const NavBar = () => {
           aria-expanded={isMenuOpen}
           aria-controls={menuId}
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          onClick={() => setIsMenuOpen((open) => !open)}
+          onClick={() => setMenuOpenedOn(isMenuOpen ? null : pathname)}
           className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 text-mono-cap text-text-secondary transition-colors hover:text-foreground md:hidden ${FOCUS_RING}`}
         >
           {activeItem ? <span className="text-foreground">{activeItem.label}</span> : <span>Menu</span>}
@@ -161,7 +160,7 @@ const NavBar = () => {
                 <Link
                   to={item.to}
                   onClick={() => {
-                    setIsMenuOpen(false);
+                    closeMenu();
                     if (pathname === item.to) {
                       toggle.current?.focus();
                     }
