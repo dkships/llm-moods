@@ -152,13 +152,12 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
 
 const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
   const placeholderRef = useRef<HTMLDivElement>(null);
-  const [shouldMount, setShouldMount] = useState(false);
+  // Without an observer to wait for, mount straight away.
+  const [shouldMount, setShouldMount] = useState(() => typeof IntersectionObserver === "undefined");
 
   useEffect(() => {
     const element = placeholderRef.current;
-    if (!element) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setShouldMount(true);
+    if (!element || shouldMount) {
       return;
     }
 
@@ -173,7 +172,7 @@ const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [shouldMount]);
 
   if (shouldMount) return <EmbeddedModelChartContent {...props} />;
 

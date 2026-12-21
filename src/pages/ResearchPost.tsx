@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Download } from "lucide-react";
-import { Suspense, useMemo } from "react";
+import { createElement, Suspense, useMemo } from "react";
 import useHead from "@/hooks/useHead";
 import Tag from "@/components/Tag";
 import { controlPill } from "@/components/ControlPill";
@@ -169,7 +169,8 @@ const ResearchPostPage = () => {
                     </div>
                   }
                 >
-                  <Body />
+                  {/* A lazy component from the registry, created once at module level. */}
+                  {createElement(Body)}
                 </Suspense>
               </div>
 
