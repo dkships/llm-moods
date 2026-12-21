@@ -1,13 +1,39 @@
-import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import ModelScores from "@/components/ModelScores";
-import SectionHeader from "@/components/SectionHeader";
+import { controlPill } from "@/components/ControlPill";
 import useHead from "@/hooks/useHead";
+import { answerBadDay } from "@/lib/vibe-copy";
+import { keepModelNamesWhole } from "@/lib/title-format";
+import { RESEARCH_POSTS } from "@/data/research-posts";
 // Teaser-only generated module — Index is in the entry chunk, and importing
 // the full snapshot here would hoist the whole lineup into the entry bundle
 // (a module shared with the lazy /benchmark chunk isn't split per-export).
 import { SHIP_SENSE_TEASER, SHIP_SENSE_TEASER_RUN } from "@/data/ship-sense-teaser";
+
+const LATEST_RESEARCH_COUNT = 3;
+const LATEST_RESEARCH = [...RESEARCH_POSTS]
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  .slice(0, LATEST_RESEARCH_COUNT);
+
+const STEPS = [
+  {
+    title: "Collect",
+    body: "Posts about each model come in through the day from Reddit, Hacker News, Bluesky, X and App Store reviews.",
+  },
+  {
+    title: "Read",
+    body: "GPT-6.2 Sol marks each post positive, neutral or negative, and sorts complaints into 12 topics.",
+  },
+  {
+    title: "Score",
+    body: "Each model gets a daily score from 0 to 100. Every source keeps its usual share, so one busy site can't swing it.",
+  },
+];
+
+const TEXT_LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-md text-body text-foreground underline decoration-track underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const SECTION_CLASS = "container grid gap-x-12 gap-y-6 py-12 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]";
 
 const Index = () => {
   useHead({
@@ -18,131 +44,92 @@ const Index = () => {
 
   return (
     <>
-      {/* Hero */}
-      <section className="hero-backdrop py-9 sm:py-12 lg:py-16">
-        <div className="container flex flex-col items-center text-center">
-          <p className="mb-4 text-mono-cap text-text-tertiary">Community sentiment, measured daily</p>
-          <h1 className="text-hero text-foreground">
-            Is your AI having<br />
-            a <span className="text-primary glow-text">bad day</span>?
-          </h1>
-          <p className="mt-4 max-w-xl text-balance text-body text-text-secondary">
-            A daily read on how the community feels about each model.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-1 sm:gap-4">
-            <Button asChild size="lg" variant="outline" className="min-h-12 gap-2 px-4 sm:px-8 rounded-lg border-foreground bg-foreground text-meta text-background hover:bg-foreground/90 hover:text-background">
-              <Link to="/dashboard">
-                Check the Vibes
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="ghost" className="min-h-12 rounded-lg px-3 sm:px-8 text-meta text-text-secondary hover:text-foreground">
-              <Link to="/compare">Compare models</Link>
-            </Button>
-          </div>
-          <p className="mt-5 text-balance text-mono-cap text-text-tertiary">
-            Independent · 100%&nbsp;automated · open&nbsp;source
-          </p>
-        </div>
-      </section>
-
-      {/* Live Vibes Preview */}
-      <section className="border-y border-border bg-card/20">
-        <div className="container py-7 sm:py-10">
-          <ModelScores header={(updated) => (
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 className="text-section text-foreground">Live model scores</h2>
-              <span className="text-meta text-text-tertiary">
-                {updated ?? "Updated throughout the day"}
-              </span>
-            </div>
-          )} />
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section>
-            <div className="container py-14 sm:py-20">
-              <SectionHeader title="How it works" className="mb-6 sm:mb-8" />
-              <ol className="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3">
-                {[
-                  {
-                    title: "Scrape",
-                    body: "Reddit, Hacker News, Bluesky, X/Twitter, and App Store reviews checked throughout the day.",
-                  },
-                  {
-                    title: "Classify",
-                    body: "Each post sentiment-labeled by GPT-6.2 Sol into 12 complaint categories.",
-                  },
-                  {
-                    title: "Score",
-                    body: "A 0–100 daily score per model, each source held at its usual share. Higher means happier users.",
-                  },
-                ].map((step, i) => (
-                  <li key={step.title} className="border-t border-border pt-6 text-left">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-mono-cap text-text-tertiary">0{i + 1}</span>
-                      <p className="text-section text-foreground">{step.title}</p>
-                    </div>
-                    <p className="mt-2.5 text-body text-text-secondary">
-                      {step.body}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-8 text-meta text-text-tertiary">
-                <Link
-                  to="/research/how-llm-vibes-classifies-sentiment"
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  Read the full methodology
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+      {/* The question, its answer from live scores, and the scores themselves. */}
+      <section className="container pb-10 pt-10 sm:pb-14 sm:pt-16">
+        <ModelScores
+          header={({ models, updated }) => (
+            <div className="mb-10 sm:mb-14">
+              <h1 className="max-w-[11ch] text-hero text-foreground sm:max-w-none">Is your AI having a bad day?</h1>
+              {/* Two lines are held while scores load so the board stays put. */}
+              <p className="mt-5 min-h-[2.9em] max-w-[46ch] text-pretty text-lead text-text-secondary sm:mt-6">
+                {answerBadDay(models) ?? "We read what people post about each model and score it from 0 to 100, every day."}
               </p>
+              <p className="sr-only" role="status">{updated}</p>
             </div>
+          )}
+        />
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Link to="/dashboard" className={controlPill()}>See the complaints</Link>
+          <Link to="/compare" className={controlPill()}>Compare two models</Link>
+        </div>
       </section>
 
-      {/* Ship Sense benchmark teaser — vibes track how models feel; the
-          benchmark measures how they judge. Same border-y strip treatment as
-          the live preview, same numbered-list grammar as "How it works". */}
-      <section className="border-t border-border bg-card/20">
-        <div className="container py-10 sm:py-12">
-          <div className="mb-5 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <h2 className="text-section text-foreground">Ship Sense benchmark</h2>
-            <span className="text-mono-cap text-text-tertiary">
-              {SHIP_SENSE_TEASER_RUN.version} · {SHIP_SENSE_TEASER_RUN.currentCount} current models
-            </span>
+      <section className="border-t border-border" aria-labelledby="landing-research">
+        <div className={SECTION_CLASS}>
+          <div>
+            <h2 id="landing-research" className="text-page text-foreground">Research</h2>
+            <p className="mt-3 max-w-[42ch] text-body text-text-secondary">
+              What the scores showed around launches, outages and quality drops.
+            </p>
+            <Link to="/research" className={`mt-2 ${TEXT_LINK_CLASS}`}>All research</Link>
           </div>
-          <p className="max-w-2xl text-body text-text-secondary">
-            Vibes track how models feel to their users. Ship Sense measures how
-            they judge: {SHIP_SENSE_TEASER_RUN.bankItems} real product decisions, scored
-            on what a model refuses to build, what it won't claim from thin
-            evidence, and whether it holds a call under pressure.
-          </p>
-          <ol className="mt-6 grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3">
-            {SHIP_SENSE_TEASER.map((m, i) => (
-              <li key={m.label} className="border-t border-border pt-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <div className="flex min-w-0 items-baseline gap-3">
-                    <span className="text-mono-cap text-text-tertiary">0{i + 1}</span>
-                    <p className="text-section text-foreground">{m.label}</p>
-                  </div>
-                  <span className="text-meta font-semibold text-foreground">
-                    {m.score.toFixed(1)}
-                  </span>
-                </div>
+          <ul className="divide-y divide-border">
+            {LATEST_RESEARCH.map((post) => (
+              <li key={post.slug} className="py-5 first:pt-0 last:pb-0 lg:first:pt-2">
+                <Link
+                  to={`/research/${post.slug}`}
+                  className="block max-w-[52ch] rounded-md text-section text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  {keepModelNamesWhole(post.title)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-t border-border" aria-labelledby="landing-how">
+        <div className={SECTION_CLASS}>
+          <div>
+            <h2 id="landing-how" className="text-page text-foreground">How the score works</h2>
+            <Link to="/research/how-llm-vibes-classifies-sentiment" className={`mt-2 ${TEXT_LINK_CLASS}`}>
+              Read the full method
+            </Link>
+          </div>
+          <ol className="divide-y divide-border">
+            {STEPS.map((step) => (
+              <li key={step.title} className="grid gap-x-8 gap-y-1 py-5 first:pt-0 last:pb-0 sm:grid-cols-[6rem_minmax(0,1fr)] lg:first:pt-2">
+                <h3 className="text-section text-foreground">{step.title}</h3>
+                <p className="max-w-[60ch] text-body text-text-secondary">{step.body}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-meta text-text-tertiary">
-            <Link
-              to="/benchmark"
-              className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              Full leaderboard
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </div>
+      </section>
+
+      {/* Vibes track how models feel to use; Ship Sense tests how they judge. */}
+      <section className="border-t border-border" aria-labelledby="landing-benchmark">
+        <div className={SECTION_CLASS}>
+          <div>
+            <h2 id="landing-benchmark" className="text-page text-foreground">Ship Sense benchmark</h2>
+            <p className="mt-3 max-w-[46ch] text-body text-text-secondary">
+              Vibes show how people feel about a model. Ship Sense tests its product judgment
+              on {SHIP_SENSE_TEASER_RUN.bankItems} real decisions: what it refuses to build, what it won't claim
+              from thin evidence, and whether it holds a call under pressure.
+            </p>
+            <Link to="/benchmark" className={`mt-2 ${TEXT_LINK_CLASS}`}>
+              See all {SHIP_SENSE_TEASER_RUN.currentCount} models
             </Link>
-          </p>
+          </div>
+          <ol className="divide-y divide-border">
+            {SHIP_SENSE_TEASER.map((m, i) => (
+              <li key={m.label} className="flex items-baseline gap-4 py-5 first:pt-0 last:pb-0 lg:first:pt-2">
+                <span className="w-4 text-body tabular-nums text-text-tertiary">{i + 1}</span>
+                <span className="min-w-0 flex-1 text-section text-foreground">{m.label}</span>
+                <span className="text-section tabular-nums text-foreground">{m.score.toFixed(1)}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </>

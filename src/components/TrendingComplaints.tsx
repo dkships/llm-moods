@@ -114,7 +114,7 @@ const TrendingComplaints = () => {
       <Surface>
         <SectionHeader title="Trending complaints" />
         <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-          Couldn't load complaint trends.
+          Complaint trends didn't load. Refresh the page to try again.
         </p>
       </Surface>
     );
@@ -134,7 +134,7 @@ const TrendingComplaints = () => {
     <Surface>
       <SectionHeader
         title="Trending complaints"
-        action={<span className="text-mono-cap text-text-tertiary">vs prior week</span>}
+        action={<span className="text-meta text-text-tertiary">This week against last week</span>}
       />
 
       <div className="mt-2">

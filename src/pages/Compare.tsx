@@ -6,7 +6,7 @@ import SectionHeader from "@/components/SectionHeader";
 import PageHeader from "@/components/PageHeader";
 import FilterChip from "@/components/FilterChip";
 import ModelCard from "@/components/ModelCard";
-import ChatterPost from "@/components/ChatterPost";
+import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
 import BarList from "@/components/BarList";
 import useHead from "@/hooks/useHead";
 import {
@@ -185,14 +185,14 @@ function RecentPostsCell({ model }: { model: ModelWithVibes }) {
           Couldn't load posts.
         </p>
       ) : isLoading ? (
-        <div className="space-y-3" role="status" aria-live="polite">
+        <div className={POST_LIST_CLASS} role="status" aria-live="polite">
           <span className="sr-only">Loading {model.name} recent posts</span>
           {Array.from({ length: RECENT_POSTS_LIMIT }).map((_, i) => <ChatterSkeleton key={i} />)}
         </div>
       ) : recent.length > 0 ? (
-        <div className="space-y-3">
+        <div className={POST_LIST_CLASS}>
           {recent.map((post) => (
-            <ChatterPost key={post.id} post={post} hideModel />
+            <ChatterPost key={post.id} post={post} hideModel layout="stacked" />
           ))}
         </div>
       ) : (
@@ -258,7 +258,7 @@ const Compare = () => {
           </div>
         ) : modelsError ? (
           <Surface className="text-center" role="status" aria-live="polite">
-            <p className="text-section text-foreground">Model scores are unavailable</p>
+            <p className="text-section text-foreground">Model scores didn't load</p>
             <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
           </Surface>
         ) : !modelA || !modelB ? (
@@ -267,7 +267,7 @@ const Compare = () => {
           </Surface>
         ) : (
           <>
-            <Surface className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+            <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
               {(["a", "b"] as const).map((slot) => {
                 const [selected, taken] = slot === "a" ? [modelA, modelB] : [modelB, modelA];
                 const labelId = `compare-pick-${slot}`;
@@ -296,7 +296,7 @@ const Compare = () => {
                   </div>
                 );
               })}
-            </Surface>
+            </div>
 
             {/* One grid with shared row tracks (not two independent column
                 stacks): cells are emitted in A, B pairs per row (header,

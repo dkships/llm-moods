@@ -88,7 +88,7 @@ const StatusEventRow = memo(({ event }: { event: CorrelatedStatusEvent }) => {
                 {/* Severity and z-score are internal anomaly-detector terms;
                     they stay available on hover rather than in the label. */}
                 <Tag shape="pill" title={anomalyDetail(a)}>
-                  Possible overlap · {formatAnomalyDate(a.periodStart)}
+                  Score moved {formatAnomalyDate(a.periodStart)}
                 </Tag>
               </li>
             ))}
@@ -143,7 +143,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
             className="inline-flex min-h-11 items-center gap-1 rounded-md text-meta text-text-tertiary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             aria-label={`Open ${vendorName} status page`}
           >
-            status page
+            Status page
             <ExternalLink className="h-3 w-3" />
           </a>
         )}

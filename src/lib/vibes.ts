@@ -2,6 +2,7 @@ import {
   PUBLIC_COMPLAINT_LABELS,
   getPublicComplaintLabel,
 } from "@/shared/public-taxonomy";
+import { BAD_VIBES_MAX, MIXED_VIBES_MAX } from "@/lib/vibe-scale";
 
 // Single source of truth for sentiment colors. Per the UX polish rules,
 // sentiment hue may appear in exactly three places site-wide: the score
@@ -36,9 +37,9 @@ export const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function getVibeStatus(score: number) {
-  if (score <= 40) return { label: "Bad Vibes", color: SENTIMENT_HSL.bad };
-  if (score <= 65) return { label: "Mixed Signals", color: SENTIMENT_HSL.mixed };
-  return { label: "Good Vibes", color: SENTIMENT_HSL.good };
+  if (score <= BAD_VIBES_MAX) return { label: "Bad vibes", color: SENTIMENT_HSL.bad };
+  if (score <= MIXED_VIBES_MAX) return { label: "Mixed signals", color: SENTIMENT_HSL.mixed };
+  return { label: "Good vibes", color: SENTIMENT_HSL.good };
 }
 
 // Applies alpha to one of the SENTIMENT_HSL colors, e.g. "hsl(142 72% 50%)"

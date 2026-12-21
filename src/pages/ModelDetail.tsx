@@ -1,5 +1,4 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, lazy, Suspense } from "react";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -7,7 +6,9 @@ import NotFound from "@/pages/NotFound";
 import Surface from "@/components/Surface";
 import SectionHeader from "@/components/SectionHeader";
 import FilterChip from "@/components/FilterChip";
-import ChatterPost from "@/components/ChatterPost";
+import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
+import ScoreScale, { ScaleHeader } from "@/components/ScoreScale";
+import { trendText } from "@/lib/vibe-copy";
 import useHead from "@/hooks/useHead";
 import {
   useModelDetail, useVibesHistory, useComplaintBreakdown,
@@ -43,7 +44,6 @@ const ModelDetail = () => {
   const { data: allModels, isLoading: landingLoading, isError: landingError } = useModelsWithLatestVibes();
   const enriched = allModels?.find((m) => m.slug === slug);
   const prefetch = usePrefetchModelDetail();
-  const siblingModels = (allModels ?? []).filter((m) => m.slug !== slug);
 
   // Synthesize a model from the dashboard cache while useModelDetail is in flight.
   // This eliminates the full-page skeleton stutter on Dashboard → ModelDetail
@@ -64,15 +64,9 @@ const ModelDetail = () => {
 
 
   const latestScore = enriched?.latestScore ?? 50;
-  const trend = enriched?.trend ?? { direction: "up" as const, pts: 0 };
   const recentPosts7d = enriched?.recentPosts7d ?? enriched?.totalPosts ?? 0;
   const latestEligiblePosts = enriched?.eligiblePosts ?? 0;
   const failedPosts = enriched?.failedPosts ?? 0;
-  const metaParts = [
-    `${latestEligiblePosts.toLocaleString()} SCORED`,
-    `${recentPosts7d.toLocaleString()} COLLECTED`,
-    "7D",
-  ];
   const vibe = getVibeStatus(latestScore);
   const accent = getModelAccent(model);
 
@@ -218,126 +212,99 @@ const ModelDetail = () => {
     return { chartData: data, chartEvents: [] as ReturnType<typeof useChartEvents> };
   })();
 
-  const trendDown = !enriched?.isLatestCarryForward && !enriched?.isStale && trend.direction === "down";
-  const trendUp = !enriched?.isLatestCarryForward && !enriched?.isStale && trend.direction === "up";
-  const trendCaption = enriched?.isStale
-    ? "STALE SCORE"
-    : enriched?.isLatestCarryForward
-    ? "NO NEW POSTS"
-    : trendUp
-    ? `+${trend.pts} PTS FROM YESTERDAY`
-    : trendDown
-    ? `-${trend.pts} PTS FROM YESTERDAY`
-    : "FLAT FROM YESTERDAY";
+  const relatedPost = getResearchPostsForModel(slug ?? "")[0];
 
   return (
     <>
           {/* Model Header */}
           <section className="container page-intro">
-            <Link
-              to="/dashboard"
-              className="mb-5 inline-flex min-h-11 items-center gap-1.5 rounded-md text-meta text-text-tertiary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Dashboard
-            </Link>
-            <Surface className="grid items-end gap-x-8 sm:grid-cols-[1fr_auto] sm:p-8">
-              <div>
-                {enriched && <p className="text-mono-cap text-text-tertiary">{vibe.label}</p>}
-                <div className="mt-2 flex items-center gap-3">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: accent }} />
-                  <h1 className="text-page text-foreground">{model.name}</h1>
+            <nav aria-label="Models" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mb-10 [&::-webkit-scrollbar]:hidden">
+              <ul className="flex min-w-max gap-1 border-b border-border">
+                {(allModels ?? []).map((m) => (
+                  <li key={m.slug}>
+                    <Link
+                      to={`/model/${m.slug}`}
+                      onMouseEnter={() => prefetch(m.slug, m.id)}
+                      aria-current={m.slug === slug ? "page" : undefined}
+                      className={`relative inline-flex min-h-11 items-center px-3 text-mono-cap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                        m.slug === slug
+                          ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-foreground"
+                          : "text-text-secondary hover:text-foreground"
+                      }`}
+                    >
+                      {m.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+              <div className="flex items-end justify-between gap-6">
+                <div className="min-w-0">
+                  <h1 className="flex items-center gap-3 text-page text-foreground">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />
+                    {model.name}
+                  </h1>
+                  {enriched && (
+                    <p className="mt-2 text-body text-text-secondary">
+                      {vibe.label}
+                      <span className="block text-text-tertiary">{trendText(enriched)}</span>
+                    </p>
+                  )}
                 </div>
+                {enriched && (
+                  <p className="text-score-xl" style={{ color: vibe.color }}>
+                    {latestScore}
+                    <span className="sr-only"> out of 100</span>
+                  </p>
+                )}
               </div>
               {enriched ? (
-                <>
-                  <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3 sm:mt-0">
-                    <p className="flex items-baseline gap-3">
-                      <span className="text-score sm:text-score-xl" style={{ color: vibe.color }}>
-                        {latestScore}
-                      </span>
-                      <span className="text-meta text-text-tertiary">/ 100</span>
-                    </p>
-                    <p className={`pb-2 text-mono-cap text-text-secondary`}>{trendCaption}</p>
-                  </div>
-                  <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:col-span-2 text-mono-cap text-text-tertiary">
-                    <span>{metaParts.join(" · ")}</span>
-                    {enriched?.isStale && (
-                      <Tag tone="warning" shape="pill" title="Score not refreshed with new posts recently">
-                        Stale
-                      </Tag>
+                <div>
+                  <ScaleHeader />
+                  <ScoreScale score={latestScore} history={enriched.sparkline} muted={enriched.isStale} className="h-10" />
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-text-tertiary">
+                    <span>
+                      {`${latestEligiblePosts.toLocaleString()} posts scored today, ${recentPosts7d.toLocaleString()} collected this week`}
+                    </span>
+                    {enriched.isStale && (
+                      <Tag tone="warning" title="Score not refreshed with new posts recently">Stale</Tag>
                     )}
-                    {enriched?.scoreBasisStatus === "thin_sample" && (
-                      <Tag tone="warning" shape="pill" title="Today's score rests on a small number of high-confidence posts">
-                        Low sample
-                      </Tag>
+                    {enriched.scoreBasisStatus === "thin_sample" && (
+                      <Tag tone="warning" title="Today's score rests on a small number of high-confidence posts">Few posts</Tag>
                     )}
                     {failedPosts > 0 && (
-                      <Tag tone="warning" shape="pill" title="Posts that couldn't be classified after several attempts">
-                        {failedPosts.toLocaleString()} abandoned
+                      <Tag tone="warning" title="Posts that couldn't be classified after several attempts">
+                        {failedPosts.toLocaleString()} couldn't be read
                       </Tag>
                     )}
                   </div>
-                </>
+                </div>
               ) : landingError ? (
-                <p className="mt-4 text-body text-text-secondary">Live score unavailable right now.</p>
+                <p className="text-body text-text-secondary">The live score didn't load. Refresh the page to try again.</p>
               ) : (
-                <div className="mt-4 space-y-3" role="status" aria-live="polite">
-                  <Shimmer className="h-14 w-32" />
-                  <Shimmer className="h-4 w-52" />
+                <div className="space-y-3" role="status" aria-live="polite">
+                  <Shimmer className="h-10 w-full" />
+                  <Shimmer className="h-5 w-52" />
                 </div>
               )}
-              {siblingModels.length > 0 && (
-                <div className="mt-6 flex flex-wrap items-center gap-x-3 sm:col-span-2 border-t border-border pt-3 text-meta text-text-tertiary">
-                  <span>Also tracking:</span>
-                  {siblingModels.map((m, i) => (
-                    <span key={m.slug} className="inline-flex items-center gap-3">
-                      <Link
-                        to={`/model/${m.slug}`}
-                        onMouseEnter={() => prefetch(m.slug, m.id)}
-                        className="inline-flex min-h-11 items-center rounded-md text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                      >
-                        {m.name}
-                      </Link>
-                      {i < siblingModels.length - 1 && <span aria-hidden="true">·</span>}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </Surface>
+            </div>
           </section>
 
-          {/* Recent incident analysis — only when a research post references this model */}
-          {(() => {
-            const relatedPosts = getResearchPostsForModel(slug ?? "");
-            if (relatedPosts.length === 0) return null;
-            const featured = relatedPosts[0];
-            return (
-              <section className="container pb-6">
+          {relatedPost && (
+            <section className="container pb-8">
+              <p className="border-y border-border py-4 text-body text-text-secondary">
+                From our research:{" "}
                 <Link
-                  to={`/research/${featured.slug}`}
-                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  to={`/research/${relatedPost.slug}`}
+                  className="rounded-md text-foreground underline decoration-track underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  <Surface
-                    as="article"
-                    size="compact"
-                    elevation="lift"
-                    className="flex items-center gap-4 sm:gap-5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-mono-cap text-text-tertiary">
-                        Recent incident analysis
-                      </p>
-                      <p className="mt-1 text-section text-foreground">
-                        {featured.title}
-                      </p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-text-tertiary" aria-hidden="true" />
-                  </Surface>
+                  {relatedPost.title}
                 </Link>
-              </section>
-            );
-          })()}
+              </p>
+            </section>
+          )}
 
           {/* Main Content: Two Columns */}
           <section className="container pb-12">
@@ -351,7 +318,7 @@ const ModelDetail = () => {
                 <Surface>
                   {historyError ? (
                     <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                      Couldn't load the chart.
+                      The chart didn't load. Refresh the page to try again.
                     </p>
                   ) : historyLoading ? (
                     <div role="status" aria-live="polite">
@@ -364,7 +331,7 @@ const ModelDetail = () => {
                     // panel renders a bare axis box that reads as broken.
                     // EmbeddedModelChart already guards the same case.
                     <>
-                      <SectionHeader title="Vibes over time" />
+                      <SectionHeader title="Score over time" />
                       <p className="py-8 text-center text-body text-text-tertiary">
                         No score data for this window.
                       </p>
@@ -378,7 +345,7 @@ const ModelDetail = () => {
                     </>
                   ) : (
                     <>
-                      <SectionHeader title="Vibes over time" />
+                      <SectionHeader title="Score over time" />
                       <div className="h-64">
                         <ErrorBoundary
                           fallback={
@@ -417,8 +384,8 @@ const ModelDetail = () => {
                                   {evt.endLabel ? "▬" : eventGlyph(evt.kind)}
                                 </span>
                                 <span className="text-text-secondary">{evt.title}</span>
-                                <span className="font-mono tabular-nums text-text-tertiary">
-                                  {evt.startLabel}{evt.endLabel ? ` → ${evt.endLabel}` : ""}
+                                <span className="text-text-tertiary">
+                                  {evt.startLabel}{evt.endLabel ? ` to ${evt.endLabel}` : ""}
                                 </span>
                               </li>
                             ))}
@@ -436,7 +403,7 @@ const ModelDetail = () => {
               <div className="space-y-6">
                 {hasMeaningfulSurfaceRows && (
                   <Surface>
-                    <SectionHeader title="Negative posts by surface" />
+                    <SectionHeader title="Where the negative posts come from" />
                     <BarList
                       ramp
                       max={100}
@@ -532,7 +499,7 @@ const ModelDetail = () => {
                 Couldn't load posts.
               </p>
             ) : postsLoading ? (
-              <div className="space-y-3" role="status" aria-live="polite">
+              <div className={POST_LIST_CLASS} role="status" aria-live="polite">
                 {Array.from({ length: 5 }).map((_, i) => <ChatterSkeleton key={i} />)}
               </div>
             ) : filteredPostsWithSurface.length === 0 && surfaceFilter !== "all" ? (
@@ -544,7 +511,7 @@ const ModelDetail = () => {
                 No posts in the last 7 days.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className={POST_LIST_CLASS}>
                 {filteredPostsWithSurface.map(({ post, surface }) => (
                   <ChatterPost
                     key={post.id}

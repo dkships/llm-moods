@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Rss } from "lucide-react";
+import { Rss } from "lucide-react";
 import Surface from "@/components/Surface";
 import PageHeader from "@/components/PageHeader";
 import SectionHeader from "@/components/SectionHeader";
 import useHead from "@/hooks/useHead";
-import Tag from "@/components/Tag";
 import { controlPill } from "@/components/ControlPill";
 import { RESEARCH_POSTS } from "@/data/research-posts";
 import { RESEARCH_SPARKLINES } from "@/data/research-sparklines";
@@ -42,15 +41,7 @@ const RESEARCH_INDEX_JSON_LD = {
 };
 
 const CARD_LINK_CLASS =
-  "block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const PostTags = ({ post }: { post: ResearchPost }) => (
-  <div className="mt-4 flex flex-wrap items-center gap-2">
-    {post.tags.slice(0, 3).map((tag) => (
-      <Tag key={tag} shape="pill">{tag}</Tag>
-    ))}
-  </div>
-);
+  "block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 // Older posts read as a table of contents: one row each, date in its own
 // column, no charts. The newest post above carries the page's one visual.
@@ -58,7 +49,7 @@ const ArchiveRow = ({ post }: { post: ResearchPost }) => (
   <li>
     <Link
       to={`/research/${post.slug}`}
-      className="block px-4 py-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-x-6"
+      className="block py-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-x-6"
     >
       <p className="text-meta text-text-tertiary md:pt-0.5">
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, "short")}</time>
@@ -74,7 +65,7 @@ const ArchiveRow = ({ post }: { post: ResearchPost }) => (
 const FeaturedPost = ({ post }: { post: ResearchPost }) => {
   const sparkline = RESEARCH_SPARKLINES[post.slug];
   return (
-    <Link to={`/research/${post.slug}`} className={CARD_LINK_CLASS}>
+    <Link to={`/research/${post.slug}`} className={`${CARD_LINK_CLASS} group`}>
       <Surface
         as="article"
         size="bare"
@@ -85,16 +76,13 @@ const FeaturedPost = ({ post }: { post: ResearchPost }) => {
           <p className="text-mono-cap text-text-tertiary">
             <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
           </p>
-          <h2 className="mt-3 text-page text-foreground">{keepModelNamesWhole(post.title)}</h2>
+          <h2 className="mt-3 text-page text-foreground underline-offset-4 group-hover:underline">{keepModelNamesWhole(post.title)}</h2>
           <p className="mt-4 text-body text-text-secondary">{post.summary}</p>
-          <PostTags post={post} />
-          <span className="mt-6 inline-flex items-center gap-2 text-meta text-foreground">
-            Read analysis <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </span>
+          
         </div>
         {sparkline && (
-          <div className="border-t border-border bg-background/40 p-4 sm:p-6 md:border-l md:border-t-0 md:p-8">
-            <ResearchSparkline data={sparkline} className="h-full" />
+          <div className="border-t border-border bg-background/40 p-4 sm:p-6 md:flex md:flex-col md:justify-center md:border-l md:border-t-0 md:p-8">
+            <ResearchSparkline data={sparkline} />
           </div>
         )}
       </Surface>
@@ -138,19 +126,16 @@ const ResearchIndex = () => {
           </section>
 
           <section className="container pb-12">
-            <SectionHeader title="Latest analysis" />
             <FeaturedPost post={posts[0]} />
 
             {posts.length > 1 && (
               <section className="mt-12" aria-label="Earlier research">
-                <SectionHeader title="More research" />
-                <Surface size="bare" className="overflow-hidden">
-                <ul className="divide-y divide-border">
+                <SectionHeader title="Earlier research" />
+                <ul className="divide-y divide-border border-y border-border">
                   {posts.slice(1).map((post) => (
                     <ArchiveRow key={post.slug} post={post} />
                   ))}
                 </ul>
-                </Surface>
               </section>
             )}
           </section>

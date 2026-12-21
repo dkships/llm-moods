@@ -15,7 +15,6 @@ const NotFound = () => {
   return (
         <section className="container flex min-h-[calc(100svh-14rem)] items-center justify-center py-16">
           <Surface className="w-full max-w-xl text-center sm:p-12">
-            <p className="mb-6 text-mono-cap text-text-tertiary">Off the radar</p>
             <h1 className="mb-6 text-score-xl text-foreground">404</h1>
             <p className="text-section text-text-secondary mb-8">
               This page doesn't exist.

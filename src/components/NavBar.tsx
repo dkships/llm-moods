@@ -77,13 +77,15 @@ const NavBar = () => {
   }, [isMenuOpen]);
 
   const desktopLinkClass = (active: boolean) =>
-    `inline-flex min-h-11 shrink-0 items-center rounded-md px-3 py-2 text-mono-cap transition-colors ${FOCUS_RING} ${
-      active ? "bg-primary/10 text-primary" : "text-text-secondary hover:bg-secondary/50 hover:text-foreground"
+    `relative inline-flex h-full shrink-0 items-center rounded-md px-3 text-mono-cap transition-colors ${FOCUS_RING} ${
+      active
+        ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-primary"
+        : "text-text-secondary hover:text-foreground"
     }`;
 
   const menuLinkClass = (active: boolean) =>
-    `flex min-h-11 items-center rounded-md px-3 text-mono-cap transition-colors ${FOCUS_RING} ${
-      active ? "bg-primary/10 text-primary" : "text-text-secondary hover:text-foreground"
+    `flex min-h-12 items-center rounded-md px-3 text-body font-medium transition-colors ${FOCUS_RING} ${
+      active ? "bg-secondary text-foreground" : "text-text-secondary hover:text-foreground"
     }`;
 
   return (
@@ -104,7 +106,7 @@ const NavBar = () => {
           aria-label="LLM Vibes"
           className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-md sm:gap-2 ${FOCUS_RING}`}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
             <SvgMark />
           </span>
           <span className="whitespace-nowrap text-section text-foreground">
@@ -113,7 +115,7 @@ const NavBar = () => {
         </Link>
 
         {/* Wide screens: every link in one row. */}
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex lg:gap-2">
+        <nav aria-label="Primary" className="hidden h-full items-center gap-1 md:flex lg:gap-2">
           {items.map((item) => (
             <Link
               key={item.to}
@@ -146,7 +148,7 @@ const NavBar = () => {
           onClick={() => setIsMenuOpen((open) => !open)}
           className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 text-mono-cap text-text-secondary transition-colors hover:text-foreground md:hidden ${FOCUS_RING}`}
         >
-          {activeItem ? <span className="text-primary">{activeItem.label}</span> : <span>Menu</span>}
+          {activeItem ? <span className="text-foreground">{activeItem.label}</span> : <span>Menu</span>}
           {isMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>

@@ -29,13 +29,12 @@ const Rumors = () => {
   const brand = new Map((models ?? []).map((m) => [m.slug, m]));
 
   // Concrete artifacts and vetted reporting lead; independent corroboration and
-  // recency break ties. The same score drives the relative card meter.
+  // recency break ties.
   const sorted = [...(rumors ?? [])].sort(
     (a, b) =>
       rumorStrengthScore(b) - rumorStrengthScore(a) ||
       (b.last_seen_at ?? "").localeCompare(a.last_seen_at ?? ""),
   );
-  const boardMax = Math.max(...sorted.map(rumorStrengthScore), 1);
 
   return (
     <>
@@ -48,7 +47,7 @@ const Rumors = () => {
 
           <section className="container pb-12">
             {isLoading ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-live="polite">
+              <div className="divide-y divide-border border-t border-border" role="status" aria-live="polite">
                 <span className="sr-only">Loading rumors…</span>
                 {Array.from({ length: 4 }).map((_, i) => (
                   <RumorCardSkeleton key={i} />
@@ -57,7 +56,7 @@ const Rumors = () => {
             ) : isError ? (
               <Surface className="max-w-2xl">
                 <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                  Couldn't load rumors right now. Refresh to try again.
+                  Rumors didn't load. Refresh the page to try again.
                 </p>
               </Surface>
             ) : sorted.length === 0 ? (
@@ -69,7 +68,7 @@ const Rumors = () => {
                 </p>
               </Surface>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="divide-y divide-border border-t border-border">
                 {sorted.map((rumor) => {
                   const m = brand.get(rumor.model_slug);
                   return (
@@ -78,11 +77,6 @@ const Rumors = () => {
                       rumor={rumor}
                       accent={getModelAccent(m)}
                       modelName={m?.name ?? MODEL_LABELS[rumor.model_slug] ?? rumor.model_slug}
-                      strengthPct={Math.round((rumorStrengthScore(rumor) / boardMax) * 100)}
-                      // A lone rumor would otherwise sit half-width with an
-                      // empty cell beside it; ResearchIndex spans its featured
-                      // card for the same reason.
-                      className={sorted.length === 1 ? "md:col-span-2" : undefined}
                     />
                   );
                 })}

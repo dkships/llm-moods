@@ -2,56 +2,44 @@ export const Shimmer = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-lg bg-secondary/35 ${className}`} />
 );
 
-// Match the model name, score, trend, sparkline, and complaint row so loading
-// preserves the card's visual rhythm.
+// Matches ModelCard: name, score, scale, then two notes.
 export const CardSkeleton = () => (
-  <div className="glass rounded-xl p-4 sm:p-6">
-    <div className="flex items-center justify-between gap-3">
-      <Shimmer className="h-[27px] w-28" />
-      <Shimmer className="h-4 w-4" />
-    </div>
-    <Shimmer className="mt-1 h-[18px] w-24" />
-    <div className="mt-4 flex items-end sm:mt-5 justify-between gap-3">
-      <Shimmer className="h-12 w-28" />
-      <Shimmer className="mb-1 h-[18px] w-14" />
-    </div>
-    <Shimmer className="mt-4 h-10 w-full" />
-    <Shimmer className="mt-3 h-[18px] w-24" />
-    <div className="mt-3 border-t border-border pt-3 sm:mt-4 sm:pt-4">
-      <Shimmer className="h-[26px] w-40" />
-    </div>
-  </div>
-);
-
-export const RumorCardSkeleton = () => (
-  <div className="glass space-y-4 rounded-xl p-5 sm:p-6">
-    <div className="flex justify-between">
-      <Shimmer className="h-3.5 w-24" />
-      <Shimmer className="h-3.5 w-28" />
-    </div>
-    <Shimmer className="h-6 w-40" />
-    <div className="space-y-2">
-      <Shimmer className="h-4 w-full" />
-      <Shimmer className="h-4 w-3/4" />
-    </div>
-    <Shimmer className="h-4 w-48" />
-    <div className="space-y-2 border-t border-border pt-4">
-      <div className="flex justify-between">
-        <Shimmer className="h-3 w-28" />
-        <Shimmer className="h-3 w-32" />
+  <div className="glass rounded-lg p-5 sm:p-6">
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <Shimmer className="h-[27px] w-28" />
+        <Shimmer className="mt-0.5 h-5 w-20" />
       </div>
-      <Shimmer className="h-1 w-full rounded-full" />
-      <Shimmer className="h-3 w-44" />
-      <Shimmer className="h-3 w-36" />
+      <Shimmer className="h-11 w-14" />
+    </div>
+    <Shimmer className="mt-5 h-[52px] w-full" />
+    <Shimmer className="mt-4 h-5 w-40" />
+  </div>
+);
+
+// Matches a RumorCard row: name column, then the claim.
+export const RumorCardSkeleton = () => (
+  <div className="grid gap-x-12 gap-y-4 py-8 md:grid-cols-[minmax(0,4fr)_minmax(0,9fr)]">
+    <div className="space-y-2">
+      <Shimmer className="h-[27px] w-36" />
+      <Shimmer className="h-5 w-28" />
+    </div>
+    <div className="space-y-2">
+      <Shimmer className="h-[18px] w-full" />
+      <Shimmer className="h-[18px] w-3/4" />
+      <Shimmer className="h-11 w-48" />
     </div>
   </div>
 );
 
+// Matches a ChatterPost row: meta column, then two lines of text.
 export const ChatterSkeleton = () => (
-  <div className="glass rounded-xl p-5 flex flex-col gap-3">
-    <Shimmer className="h-3 w-40" />
-    <Shimmer className="h-4 w-full" />
-    <Shimmer className="h-4 w-2/3" />
+  <div className="py-4 md:grid md:grid-cols-[9.5rem_minmax(0,1fr)_1rem] md:gap-x-8 md:py-5" aria-hidden="true">
+    <Shimmer className="h-5 w-24" />
+    <div className="mt-1.5 max-w-[75ch] space-y-2 md:mt-0">
+      <Shimmer className="h-[18px] w-full" />
+      <Shimmer className="h-[18px] w-2/3" />
+    </div>
   </div>
 );
 

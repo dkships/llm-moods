@@ -1,9 +1,9 @@
 import type { ElementType, ReactNode, ComponentPropsWithoutRef } from "react";
 
 const sizeClasses = {
-  default: "rounded-xl p-5 sm:p-6", // standard card
-  compact: "rounded-xl p-5", // chatter rows, dense rows
-  bare: "rounded-xl", // wrappers that own their own padding
+  default: "rounded-lg p-5 sm:p-6", // standard card
+  compact: "rounded-lg p-5", // chatter rows, dense rows
+  bare: "rounded-lg", // wrappers that own their own padding
 } as const;
 
 export type SurfaceSize = keyof typeof sizeClasses;
@@ -31,8 +31,7 @@ function Surface<T extends ElementType = "div">({
   const classes = [
     "border border-border bg-card",
     sizeClasses[size],
-    elevation === "card" && "surface-card",
-    elevation === "lift" && "surface-card surface-lift",
+    elevation === "lift" && "surface-lift",
     className,
   ]
     .filter(Boolean)
