@@ -43,7 +43,7 @@ const ResearchTableFrame = ({ label, children }: ResearchTableFrameProps) => {
       {edgeState.right && (
         <div
           id={hintId}
-          className="mb-2 text-mono-cap text-text-tertiary sm:hidden"
+          className="mb-2 text-label text-text-tertiary sm:hidden"
         >
           Swipe to view all columns
         </div>

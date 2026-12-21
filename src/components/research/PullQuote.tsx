@@ -30,7 +30,7 @@ const PullQuote = ({ text, handle, platform, timestamp, href, archivedHref }: Pu
         ”
       </span>
     </blockquote>
-    <figcaption className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-mono-cap text-text-tertiary">
+    <figcaption className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-tertiary">
       <a
         href={href}
         target="_blank"
@@ -40,17 +40,14 @@ const PullQuote = ({ text, handle, platform, timestamp, href, archivedHref }: Pu
         {handle}
       </a>
       <span className="whitespace-nowrap">
-        <span aria-hidden="true">· </span>
-        {platform}
+                {platform}
       </span>
       <span className="whitespace-nowrap">
-        <span aria-hidden="true">· </span>
-        {timestamp}
+                {timestamp}
       </span>
       {archivedHref ? (
         <span className="whitespace-nowrap">
-          <span aria-hidden="true">· </span>
-          <a
+                    <a
             href={archivedHref}
             target="_blank"
             rel="noopener noreferrer"

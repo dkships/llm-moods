@@ -43,7 +43,10 @@ function severityLabel(severity: StatusSeverity): string {
   }
 }
 
-function formatAnomalyDate(iso: string): string {
+// Score days are stored as UTC-dated Pacific days; incidents are real instants.
+type DayZone = "UTC" | "America/Los_Angeles";
+
+function formatDay(iso: string, timeZone: DayZone): string {
   const d = new Date(iso);
   // Scraped/vendor timestamps have shown up malformed; without this the UI
   // renders a literal "Invalid Date". Mirrors formatTimeAgo in lib/vibes.ts.
@@ -51,7 +54,7 @@ function formatAnomalyDate(iso: string): string {
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
+    timeZone,
   });
 }
 
@@ -65,7 +68,7 @@ function anomalyDetail(anomaly: CorrelatedStatusEvent["correlatedAnomalies"][num
 const VISIBLE_EVENT_LIMIT = 3;
 
 const StatusEventRow = memo(({ event }: { event: CorrelatedStatusEvent }) => {
-  const dateLabel = formatAnomalyDate(event.updatedAt);
+  const dateLabel = formatDay(event.updatedAt, "America/Los_Angeles");
   const topCorrelations = event.correlatedAnomalies.slice(0, 2);
   const remainingCount = event.correlatedAnomalies.length - topCorrelations.length;
   // Incident links come from third-party status feeds; render only http(s).
@@ -88,12 +91,12 @@ const StatusEventRow = memo(({ event }: { event: CorrelatedStatusEvent }) => {
                 {/* Severity and z-score are internal anomaly-detector terms;
                     they stay available on hover rather than in the label. */}
                 <Tag shape="pill" title={anomalyDetail(a)}>
-                  Low score on {formatAnomalyDate(a.periodStart)}
+                  Low score on {formatDay(a.periodStart, "UTC")}
                 </Tag>
               </li>
             ))}
             {remainingCount > 0 && (
-              <li className="text-mono-cap text-text-tertiary">
+              <li className="text-label text-text-tertiary">
                 +{remainingCount} more
               </li>
             )}
@@ -169,7 +172,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
             No incidents reported in the last 30 days.
           </p>
           {data.fetchedAt && (
-            <p className="mt-3 text-mono-cap text-text-tertiary">
+            <p className="mt-3 text-label text-text-tertiary">
               Last checked {formatTimeAgo(data.fetchedAt)}
             </p>
           )}
@@ -187,7 +190,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
             </p>
           )}
           {data.fetchedAt && (
-            <p className="mt-3 text-mono-cap text-text-tertiary">
+            <p className="mt-3 text-label text-text-tertiary">
               Last checked {formatTimeAgo(data.fetchedAt)}
             </p>
           )}

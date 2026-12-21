@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { callRpc } from "@/lib/public-api";
 import {
   isStrongPublicRumor,
   mergeRumorRows,
@@ -54,17 +54,6 @@ export interface PublicRumorRow {
   last_seen_at: string | null;
 }
 
-// Mirrors the publicRpc cast in useVibesData.ts — RLS denies a direct `.from()`
-// read, so all public data flows through the SECURITY DEFINER `get_public_*` RPCs.
-interface PublicRumorsRpcClient {
-  rpc(
-    fn: "get_public_rumors",
-    args?: Record<string, never>,
-  ): Promise<{ data: PublicRumorRow[] | null; error: { message: string } | null }>;
-}
-
-const publicRpc = supabase as unknown as PublicRumorsRpcClient;
-
 // Rumors are recomputed hourly; a 10-min stale window matches the rest of the
 // dashboard and avoids refetch churn on revisit.
 const QUERY_STALE_TIME = 10 * 60_000;
@@ -74,13 +63,12 @@ export function useRumors() {
     queryKey: ["public-rumors"],
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await publicRpc.rpc("get_public_rumors", {});
-      if (error) throw error;
+      const rows = (await callRpc("get_public_rumors")) as unknown as PublicRumorRow[];
       // Collapse alias-duplicate rows (Fable/Mythos/…) and drop non-frontier
       // labels at the display layer — see _shared/rumor-canon.ts. This cleans up
       // rows already persisted under the old keys; the backend adopts the same
       // canon at write-time so new rows are clean too.
-      return mergeRumorRows(data ?? []).filter(isStrongPublicRumor);
+      return mergeRumorRows(rows).filter(isStrongPublicRumor);
     },
   });
 }

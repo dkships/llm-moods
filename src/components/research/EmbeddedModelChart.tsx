@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Surface from "@/components/Surface";
 import { useModelDetail, useVibesHistory } from "@/hooks/useVibesData";
@@ -51,14 +51,18 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   const untilISO = isPinned ? getUtcInstantForPacificMidnight(endDate!).toISOString() : undefined;
   const anchorDate = isPinned ? getUtcInstantForPacificMidnight(endDate!) : undefined;
 
-  const { data: model } = useModelDetail(modelSlug);
-  const { data: vibesHistory, isLoading, isError } = useVibesHistory(
+  const { data: model, isLoading: isModelLoading, isError: isModelError } = useModelDetail(modelSlug);
+  const { data: vibesHistory, isLoading: isHistoryLoading, isError: isHistoryError } = useVibesHistory(
     model?.id,
     "daily",
     `${days}d`,
     isPinned ? { sinceISO, untilISO } : undefined,
   );
 
+  // The history query waits for the model id, so both lookups count: without
+  // this the chart claimed "no scores" while the model was still loading.
+  const isLoading = isModelLoading || isHistoryLoading;
+  const isError = isModelError || isHistoryError;
   const accent = getModelAccent(model);
 
   const { chartData, dateLabels } = useDailyChartData(vibesHistory, days, anchorDate);
@@ -72,7 +76,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
     : undefined;
   const { data: incidents } = useVendorIncidents(vendor, sinceISO, untilExclusiveISO);
   const incidentEvents = useStatusIncidentMarkers(incidents, dateLabels);
-  const chartEvents = [...timelineEvents, ...incidentEvents];
+  const chartEvents = useMemo(() => [...timelineEvents, ...incidentEvents], [timelineEvents, incidentEvents]);
 
   if (isError) {
     return (
@@ -95,13 +99,13 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   const headerLabel = caption
     ? caption
     : isPinned
-      ? `${model?.name ?? modelSlug} · daily score · ${startDate} → ${endDate}`
-      : `${model?.name ?? modelSlug} · daily score · last ${days} days`;
+      ? `${model?.name ?? modelSlug} daily score, ${startDate} to ${endDate}`
+      : `${model?.name ?? modelSlug} daily score, last ${days} days`;
 
   return (
     <Surface className="not-prose my-6">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-mono-cap leading-relaxed text-text-tertiary">
+        <h3 className="text-label leading-relaxed text-text-tertiary">
           {headerLabel}
         </h3>
       </div>
@@ -120,7 +124,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
             }
           >
             <Suspense fallback={<div className="h-full animate-pulse rounded bg-secondary/35" aria-hidden="true" />}>
-              <LazyVibesChart chartData={chartData} accent={accent} timeRange="30d" events={chartEvents} />
+              <LazyVibesChart chartData={chartData} accent={accent} timeRange={isPinned ? `${startDate} to ${endDate}` : `${days}d`} events={chartEvents} />
             </Suspense>
           </ErrorBoundary>
         )}
@@ -137,9 +141,9 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
               {/* One wrapping box, so a long title never leaves its swatch alone on a line. */}
               <span className="min-w-0">
                 <span className="text-text-secondary">{evt.title}</span>{" "}
-                <span className="whitespace-nowrap font-mono text-text-tertiary">
+                <span className="whitespace-nowrap text-text-tertiary">
                   {evt.startLabel}
-                  {evt.endLabel ? ` → ${evt.endLabel}` : ""}
+                  {evt.endLabel ? ` to ${evt.endLabel}` : ""}
                 </span>
               </span>
             </li>
@@ -152,8 +156,11 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
 
 const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
   const placeholderRef = useRef<HTMLDivElement>(null);
-  // Without an observer to wait for, mount straight away.
-  const [shouldMount, setShouldMount] = useState(() => typeof IntersectionObserver === "undefined");
+  // A browser without an observer mounts straight away. The build-time render
+  // has no window and must keep the placeholder: it has no data to draw.
+  const [shouldMount, setShouldMount] = useState(
+    () => typeof window !== "undefined" && typeof IntersectionObserver === "undefined",
+  );
 
   useEffect(() => {
     const element = placeholderRef.current;
@@ -178,7 +185,7 @@ const EmbeddedModelChart = (props: EmbeddedModelChartProps) => {
 
   return (
     <div ref={placeholderRef} className="not-prose my-6" role="status">
-      {/* Matches mounted height: Surface p-4/sm:p-6 + mono-cap header row (line-height
+      {/* Matches mounted height: Surface p-4/sm:p-6 + label header row (line-height
           ~18px) + mb-3 + h-56/sm:h-64 chart, so stacked charts don't jump on mount. */}
       <Surface className="flex min-h-[18rem] items-center justify-center sm:min-h-[21rem]">
         <div className="h-40 w-full animate-pulse rounded-lg bg-secondary/35" aria-hidden="true" />

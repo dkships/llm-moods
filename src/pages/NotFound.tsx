@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { OUTLINE_BUTTON_CLASS } from "@/lib/button-class";
 import useHead from "@/hooks/useHead";
 import Surface from "@/components/Surface";
 
@@ -19,12 +19,10 @@ const NotFound = () => {
             <p className="text-section text-text-secondary mb-8">
               This page doesn't exist.
             </p>
-            <Button asChild variant="outline" className="min-h-11 gap-2 text-meta">
-              <Link to="/">
-                <ArrowLeft className="h-4 w-4" />
-                Back to home
-              </Link>
-            </Button>
+            <Link to="/" className={OUTLINE_BUTTON_CLASS}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to home
+            </Link>
             <p className="mt-6 text-meta text-text-tertiary">
               Or go to the{" "}
               <Link to="/dashboard" className="rounded-md text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">

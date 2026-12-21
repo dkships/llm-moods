@@ -322,7 +322,7 @@ const GeminiComebackBody = () => (
         <li key={row.date} className="px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-body font-semibold text-foreground">{row.date}</span>
-            <span className="text-mono-cap text-text-tertiary">Gap {row.gap}</span>
+            <span className="text-label text-text-tertiary">Gap {row.gap}</span>
           </div>
           <p className="mt-1 text-meta text-text-secondary">
             Best overall: {row.leader} · {row.leaderScore}
@@ -401,7 +401,7 @@ const GeminiComebackBody = () => (
     >
       {TIMELINE.map((row) => (
         <li key={row.date} className="px-4 py-3">
-          <span className="text-mono-cap text-text-tertiary">{row.date}</span>
+          <span className="text-label text-text-tertiary">{row.date}</span>
           <p className="mt-1 text-meta text-text-secondary">{row.event}</p>
         </li>
       ))}

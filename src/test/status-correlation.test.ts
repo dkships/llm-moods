@@ -32,6 +32,17 @@ const anomaly = (overrides: Partial<ScoreAnomaly> = {}): ScoreAnomaly => ({
 });
 
 describe("correlateStatusWithAnomalies", () => {
+  it("places a late-evening Pacific incident on its Pacific day", () => {
+    // 03:00 UTC on the 17th is 8 pm on the 16th in California, two days after
+    // the anomaly rather than three.
+    const result = correlateStatusWithAnomalies(
+      [event({ updatedAt: "2026-04-17T03:00:00.000Z" })],
+      [anomaly({ periodStart: "2026-04-14T07:00:00.000Z" })],
+      "claude",
+    );
+    expect(result[0].correlatedAnomalies).toHaveLength(1);
+  });
+
   it("matches anomalies within the default 2-day window", () => {
     const result = correlateStatusWithAnomalies(
       [event({ updatedAt: "2026-04-14T22:00:00.000Z" })],

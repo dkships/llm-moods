@@ -33,6 +33,7 @@ const ResearchPostPage = () => {
       "@type": "Article",
       headline: post.title,
       description: post.summary,
+      ...(post.ogImage ? { image: `https://llmvibes.ai${post.ogImage}` } : {}),
       datePublished: post.publishedAt,
       dateModified: post.updatedAt ?? post.publishedAt,
       url,
@@ -68,7 +69,7 @@ const ResearchPostPage = () => {
         description: post.dataset.description,
         url,
         datePublished: post.dataset.publishedAt,
-        license: post.dataset.license === "MIT" ? "https://opensource.org/licenses/MIT" : post.dataset.license,
+        license: (post.dataset.license ?? "MIT") === "MIT" ? "https://opensource.org/licenses/MIT" : post.dataset.license,
         creator: { "@type": "Organization", name: "LLM Vibes", url: "https://llmvibes.ai" },
         distribution: [
           {
@@ -124,7 +125,7 @@ const ResearchPostPage = () => {
               </Link>
 
               <header className="mb-10 border-b border-border pb-10">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-mono-cap text-text-tertiary">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-tertiary">
                   <span>
                     {post.author}, {formatDate(post.publishedAt)}
                   </span>

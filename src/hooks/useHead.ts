@@ -106,20 +106,20 @@ function setOrRemoveCanonical(href: string | undefined) {
   el.href = href;
 }
 
-function setJsonLd(data: Record<string, unknown> | undefined) {
+function setJsonLd(data: string | undefined) {
   const existing = document.getElementById(JSON_LD_ID);
   if (!data) {
     if (existing) existing.remove();
     return;
   }
   if (existing) {
-    existing.textContent = JSON.stringify(data);
+    existing.textContent = data;
     return;
   }
   const script = document.createElement("script");
   script.id = JSON_LD_ID;
   script.type = "application/ld+json";
-  script.textContent = JSON.stringify(data);
+  script.textContent = data;
   document.head.appendChild(script);
 }
 
@@ -130,6 +130,10 @@ function resolveOgImage(image?: string): string {
 }
 
 const useHead = ({ title, description, url, ogImage, ogType, article, jsonLd, noindex }: HeadConfig) => {
+  // Pages pass these inline, so compare by content, not identity.
+  const jsonLdText = jsonLd ? JSON.stringify(jsonLd) : undefined;
+  const { publishedTime, modifiedTime, author } = article ?? {};
+
   useEffect(() => {
     const desc = description ?? DEFAULT_DESCRIPTION;
     const fullUrl = url ? `${BASE_URL}${url}` : BASE_URL;
@@ -147,16 +151,16 @@ const useHead = ({ title, description, url, ogImage, ogType, article, jsonLd, no
     setMetaContent('meta[name="twitter:image"]', fullOgImage);
 
     setOrRemovePropertyMeta("og:type", ogType ?? "website");
-    setOrRemovePropertyMeta("article:published_time", article?.publishedTime);
-    setOrRemovePropertyMeta("article:modified_time", article?.modifiedTime);
-    setOrRemovePropertyMeta("article:author", article?.author);
+    setOrRemovePropertyMeta("article:published_time", publishedTime);
+    setOrRemovePropertyMeta("article:modified_time", modifiedTime);
+    setOrRemovePropertyMeta("article:author", author);
 
     // Both calls run unconditionally so a prior 404's head state can never
     // leak onto a real route (or vice versa) across SPA navigations.
     setOrRemoveNamedMeta("robots", noindex ? "noindex" : undefined);
     setOrRemoveCanonical(noindex ? undefined : fullUrl);
-    setJsonLd(jsonLd);
-  }, [title, description, url, ogImage, ogType, article, jsonLd, noindex]);
+    setJsonLd(jsonLdText);
+  }, [title, description, url, ogImage, ogType, publishedTime, modifiedTime, author, jsonLdText, noindex]);
 };
 
 export default useHead;

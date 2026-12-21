@@ -1,17 +1,17 @@
 /**
  * Collision-aware placement for the text drawn inside the score chart.
  *
- * Recharts places reference-line labels blindly, so two launch labels can
+ * Placed blindly, two launch labels can
  * land on top of each other and the "balanced" midline label can sit under
  * the score line. These helpers estimate each label's box in plot pixels
- * (labels use a monospace face, so width is a character count) and pick
+ * (width is a character count, rounded up) and pick
  * placements that stay clear.
  */
 
-// JetBrains Mono advances ~0.6em per glyph; labels are 10px.
+// Space Grotesk averages under 0.6em per glyph; labels are 10px.
 const LABEL_CHAR_WIDTH_PX = 6;
 const LABEL_HEIGHT_PX = 14;
-// Recharts insets inside* labels by an offset; count it plus breathing room.
+// Labels sit a few px off their line; count that plus breathing room.
 const LABEL_PADDING_PX = 10;
 const MIN_LABEL_GAP_PX = 8;
 

@@ -1,4 +1,5 @@
 import type { VendorStatusEvent } from "@/hooks/useVendorStatus";
+import { getPacificDateLabel } from "@/lib/pacific-day";
 import type { ScoreAnomaly } from "@/hooks/useScoreAnomalies";
 
 export interface CorrelatedStatusEvent extends VendorStatusEvent {
@@ -36,7 +37,10 @@ export function correlateStatusWithAnomalies(
   );
 
   return events.map((event) => {
-    const eventDay = startOfUtcDay(event.updatedAt);
+    const eventMs = new Date(event.updatedAt).getTime();
+    // Scores are stored per Pacific day, so the incident is placed on its
+    // Pacific day too.
+    const eventDay = Number.isNaN(eventMs) ? NaN : startOfUtcDay(getPacificDateLabel(new Date(eventMs)));
     if (Number.isNaN(eventDay)) {
       return { ...event, correlatedAnomalies: [] };
     }

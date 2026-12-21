@@ -14,7 +14,7 @@ const StatCallout = ({ stats }: StatCalloutProps) => (
     <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
       {stats.map((stat) => (
         <div key={stat.label}>
-          <dt className="text-mono-cap text-text-tertiary">{stat.label}</dt>
+          <dt className="text-label text-text-tertiary">{stat.label}</dt>
           <dd className="mt-2 text-score text-foreground">
             {stat.value}
           </dd>

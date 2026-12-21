@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { OUTLINE_BUTTON_CLASS } from "@/lib/button-class";
 import SectionHeader from "@/components/SectionHeader";
 import PageHeader from "@/components/PageHeader";
 import Surface from "@/components/Surface";
@@ -121,16 +121,15 @@ const Dashboard = () => {
 
             {hasNextPage && (
               <div className="mt-6">
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={() => fetchNextPage()}
                   disabled={isFetchingNextPage}
                   aria-label="Load more community posts"
-                  className="min-h-11 text-meta"
+                  className={OUTLINE_BUTTON_CLASS}
                 >
                   {isFetchingNextPage ? "Loading…" : "Load more"}
-                </Button>
+                </button>
               </div>
             )}
           </section>

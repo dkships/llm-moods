@@ -302,7 +302,7 @@ const Gpt62LaunchBody = () => (
         <li key={reviewer.name} className="px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-body font-semibold text-foreground">{reviewer.name}</span>
-            <span className="text-mono-cap text-text-tertiary">{reviewer.lean}</span>
+            <span className="text-label text-text-tertiary">{reviewer.lean}</span>
           </div>
           <p className="mt-1 text-meta text-text-secondary">
             “{reviewer.quote}” (
@@ -745,7 +745,7 @@ const Gpt62LaunchBody = () => (
       {CLAIMS.map((row) => (
         <li key={row.claim} className="px-4 py-3">
           <p className="text-body text-foreground">{row.claim}</p>
-          <p className="mt-2 text-mono-cap text-text-tertiary">Has a number: {row.hasNumber}</p>
+          <p className="mt-2 text-label text-text-tertiary">Has a number: {row.hasNumber}</p>
           <p className="mt-1 text-meta text-text-secondary">{row.reception}</p>
         </li>
       ))}

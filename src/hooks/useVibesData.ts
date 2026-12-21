@@ -1,37 +1,14 @@
-import { useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { getPacificDateLabel } from "@/lib/pacific-day";
+import { queryOptions, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import type { Database } from "@/integrations/supabase/types";
 import { normalizePublicComplaintCategory } from "@/shared/public-taxonomy";
-import { getPacificDayWindowSince } from "@/lib/pacific-day";
+import { getPacificDateLabel, getPacificDayWindowSince } from "@/lib/pacific-day";
+import { callRpc } from "@/lib/public-api";
+import { SPARKLINE_FETCH_DAYS } from "@/lib/supabase-config";
 
-// `eligible_posts` ships in the migration `<ts>_score_integrity_fixes`.
-// The Supabase typegen regenerates `Database` after the migration applies,
-// at which point this LandingVibesRow will pick up the field directly. Until
-// then we widen with a manual extension so the hook compiles in either state.
-type LandingVibesRow = Database["public"]["Functions"]["get_landing_vibes"]["Returns"][number] & {
-  eligible_posts?: number | null;
-  score_computed_at?: string | null;
-  score_period_start?: string | null;
-  score_period_end?: string | null;
-  latest_score_total_posts?: number | null;
-  latest_score_eligible_posts?: number | null;
-  recent_posts_7d?: number | null;
-  latest_post_posted_at?: string | null;
-  latest_post_ingested_at?: string | null;
-  score_basis_status?: string | null;
-  measurement_period_start?: string | null;
-  latest_measurement_period_start?: string | null;
-  is_stale?: boolean | null;
-  pending_classifications?: number | null;
-  carried_from_period_start?: string | null;
-  queued_posts?: number | null;
-  unclassified_posts?: number | null;
-  failed_posts?: number | null;
-  failed_classifications?: number | null;
-  classification_coverage?: number | null;
-  score_confidence?: string | null;
-};
+type PublicFunctions = Database["public"]["Functions"];
+type LandingVibesRow = PublicFunctions["get_landing_vibes"]["Returns"][number];
+type SparklineRow = PublicFunctions["get_public_vibes_sparkline"]["Returns"][number];
 type ScrapedPostRow = Database["public"]["Tables"]["scraped_posts"]["Row"];
 type ModelRow = Database["public"]["Tables"]["models"]["Row"];
 
@@ -40,89 +17,6 @@ type ModelRow = Database["public"]["Tables"]["models"]["Row"];
 // without re-querying on every brief revisit.
 const QUERY_STALE_TIME = 10 * 60_000;
 
-interface PublicModelRow {
-  id: string;
-  name: string;
-  slug: string;
-  accent_color: string | null;
-}
-
-interface PublicVibesScoreRow {
-  model_id: string;
-  period_start: string;
-  score: number;
-  total_posts: number | null;
-  eligible_posts: number | null;
-  score_basis_status?: string | null;
-  queued_posts?: number | null;
-  failed_posts?: number | null;
-  classification_coverage?: number | null;
-}
-
-interface PublicChatterRow {
-  id: string;
-  model_id: string;
-  model_name: string | null;
-  model_slug: string | null;
-  accent_color: string | null;
-  source: string;
-  source_url: string | null;
-  title: string | null;
-  content: string | null;
-  translated_content: string | null;
-  original_language: string | null;
-  posted_at: string | null;
-}
-
-interface PublicModelPostRow {
-  id: string;
-  model_id: string;
-  source: string;
-  source_url: string | null;
-  title: string | null;
-  content: string | null;
-  translated_content: string | null;
-  original_language: string | null;
-  posted_at: string | null;
-  sentiment: string | null;
-  complaint_category: string | null;
-}
-
-interface PublicRpcClient {
-  rpc(
-    fn: "get_public_vibes_sparkline",
-    args: { days_back: number },
-  ): Promise<{ data: PublicVibesScoreRow[] | null; error: { message: string } | null }>;
-  rpc(
-    fn: "get_public_recent_chatter",
-    args: { page_cursor: string | null; page_size: number },
-  ): Promise<{ data: PublicChatterRow[] | null; error: { message: string } | null }>;
-  rpc(
-    fn: "get_public_model_by_slug",
-    args: { p_slug: string },
-  ): Promise<{ data: PublicModelRow[] | null; error: { message: string } | null }>;
-  rpc(
-    fn: "get_public_vibes_history",
-    args: {
-      p_model_id: string;
-      p_period: string;
-      p_since: string;
-      p_until: string | null;
-      p_limit: number;
-    },
-  ): Promise<{ data: PublicVibesScoreRow[] | null; error: { message: string } | null }>;
-  rpc(
-    fn: "get_public_model_posts",
-    args: { p_model_id: string; p_since: string; p_limit: number },
-  ): Promise<{ data: PublicModelPostRow[] | null; error: { message: string } | null }>;
-}
-
-// The landing page already has both responses in flight from index.html.
-// Load the SDK only for a cache miss, a refresh or another data request.
-async function getRpcClient() {
-  const { supabase } = await import("@/integrations/supabase/client");
-  return supabase as PublicRpcClient & typeof supabase;
-}
 
 declare global {
   interface Window {
@@ -133,9 +27,9 @@ declare global {
 
 // index.html kicks off the two landing RPCs in an inline <head> script so the
 // network round-trip overlaps the JS download instead of following it. Cleared
-// on first read: interval refetches and retries go through supabase-js.
+// on first read: interval refetches and retries go through callRpc.
 async function consumeEarlyVibes(): Promise<
-  { landing: LandingVibesRow[]; spark: PublicVibesScoreRow[] } | null
+  { landing: LandingVibesRow[]; spark: SparklineRow[] } | null
 > {
   if (typeof window === "undefined") return null;
   const early = window.__earlyVibes;
@@ -224,60 +118,30 @@ export function useModelsWithLatestVibes() {
     refetchIntervalInBackground: false,
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
-      let landing: LandingVibesRow[] | null;
-      let sparkRows: PublicVibesScoreRow[] | null;
       const early = await consumeEarlyVibes();
-      if (early) {
-        landing = early.landing;
-        sparkRows = early.spark;
-      } else {
-        const publicRpc = await getRpcClient();
-        // Independent RPCs; supabase-js resolves with {data,error} (never rejects),
-        // so Promise.all can't short-circuit — check both errors after.
-        const [
-          { data: landingData, error: lErr },
-          { data: sparkData, error: sErr },
-        ] = await Promise.all([
-          publicRpc.rpc("get_landing_vibes"),
-          publicRpc.rpc("get_public_vibes_sparkline", { days_back: 10 }),
+      const [landing, sparkRows] = early
+        ? [early.landing, early.spark]
+        : await Promise.all([
+          callRpc("get_landing_vibes"),
+          callRpc("get_public_vibes_sparkline", { days_back: SPARKLINE_FETCH_DAYS }),
         ]);
-        if (lErr) throw lErr;
-        if (sErr) throw sErr;
-        landing = landingData;
-        sparkRows = sparkData;
-      }
 
-      const sparkByModel = new Map<
-        string,
-        Array<{
-          score: number;
-          total_posts: number | null;
-          eligible_posts: number | null;
-          score_basis_status?: string | null;
-          classification_coverage?: number | null;
-        }>
-      >();
+      const sparkByModel = new Map<string, SparklineRow[]>();
       // Mirrors get_landing_vibes: today's row is provisional while it is
       // still thin, so the card's sparkline ends on the same day as its
       // headline instead of dipping to a one-post reading at noon.
       const todayPacific = getPacificDateLabel(new Date());
-      for (const row of sparkRows || []) {
+      for (const row of sparkRows) {
         const isThinToday =
           row.score_basis_status === "thin_sample"
           && getPacificDateLabel(new Date(row.period_start)) === todayPacific;
         if (isThinToday) continue;
         const arr = sparkByModel.get(row.model_id) ?? [];
-        arr.push({
-          score: row.score,
-          total_posts: row.total_posts,
-          eligible_posts: (row as { eligible_posts: number | null }).eligible_posts ?? null,
-          score_basis_status: (row as { score_basis_status?: string | null }).score_basis_status ?? null,
-          classification_coverage: (row as { classification_coverage?: number | null }).classification_coverage ?? null,
-        });
+        arr.push(row);
         sparkByModel.set(row.model_id, arr);
       }
 
-      return (landing || []).map((m: LandingVibesRow): ModelWithVibes => {
+      return landing.map((m): ModelWithVibes => {
         const allRows = sparkByModel.get(m.model_id) ?? [];
         const recent = allRows.slice(-7);
         const sparkline: SparklinePoint[] = recent.map((r) => ({
@@ -346,13 +210,11 @@ export function useRecentChatter(enabled = true) {
     enabled,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      const publicRpc = await getRpcClient();
-      const { data, error } = await publicRpc.rpc("get_public_recent_chatter", {
+      const data = await callRpc("get_public_recent_chatter", {
         page_cursor: (pageParam as string | null) ?? null,
         page_size: CHATTER_PAGE_SIZE,
       });
-      if (error) throw error;
-      return (data || []).map((row) => ({
+      return data.map((row) => ({
         id: row.id,
         model_id: row.model_id,
         source: row.source,
@@ -382,12 +244,8 @@ export function useModelDetail(slug: string | undefined) {
     enabled: !!slug,
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
-      const publicRpc = await getRpcClient();
-      const { data, error: mErr } = await publicRpc.rpc("get_public_model_by_slug", { p_slug: slug! });
-      if (mErr) throw mErr;
-      const model = data?.[0] ?? null;
-      if (!model) return null;
-      return model;
+      const [model] = await callRpc("get_public_model_by_slug", { p_slug: slug! });
+      return model ?? null;
     },
   });
 }
@@ -401,47 +259,49 @@ interface VibesHistoryOptions {
   untilISO?: string;
 }
 
+const HISTORY_ROW_LIMIT = 120;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const DEFAULT_HISTORY_DAYS = 30;
+
+function historySince(period: string, range: string): string {
+  if (range === "24h") {
+    return new Date(Date.now() - DAY_MS).toISOString();
+  }
+  const days = Number(range.match(/^(\d+)d$/)?.[1] ?? DEFAULT_HISTORY_DAYS);
+  // Daily rows are bucketed on Pacific days, so the window starts on one.
+  return period === "daily"
+    ? getPacificDayWindowSince(days - 1)
+    : new Date(Date.now() - days * DAY_MS).toISOString();
+}
+
+// The page and the hover prefetch share one definition per query. Written out
+// twice, the prefetch once used a different key (warming nothing) and cached a
+// failed request as an empty result.
+function historyQuery(modelId: string, period: string, range: string, options?: VibesHistoryOptions) {
+  const since = options?.sinceISO ?? null;
+  const until = options?.untilISO ?? null;
+  return queryOptions({
+    queryKey: ["vibes-history", modelId, period, range, since, until],
+    staleTime: QUERY_STALE_TIME,
+    queryFn: () =>
+      callRpc("get_public_vibes_history", {
+        p_model_id: modelId,
+        p_period: period,
+        p_since: since ?? historySince(period, range),
+        p_until: until,
+        p_limit: HISTORY_ROW_LIMIT,
+      }),
+  });
+}
+
 export function useVibesHistory(
   modelId: string | undefined,
   period: string,
   range: string,
   options?: VibesHistoryOptions,
 ) {
-  const sinceOverride = options?.sinceISO ?? null;
-  const untilOverride = options?.untilISO ?? null;
-  return useQuery({
-    queryKey: ["vibes-history", modelId, period, range, sinceOverride, untilOverride],
-    enabled: !!modelId,
-    staleTime: QUERY_STALE_TIME,
-    queryFn: async () => {
-      const now = new Date();
-      let sinceISO: string;
-      if (sinceOverride) {
-        sinceISO = sinceOverride;
-      } else if (period === "daily") {
-        const match = range.match(/^(\d+)d$/);
-        const daysBack = range === "7d" ? 6 : match ? Number(match[1]) - 1 : 29;
-        sinceISO = getPacificDayWindowSince(daysBack, now);
-      } else if (range === "24h") {
-        sinceISO = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-      } else if (range === "7d") {
-        sinceISO = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      } else {
-        sinceISO = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      }
-
-      const publicRpc = await getRpcClient();
-      const { data, error } = await publicRpc.rpc("get_public_vibes_history", {
-        p_model_id: modelId!,
-        p_period: period,
-        p_since: sinceISO,
-        p_until: untilOverride,
-        p_limit: 120,
-      });
-      if (error) throw error;
-      return data || [];
-    },
-  });
+  return useQuery({ ...historyQuery(modelId!, period, range, options), enabled: !!modelId });
 }
 
 // Two raw DB categories can normalize to the same public key (e.g. `reliability`
@@ -465,41 +325,36 @@ function aggregateComplaintBreakdown(rows: { category: string | null; count: num
     }));
 }
 
-async function fetchComplaintBreakdown(modelId: string): Promise<ComplaintBreakdownItem[]> {
-  const publicRpc = await getRpcClient();
-  const { data, error } = await publicRpc.rpc("get_complaint_breakdown", { p_model_id: modelId });
-  if (error) throw error;
-  return aggregateComplaintBreakdown(data || []);
+function complaintsQuery(modelId: string) {
+  return queryOptions({
+    queryKey: ["complaint-breakdown", modelId],
+    staleTime: QUERY_STALE_TIME,
+    queryFn: async () => aggregateComplaintBreakdown(await callRpc("get_complaint_breakdown", { p_model_id: modelId })),
+  });
 }
 
-async function fetchSourceBreakdown(modelId: string): Promise<SourceBreakdownItem[]> {
-  const publicRpc = await getRpcClient();
-  const { data, error } = await publicRpc.rpc("get_source_breakdown", { p_model_id: modelId });
-  if (error) throw error;
-  const total = (data || []).reduce((sum: number, row) => sum + Number(row.count), 0);
-  return (data || []).map((row) => ({
-    source: row.source,
-    count: Number(row.count),
-    pct: total > 0 ? Math.round((Number(row.count) / total) * 100) : 0,
-  }));
+function sourcesQuery(modelId: string) {
+  return queryOptions({
+    queryKey: ["source-breakdown", modelId],
+    staleTime: QUERY_STALE_TIME,
+    queryFn: async (): Promise<SourceBreakdownItem[]> => {
+      const rows = await callRpc("get_source_breakdown", { p_model_id: modelId });
+      const total = rows.reduce((sum, row) => sum + Number(row.count), 0);
+      return rows.map((row) => ({
+        source: row.source,
+        count: Number(row.count),
+        pct: total > 0 ? Math.round((Number(row.count) / total) * 100) : 0,
+      }));
+    },
+  });
 }
 
 export function useComplaintBreakdown(modelId: string | undefined) {
-  return useQuery<ComplaintBreakdownItem[]>({
-    queryKey: ["complaint-breakdown", modelId],
-    enabled: !!modelId,
-    staleTime: QUERY_STALE_TIME,
-    queryFn: () => fetchComplaintBreakdown(modelId!),
-  });
+  return useQuery({ ...complaintsQuery(modelId!), enabled: !!modelId });
 }
 
 export function useSourceBreakdown(modelId: string | undefined) {
-  return useQuery<SourceBreakdownItem[]>({
-    queryKey: ["source-breakdown", modelId],
-    enabled: !!modelId,
-    staleTime: QUERY_STALE_TIME,
-    queryFn: () => fetchSourceBreakdown(modelId!),
-  });
+  return useQuery({ ...sourcesQuery(modelId!), enabled: !!modelId });
 }
 
 // Header copy on /model/:slug claims "recent posts over the last 7 days", so
@@ -507,27 +362,25 @@ export function useSourceBreakdown(modelId: string | undefined) {
 // quiet model could surface posts weeks old and look mismatched against the
 // 7-day post count in the header.
 const RECENT_POSTS_WINDOW_DAYS = 7;
+const RECENT_POSTS_LIMIT = 25;
 
-export function useModelPosts(modelId: string | undefined, limit = 25, enabled = true) {
-  return useQuery<ScrapedPostRow[]>({
+function modelPostsQuery(modelId: string, limit = RECENT_POSTS_LIMIT) {
+  return queryOptions({
     queryKey: ["model-posts", modelId, limit],
-    enabled: !!modelId && enabled,
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
-      const sinceISO = new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
-      const publicRpc = await getRpcClient();
-      const { data, error } = await publicRpc.rpc("get_public_model_posts", {
-        p_model_id: modelId!,
-        p_since: sinceISO,
+      const rows = await callRpc("get_public_model_posts", {
+        p_model_id: modelId,
+        p_since: new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * DAY_MS).toISOString(),
         p_limit: limit,
       });
-      if (error) throw error;
-      return (data || []).map((row) => ({
-        ...row,
-        classification_status: "classified",
-      })) as ScrapedPostRow[];
+      return rows.map((row) => ({ ...row, classification_status: "classified" })) as ScrapedPostRow[];
     },
   });
+}
+
+export function useModelPosts(modelId: string | undefined, limit = RECENT_POSTS_LIMIT) {
+  return useQuery({ ...modelPostsQuery(modelId!, limit), enabled: !!modelId });
 }
 
 // Hover-intent delay: react-query's prefetchQuery already skips refetching a
@@ -557,55 +410,10 @@ export function usePrefetchModelDetail() {
     timeoutRef.current = setTimeout(() => {
       timeoutRef.current = null;
 
-      // Coarse cache-warmer with a tighter limit than useVibesHistory (90 vs 120
-      // rows, no range filters). Don't try to share queryFn — they're intentionally
-      // different shapes; the cached row set will be replaced on actual page load.
-      queryClient.prefetchQuery({
-        queryKey: ["vibes-history", modelId, "daily", "30d"],
-        staleTime: QUERY_STALE_TIME,
-        queryFn: async () => {
-          const sinceISO = getPacificDayWindowSince(29);
-          const publicRpc = await getRpcClient();
-          const { data } = await publicRpc.rpc("get_public_vibes_history", {
-            p_model_id: modelId,
-            p_period: "daily",
-            p_since: sinceISO,
-            p_until: null,
-            p_limit: 90,
-          });
-          return data || [];
-        },
-      });
-
-      queryClient.prefetchQuery({
-        queryKey: ["complaint-breakdown", modelId],
-        staleTime: QUERY_STALE_TIME,
-        queryFn: () => fetchComplaintBreakdown(modelId),
-      });
-
-      queryClient.prefetchQuery({
-        queryKey: ["source-breakdown", modelId],
-        staleTime: QUERY_STALE_TIME,
-        queryFn: () => fetchSourceBreakdown(modelId),
-      });
-
-      queryClient.prefetchQuery({
-        queryKey: ["model-posts", modelId, 25],
-        staleTime: QUERY_STALE_TIME,
-        queryFn: async () => {
-          const sinceISO = new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
-          const publicRpc = await getRpcClient();
-          const { data } = await publicRpc.rpc("get_public_model_posts", {
-            p_model_id: modelId,
-            p_since: sinceISO,
-            p_limit: 25,
-          });
-          return (data || []).map((row) => ({
-            ...row,
-            classification_status: "classified",
-          })) as ScrapedPostRow[];
-        },
-      });
+      queryClient.prefetchQuery(historyQuery(modelId, "daily", "30d"));
+      queryClient.prefetchQuery(complaintsQuery(modelId));
+      queryClient.prefetchQuery(sourcesQuery(modelId));
+      queryClient.prefetchQuery(modelPostsQuery(modelId));
     }, HOVER_INTENT_DEBOUNCE_MS);
   }, [queryClient]);
 }
