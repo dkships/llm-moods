@@ -6,12 +6,8 @@ import type { ComponentType, LazyExoticComponent } from "react";
  * so the metadata file stays JSX-free and the build-time RSS generator
  * can import it under plain Node without esbuild.
  *
- * Bodies are `lazy()`, not static imports. Two of these articles render
- * `ArticleSeriesChart`, which pulls in recharts (~386 KB raw / 106 KB gzip).
- * With static imports that chunk was in the module graph of the shared
- * ResearchPost route chunk, so it loaded on all six article URLs — including
- * the four that render no chart at all. Splitting per slug also stops every
- * article body from shipping in one ~116 KB chunk.
+ * Bodies are `lazy()`, not static imports: splitting per slug stops every
+ * article body from shipping in one ~200 KB chunk on every article URL.
  *
  * The keys are static, so `getResearchBody(slug)` still returns undefined for
  * an unknown slug and ResearchPost's `!post || !Body` 404 check is unaffected.

@@ -4,7 +4,7 @@ import Surface from "@/components/Surface";
  * Static 100%-stacked horizontal bars for research articles: one row per
  * cohort (a launch window, a complaint group), one segment per category.
  * Data is a frozen snapshot baked into the article body, like
- * ArticleSeriesChart. Plain divs, no recharts, so it adds nothing to the
+ * ArticleSeriesChart. Plain divs, so it adds nothing to the
  * article chunk.
  */
 
@@ -42,7 +42,7 @@ function toShares(row: ShareRow, legend: ShareLegendItem[]) {
 const ShareBars = ({ title, legend, rows, ariaLabel }: ShareBarsProps) => (
   <Surface className="my-6">
     <figure role="img" aria-label={ariaLabel} className="m-0">
-      <figcaption className="mt-0 text-mono-cap text-text-tertiary">{title}</figcaption>
+      <figcaption className="mt-0 text-label text-text-tertiary">{title}</figcaption>
 
       <ul className="mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-meta text-text-secondary" aria-hidden="true">
         {legend.map((item) => (

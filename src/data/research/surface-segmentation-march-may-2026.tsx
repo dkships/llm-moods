@@ -20,9 +20,9 @@ const SurfaceSegmentationBody = () => (
     <h2 id="the-19-point-split">The 19-point split</h2>
     <p>
       On March 27, 2026, a day after Anthropic shipped a thinking-cache regression into Claude Sonnet 4.6 and
-      Opus 4.6, Theo Browne posted on X (a bot account mirrored it to Bluesky): "Claude Code is kind of like if
+      Opus 4.6, Theo Browne posted on X (a bot account mirrored it to Bluesky): “Claude Code is kind of like if
       Codex was drunk. Fun, friendly, bit more creative, makes really dumb mistakes, probably shouldn't be
-      trusted with prod." The dashboard's daily Claude score moved that week. The scrapers captured the
+      trusted with prod.” The dashboard's daily Claude score moved that week. The scrapers captured the
       grumbling, but the score didn't say which Claude people were grumbling about.
     </p>
     <p>
@@ -64,8 +64,8 @@ const SurfaceSegmentationBody = () => (
     <p>
       Across the two months from March 15 to May 14, 2026, I ran every Claude, ChatGPT, Gemini, and Grok post
       the scrapers captured through a lexical surface detector. The detector lives at{" "}
-      <code>src/lib/product-surface.ts</code> and matches plain-language references like "Claude Code,"
-      "claude.ai," "Anthropic API," "ChatGPT mobile," "Codex," "Gemini app," and so on, model by model. Posts
+      <code>src/lib/product-surface.ts</code> and matches plain-language references like “Claude Code,”
+      “claude.ai,” “Anthropic API,” “ChatGPT mobile,” “Codex,” “Gemini app,” and so on, model by model. Posts
       that don't match a named surface stay in an <code>unknown</code> bucket.
     </p>
 
@@ -108,7 +108,7 @@ const SurfaceSegmentationBody = () => (
           </tr>
           <tr>
             <td>ChatGPT</td>
-            <td>Posts that say "ChatGPT"</td>
+            <td>Posts that say “ChatGPT”</td>
             <td className="whitespace-nowrap">4,077</td>
             <td className="whitespace-nowrap">38.1</td>
             <td><code>general_drop</code></td>
@@ -164,7 +164,7 @@ const SurfaceSegmentationBody = () => (
       surface, 98.8% named Claude Code. API and SDK mentions never cleared the five-post daily floor, so
       they don't appear in the dataset at all. That means there were too few API and SDK posts to chart, and
       I can't say more than that. ChatGPT's 4,110 named-surface posts are mostly posts that contain the word
-      "ChatGPT", which I come back to below.
+      “ChatGPT”, which I come back to below.
     </p>
     <p>
       For Gemini and Grok, almost no posts name a surface at all. The detector matched 126 Gemini posts
@@ -234,14 +234,14 @@ const SurfaceSegmentationBody = () => (
     <h2 id="chatgpt-and-the-detector">ChatGPT and the detector</h2>
     <p>
       The ChatGPT rows in the table don't compare surfaces. The detector's ChatGPT app pattern matches any post
-      containing "chatgpt", so the 4,077-post row is the posts that say "ChatGPT", and the Unknown row (1,086
+      containing “chatgpt”, so the 4,077-post row is the posts that say “ChatGPT”, and the Unknown row (1,086
       posts) is posts about ChatGPT that don't use the word. That's two ways of writing about one product.
       The detector can't separate ChatGPT's surfaces yet, so I'm not reading anything into the 38.1 versus 26.1
       gap.
     </p>
     <p>
       Codex (OpenAI's coding agent) had 33 mentions across the two months, too thin to chart daily. The OpenAI
-      API never cleared the floor. Here is one example of what the "ChatGPT" bucket holds:
+      API never cleared the floor. Here is one example of what the “ChatGPT” bucket holds:
     </p>
     <PullQuote
       text="Decided to ask ChatGPT about something (ran out of Claude credits) and I got really grossed out by its default voice of lame LinkedIn influencer"
@@ -258,12 +258,12 @@ const SurfaceSegmentationBody = () => (
       posts and 10 Grok posts over the two months. That's not enough to build a per-surface score for either.
     </p>
     <p>
-      I have two hypotheses. The first is that the detector has blind spots. There's no pattern for "Gemini
-      Code Assist" (Google's developer integration), the "AI Studio" pattern requires the literal phrase,
+      I have two hypotheses. The first is that the detector has blind spots. There's no pattern for “Gemini
+      Code Assist” (Google's developer integration), the “AI Studio” pattern requires the literal phrase,
       and Grok's surfaces are mostly named after the X integration, not as standalone products. Widening the
       patterns would catch more, but doing it after the fact would let me pick patterns that flatter the
       story. The second hypothesis is that the public conversation about Gemini and Grok runs at the brand
-      level. People post about "Gemini" or "Grok," not about "the Gemini app" or "Grok in X." A vendor that
+      level. People post about “Gemini” or “Grok,” not about “the Gemini app” or “Grok in X.” A vendor that
       ships one or two consumer surfaces with thin developer communities will look that way on social.
     </p>
     <p>
@@ -301,14 +301,14 @@ const SurfaceSegmentationBody = () => (
       Surface attribution runs through <code>detectProductSurface(modelSlug, text)</code> in{" "}
       <code>src/lib/product-surface.ts</code>. The function runs a per-model ordered regex list against the
       post's title concatenated with its content. Patterns are deliberately conservative. They require an
-      explicit named reference like "Claude Code," "claude.ai," "Anthropic API," "ChatGPT," "Codex," "Gemini
-      app," "AI Studio," or one of the named SDKs. Posts that don't match a pattern land in{" "}
+      explicit named reference like “Claude Code,” “claude.ai,” “Anthropic API,” “ChatGPT,” “Codex,” “Gemini
+      app,” “AI Studio,” or one of the named SDKs. Posts that don't match a pattern land in{" "}
       <code>unknown</code>.
     </p>
     <p>
       Window-wide coverage rates were 30.2% for Claude, 79.1% for ChatGPT, 5.6% for Gemini, and 0.5% for
       Grok. ChatGPT's 79.1% says little about surfaces, because its pattern matches any post containing
-      "chatgpt". Claude's 30.2% is a fair number: about 3 in 10 Claude posts name a specific surface, and
+      “chatgpt”. Claude's 30.2% is a fair number: about 3 in 10 Claude posts name a specific surface, and
       98.8% of those name Claude Code. Gemini's and Grok's rates are too low to surface-segment, as discussed
       above.
     </p>

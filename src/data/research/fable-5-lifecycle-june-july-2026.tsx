@@ -215,8 +215,8 @@ const FableLifecycleBody = () => (
     <p>
       Most coverage of the redeploy said the model came back and its new safety classifier frustrated users.
       That's true, but the refusal-language series shows the same complaints starting at launch. I track a
-      simple text proxy, the share of Claude posts using refusal language ("flagged," "refused," "false
-      positive," "fallback to Opus"). Baseline from mid-April through May: 1.1%.
+      simple text proxy, the share of Claude posts using refusal language (“flagged,” “refused,” “false
+      positive,” “fallback to Opus”). Baseline from mid-April through May: 1.1%.
     </p>
 
     <ArticleSeriesChart
@@ -246,8 +246,8 @@ const FableLifecycleBody = () => (
       doesn't go quiet during the suspension the way the text proxy does; it counts refusal complaints about
       any Claude model, including the Opus 4.8 everyone fell back to.) The first refusal complaint in my
       corpus is titled
-      "<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1u1hhhu/fable_5_blocking_all_my_security_audits/">Fable
-      5 blocking all my security audits</ExternalLink>" and is timestamped nine hours after launch. During
+      “<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1u1hhhu/fable_5_blocking_all_my_security_audits/">Fable
+      5 blocking all my security audits</ExternalLink>” and is timestamped nine hours after launch. During
       the suspension, when the model was unavailable, the series falls to 0.2%. After the redeploy it
       settles at 2–3%, roughly double the launch-era baseline, and stays there for two-plus weeks, through
       press time.
@@ -308,10 +308,10 @@ const FableLifecycleBody = () => (
     <p>
       In that second post, the price turns Fable from a daily driver into a director. You plan with the
       expensive model and execute with the cheap one. The r/ClaudeAI thread
-      "<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1uowzrv/what_was_the_point_of_the_fable_5_free_trial/">What
-      was the point of the Fable 5 free trial?</ExternalLink>" argues that a free window on a model whose
-      classifier flags constantly "seems more like its been an overall detriment to the brand than any sort
-      of positive." Anthropic was running a free-access window with a deadline, then extending it, in the
+      “<ExternalLink href="https://www.reddit.com/r/ClaudeAI/comments/1uowzrv/what_was_the_point_of_the_fable_5_free_trial/">What
+      was the point of the Fable 5 free trial?</ExternalLink>” argues that a free window on a model whose
+      classifier flags constantly “seems more like its been an overall detriment to the brand than any sort
+      of positive.” Anthropic was running a free-access window with a deadline, then extending it, in the
       middle of a governance crisis. Mention share was higher in the redeploy week (22.7%) than in launch
       week (17.1%), and I can't separate the deadline from the redeploy itself.
     </p>
@@ -369,8 +369,8 @@ const FableLifecycleBody = () => (
     <p>
       This article uses 18,746 model-classified rows (April 13 – July 17) exported via the public{" "}
       <code>get_public_recent_chatter</code> RPC, and daily scores from <code>get_public_vibes_history</code>.
-      "Fable mention share" is the share of each day's rows whose title or content matches{" "}
-      <code>fable|mythos</code> (case-insensitive, word-bounded). "Refusal language" matches a fixed pattern
+      “Fable mention share” is the share of each day's rows whose title or content matches{" "}
+      <code>fable|mythos</code> (case-insensitive, word-bounded). “Refusal language” matches a fixed pattern
       list (refused/refusal, censor, flagged, false positive, safety classifier, fallback-to-Opus phrasing)
       over Claude-classified rows. Both are shares within the day's corpus, which is what lets them cross my
       July 10 pipeline change; raw counts for every series are in the downloadable CSV.

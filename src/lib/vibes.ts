@@ -133,20 +133,23 @@ export function formatComplaintLabel(category: string | null | undefined): strin
   return getPublicComplaintLabel(category);
 }
 
-/** Decode common HTML entities found in scraped content */
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+};
+const MAX_CODE_POINT = 0x10ffff;
+
+/**
+ * Decode common HTML entities found in scraped content. One pass, so text that
+ * was escaped twice ("&amp;lt;") is only unescaped once, and by code point, so
+ * emoji ("&#128512;") survive.
+ */
 export function decodeHTMLEntities(text: string): string {
   if (!text || !text.includes("&")) return text;
-  const entities: Record<string, string> = {
-    "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"',
-    "&apos;": "'", "&#x27;": "'", "&#x2F;": "/", "&#39;": "'",
-    "&nbsp;": " ",
-  };
-  let result = text;
-  for (const [entity, char] of Object.entries(entities)) {
-    result = result.split(entity).join(char);
-  }
-  // Handle numeric entities: &#NNN; and &#xHH;
-  result = result.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
-  result = result.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-  return result;
+  return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (entity, hex, decimal, name) => {
+    if (name) {
+      return NAMED_ENTITIES[name] ?? entity;
+    }
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code <= MAX_CODE_POINT ? String.fromCodePoint(code) : entity;
+  });
 }

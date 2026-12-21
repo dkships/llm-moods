@@ -73,7 +73,7 @@ const FeaturedPost = ({ post }: { post: ResearchPost }) => {
         className={`h-full overflow-hidden ${sparkline ? "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}
       >
         <div className="flex flex-col p-4 sm:p-6 md:p-8">
-          <p className="text-mono-cap text-text-tertiary">
+          <p className="text-label text-text-tertiary">
             <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
           </p>
           <h2 className="mt-3 text-page text-foreground underline-offset-4 group-hover:underline">{keepModelNamesWhole(post.title)}</h2>

@@ -245,7 +245,7 @@ const GeminiComebackBody = () => (
       <ExternalLink href={PICHAI_MEMO_URL}>reorganized DeepMind</ExternalLink>. Demis Hassabis moved out of
       the job of running it day to day. Jeff Dean left after 27 years to start his own lab. Two days later
       SemiAnalysis, one of the most-read research firms covering AI chips and labs, published{" "}
-      <ExternalLink href={SEMI_URL}>"Gemini is Cooked but GCP is Cooking."</ExternalLink> It said this:
+      <ExternalLink href={SEMI_URL}>“Gemini is Cooked but GCP is Cooking.”</ExternalLink> It said this:
     </p>
     <blockquote>
       <p>
@@ -267,8 +267,8 @@ const GeminiComebackBody = () => (
     <p>
       By then SemiAnalysis's founder had already{" "}
       <ExternalLink href="https://x.com/dylan522p/status/2117092550842683671">said sorry</ExternalLink>:
-      "Official apology to Google from me, they cooked with Carbon. It's spikier in terms of domains and
-      capabilities, but it's really good in a few areas."
+      “Official apology to Google from me, they cooked with Carbon. It's spikier in terms of domains and
+      capabilities, but it's really good in a few areas.”
     </p>
     <p>
       It's easy to laugh at a forecast of zero. I wanted to know how wrong it was and by which measure, and
@@ -322,7 +322,7 @@ const GeminiComebackBody = () => (
         <li key={row.date} className="px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-body font-semibold text-foreground">{row.date}</span>
-            <span className="text-mono-cap text-text-tertiary">Gap {row.gap}</span>
+            <span className="text-label text-text-tertiary">Gap {row.gap}</span>
           </div>
           <p className="mt-1 text-meta text-text-secondary">
             Best overall: {row.leader} · {row.leaderScore}
@@ -375,11 +375,11 @@ const GeminiComebackBody = () => (
       SemiAnalysis was not alone. Dan Schwarz at FutureSearch, who makes calibrated
       forecasts for a living, published{" "}
       <ExternalLink href={FUTURESEARCH_URL}>his own read</ExternalLink> the day of the reorganization. He
-      thought the talent losses mattered less than people said. He also wrote that Google was "about 12
-      months" behind the frontier, and put his median date for Gemini 4 reaching the public at June 15, 2027.
-      A 2026 release sat outside his 80% range. He was the pessimist on timing, and said so: "Industry watchers
-      cluster on a late-2026 launch of Gemini 4." Hassabis's own note to staff that day mentioned "great
-      progress" on Gemini 4. So nobody doubted a Gemini 4 was coming. The doubt was whether it would be any
+      thought the talent losses mattered less than people said. He also wrote that Google was “about 12
+      months” behind the frontier, and put his median date for Gemini 4 reaching the public at June 15, 2027.
+      A 2026 release sat outside his 80% range. He was the pessimist on timing, and said so: “Industry watchers
+      cluster on a late-2026 launch of Gemini 4.” Hassabis's own note to staff that day mentioned “great
+      progress” on Gemini 4. So nobody doubted a Gemini 4 was coming. The doubt was whether it would be any
       good.
     </p>
     <p>
@@ -390,7 +390,7 @@ const GeminiComebackBody = () => (
     </p>
     <p>
       Schwarz has since graded himself in public. Argon reached general availability on October 13, which he
-      notes was "five months before the 10th percentile" of his forecast. I respect that a lot.
+      notes was “five months before the 10th percentile” of his forecast. I respect that a lot.
     </p>
 
     <h2 id="what-happened">Then four models in seven weeks</h2>
@@ -401,7 +401,7 @@ const GeminiComebackBody = () => (
     >
       {TIMELINE.map((row) => (
         <li key={row.date} className="px-4 py-3">
-          <span className="text-mono-cap text-text-tertiary">{row.date}</span>
+          <span className="text-label text-text-tertiary">{row.date}</span>
           <p className="mt-1 text-meta text-text-secondary">{row.event}</p>
         </li>
       ))}
@@ -458,13 +458,13 @@ const GeminiComebackBody = () => (
       Sundar Pichai was asked about the summer in an{" "}
       <ExternalLink href={BIG_TECH_URL}>October interview with Big Technology</ExternalLink>. The interviewer
       put it to him that the common view had been that Google gave up on the frontier to make fast,
-      good-enough models. "Very wrong," he said. "We took a bit longer than our other models, given its
-      capabilities."
+      good-enough models. “Very wrong,” he said. “We took a bit longer than our other models, given its
+      capabilities.”
     </p>
 
     <h2 id="which-frontier">Is Google at the frontier? It depends which board you read</h2>
     <p>
-      There are at least five ways to measure "state of the art." This is where Google's best model stood on
+      There are at least five ways to measure “state of the art.” This is where Google's best model stood on
       each when I checked on December 3.
     </p>
 
@@ -533,21 +533,21 @@ const GeminiComebackBody = () => (
       version of the index. Fable 5.2 launched twelve days later and leads it now.
     </p>
     <p>
-      The softer claim, that DeepMind "is no longer a frontier lab," is wrong on all four public boards.
+      The softer claim, that DeepMind “is no longer a frontier lab,” is wrong on all four public boards.
     </p>
     <p>
       The weak spots are the ones Google's own staff reportedly worried about.{" "}
       <ExternalLink href="https://9to5google.com/2026/10/01/gemini-4-struggle-report/">Bloomberg
-      reported</ExternalLink> when Argon was announced that some employees found it "does less well when
-      employees actually put it to work" and "struggles to handle certain coding tasks." Google told
-      Bloomberg it "would be inaccurate to say that Gemini 4 is underperforming in areas such as coding,"
-      and the same report cites one employee describing a "large consensus" that it is at the frontier. When
+      reported</ExternalLink> when Argon was announced that some employees found it “does less well when
+      employees actually put it to work” and “struggles to handle certain coding tasks.” Google told
+      Bloomberg it “would be inaccurate to say that Gemini 4 is underperforming in areas such as coding,”
+      and the same report cites one employee describing a “large consensus” that it is at the frontier. When
       Epoch first scored Argon,{" "}
       <ExternalLink href="https://the-decoder.com/googles-gemini-4-argon-is-closer-to-the-ai-frontier-than-any-google-model-in-months/">it
       placed eighth on math and sixth on software engineering</ExternalLink>. And a small team at Kernel{" "}
-      <ExternalLink href={KERNEL_URL}>timed Carbon on hard bug fixes</ExternalLink>: it "spent close to an
-      hour completing tasks that routinely took Opus and Astra only a few minutes," and about half its steps
-      "went into work the ticket never asked for."
+      <ExternalLink href={KERNEL_URL}>timed Carbon on hard bug fixes</ExternalLink>: it “spent close to an
+      hour completing tasks that routinely took Opus and Astra only a few minutes,” and about half its steps
+      “went into work the ticket never asked for.”
     </p>
     <p>
       Be careful with the coding-agent row. Neon scores 59 inside Antigravity, Google's own coding tool,
@@ -559,8 +559,8 @@ const GeminiComebackBody = () => (
       <ExternalLink href="https://thezvi.substack.com/p/gemini-4-argon-the-model-and-safety">
         wrote in October
       </ExternalLink>{" "}
-      that "Argon is a substantial advance for Google but it does not tempt me to use it over Sol, Astra,
-      Opus or Fable." That was two models ago. I haven't found his verdict on Neon.
+      that “Argon is a substantial advance for Google but it does not tempt me to use it over Sol, Astra,
+      Opus or Fable.” That was two models ago. I haven't found his verdict on Neon.
     </p>
 
     <h2 id="the-crowd">What the people using it said</h2>
@@ -644,17 +644,17 @@ const GeminiComebackBody = () => (
       90%. The highest opening in my{" "}
       <a href="/research/gpt-6-2-astra-launch-claims-vs-reception-2026">earlier ten-launch table</a> was Opus
       5.5 at 81%. Neon's count is small, 38 to 4, and it cooled to 80% over the next ten days on four times
-      the volume. That is still where Opus 5.5 opened. The two tables aren't built identically, so read this as "among
-      the warmest," not as a record.
+      the volume. That is still where Opus 5.5 opened. The two tables aren't built identically, so read this as “among
+      the warmest,” not as a record.
     </p>
     <p>
-      Neon launched one day after GPT-6.2, which opened at 43%. Theo Browne had called GPT-6.2 Astra "the
-      worst model OpenAI has ever released." A day after Neon came out,{" "}
+      Neon launched one day after GPT-6.2, which opened at 43%. Theo Browne had called GPT-6.2 Astra “the
+      worst model OpenAI has ever released.” A day after Neon came out,{" "}
       <ExternalLink href="https://bsky.app/profile/theo.xmirror.bot/post/3n2pnzeevie2f">he posted</ExternalLink>
-      : "Whoever lead the 'make it easier to work with' efforts for Gemini 4 Neon needs to be put in charge
-      of Deepmind." On Hacker News,{" "}
+      : “Whoever lead the 'make it easier to work with' efforts for Gemini 4 Neon needs to be put in charge
+      of Deepmind.” On Hacker News,{" "}
       <ExternalLink href="https://news.ycombinator.com/item?id=50580019">one commenter</ExternalLink> wrote
-      that "Google ultra + Gemini neon finally made me cancel my Claude sub."
+      that “Google ultra + Gemini neon finally made me cancel my Claude sub.”
     </p>
 
     <h2 id="second-opinion">A second opinion, and it's cooler</h2>
@@ -694,14 +694,14 @@ const GeminiComebackBody = () => (
       Among commenters describing their own hands-on use, it was 34 positive to 24 negative. One of them, on
       the day Argon became available:{" "}
       <ExternalLink href="https://news.ycombinator.com/item?id=50079089">
-        "I take back everything bad I've ever said about their AI strategy."
+        “I take back everything bad I've ever said about their AI strategy.”
       </ExternalLink>
     </p>
     <p>
       The naming complaint is fair. Simon Willison, who tracks model pricing closely,{" "}
       <ExternalLink href="https://simonwillison.net/2026/Nov/18/llm-gemini/">wrote on Neon's launch day</ExternalLink>{" "}
-      that the lineup's pricing was confusing and "Neon has somehow made this even worse," and that "the Neon
-      announcement pretends that Argon doesn't exist." Argon was seven weeks old. Carbon and Argon doubled in
+      that the lineup's pricing was confusing and “Neon has somehow made this even worse,” and that “the Neon
+      announcement pretends that Argon doesn't exist.” Argon was seven weeks old. Carbon and Argon doubled in
       price on December 1, from $2 and $10 per million tokens to $4 and $20.
     </p>
     <p>
@@ -744,8 +744,8 @@ const GeminiComebackBody = () => (
 
     <p>
       Reddit's Gemini forums are where long-time users go when something breaks, and 154 of November's 242
-      Reddit posts that took a side were still complaints. One from Neon's launch week is titled "I miss 3.1
-      Pro." A new flagship doesn't fix the app someone has been fighting with since spring.
+      Reddit posts that took a side were still complaints. One from Neon's launch week is titled “I miss 3.1
+      Pro.” A new flagship doesn't fix the app someone has been fighting with since spring.
     </p>
     <p>
       Another is attention. Gemini was 12% of the posts my pipeline kept in September and 13% in November,
@@ -759,23 +759,23 @@ const GeminiComebackBody = () => (
       earlier. Ramp sees what its customers pay through Ramp, so model usage bought inside a larger Google
       Cloud contract may not show up, and I'd read 1.7% as a floor. Two more cautions. Argon and Carbon were
       half price until November 30, which shrinks a spend share. And Pichai said in October that Google was
-      "capacity constrained" in serving Argon. Even so, Google's share of token volume in the same Ramp
+      “capacity constrained” in serving Argon. Even so, Google's share of token volume in the same Ramp
       table went from 0.9% to 0.7%. That is a long way from second place on a leaderboard.
     </p>
     <p>
       Google's own numbers point the other way.{" "}
       <ExternalLink href={Q3_URL}>On its October 28 earnings call</ExternalLink> it said Argon's first-week
-      developer usage "ramped up three-and-a-half times faster than Gemini 3," that its APIs were processing
-      "nearly 32 billion tokens per minute," and that the Gemini app had reached one billion users. Both can
+      developer usage “ramped up three-and-a-half times faster than Gemini 3,” that its APIs were processing
+      “nearly 32 billion tokens per minute,” and that the Gemini app had reached one billion users. Both can
       be true. Token volume and paid business spend are different things.
     </p>
     <p>
       This is the half of the SemiAnalysis article that nobody printed out. Its headline had two parts. The
       second was that Google's cloud business would do well selling compute to everyone, Anthropic included.
       Google reported cloud revenue up 103% for the quarter. The article said the cloud division had won an
-      internal fight for compute. Pichai told Big Technology the opposite in October: that cloud "is at any
+      internal fight for compute. Pichai told Big Technology the opposite in October: that cloud “is at any
       given moment in time forgoing short-term revenues because we are making compute trade-offs to support
-      frontier AI development." I can't check either claim.
+      frontier AI development.” I can't check either claim.
     </p>
 
     <h2 id="what-i-take">What I take from it</h2>
@@ -783,25 +783,25 @@ const GeminiComebackBody = () => (
       The evidence was right and the forecast was wrong, and I'd want a team at any lab to hear that. Google
       had gone nearly six months without a top-tier model. It had cancelled a release, famous people were
       leaving, and the gap had grown since February. All of that was true, and all of it was read as a lab
-      in decline. Schwarz wrote in August that Google seemed to have "scrapped and rebuilt the base model"
-      behind 3.5 Pro, and took it to mean the pipeline "was in worse shape than even my pessimistic tail
-      priced." Maybe it was. But skipping a release to get to the next one looks the same. From outside I
+      in decline. Schwarz wrote in August that Google seemed to have “scrapped and rebuilt the base model”
+      behind 3.5 Pro, and took it to mean the pipeline “was in worse shape than even my pessimistic tail
+      priced.” Maybe it was. But skipping a release to get to the next one looks the same. From outside I
       can't tell those apart, and I don't know what happened inside Google. What I do know is that a lab's
       public releases describe where it was months ago, when the work behind them was planned.
     </p>
     <p>
       The market's 7.5% was wrong too, but unlike a zero it left room, and anyone who took that side has
       done very well. The oddest part is that SemiAnalysis wrote the counter-argument itself. Further down
-      the same article is a section titled "Attempting to steelman DeepMind's frontier ambitions." It says:
-      "The current setup clearly wasn't working… Now that they've cleaned house, the new guys can start from
-      a blank slate." Then it answers itself: "Perhaps there's some world in which this happens, but we
-      think the odds are basically zero." Their reason was Google's culture, which they called "extremely
-      bureaucratic, painfully slow, and strategically timid." A culture that ships four models in seven
+      the same article is a section titled “Attempting to steelman DeepMind's frontier ambitions.” It says:
+      “The current setup clearly wasn't working… Now that they've cleaned house, the new guys can start from
+      a blank slate.” Then it answers itself: “Perhaps there's some world in which this happens, but we
+      think the odds are basically zero.” Their reason was Google's culture, which they called “extremely
+      bureaucratic, painfully slow, and strategically timid.” A culture that ships four models in seven
       weeks is not that, or not anymore.
     </p>
     <p>
-      The departures predicted less than people assumed. Schwarz said so at the time: "People are
-      overestimating the harm from losing talent." Four models shipped within fifteen weeks of the
+      The departures predicted less than people assumed. Schwarz said so at the time: “People are
+      overestimating the harm from losing talent.” Four models shipped within fifteen weeks of the
       reorganization. By Schwarz's account Gemini 4's pre-training began in late July, just before it, so
       the people who left were there for the planning. Whether their absence costs Google something later is
       a question for 2027.
@@ -826,13 +826,13 @@ const GeminiComebackBody = () => (
     </p>
     <p>
       The launch counts aren't precise. Neon's first four days are 45 posts. The Hacker News sample is 361
-      posts graded once by one model, and the line between "complaining about access" and "stating it's
-      unavailable" is a judgment call. Carbon and Hydrogen became available two days apart, so their windows
+      posts graded once by one model, and the line between “complaining about access” and “stating it's
+      unavailable” is a judgment call. Carbon and Hydrogen became available two days apart, so their windows
       overlap.
     </p>
     <p>
-      I also can't say why it happened. Google says its researchers and models are now "working hand in hand
-      to advance capabilities faster," as{" "}
+      I also can't say why it happened. Google says its researchers and models are now “working hand in hand
+      to advance capabilities faster,” as{" "}
       <ExternalLink href="https://9to5google.com/2026/10/28/gemini-4-carbon-announcement/">9to5Google quoted
       it</ExternalLink>. That's Google's account, and I have no way to test it.
     </p>
@@ -854,8 +854,8 @@ const GeminiComebackBody = () => (
       start in September.
     </p>
     <p>
-      "Share positive" is positive posts divided by positive plus negative. Monthly figures use Pacific
-      months and every source except App Store reviews. "Posts naming the model" match the model's name
+      “Share positive” is positive posts divided by positive plus negative. Monthly figures use Pacific
+      months and every source except App Store reviews. “Posts naming the model” match the model's name
       (<code>argon</code>, <code>carbon</code>, <code>hydrogen</code>, <code>neon</code>) in the title or
       body, among Gemini posts the classifier kept as relevant. Windows use full Pacific days with the day of
       general availability as day 1, and the still-filling current day is never counted. I removed posts from
@@ -865,8 +865,8 @@ const GeminiComebackBody = () => (
       so its mention columns run higher than the launch table's.
     </p>
     <p>
-      The independent sample is every Hacker News story and comment matching "Gemini 4" or a model name next
-      to "Gemini" in four windows of four Pacific days, from the public Algolia API: the Argon announcement
+      The independent sample is every Hacker News story and comment matching “Gemini 4” or a model name next
+      to “Gemini” in four windows of four Pacific days, from the public Algolia API: the Argon announcement
       (September 30), Argon's general availability (October 13), Carbon's (November 10, which also covers
       Hydrogen's launch on the 12th) and Neon's (November 18). That is 361 items after removing duplicates.
       Claude Sonnet 5.5 graded each as positive, neutral, negative or irrelevant toward Gemini 4 or Google's

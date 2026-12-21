@@ -1,7 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
-import { RESEARCH_POSTS } from "@/data/research-posts";
 
 const GitHubIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -57,8 +56,7 @@ const NavBar = () => {
   const [menuOpenedOn, setMenuOpenedOn] = useState<string | null>(null);
   const isMenuOpen = menuOpenedOn === pathname;
   const closeMenu = () => setMenuOpenedOn(null);
-  const items = NAV_ITEMS.filter((item) => item.to !== "/research" || RESEARCH_POSTS.length > 0);
-  const activeItem = items.find((item) => item.isActive(pathname));
+  const activeItem = NAV_ITEMS.find((item) => item.isActive(pathname));
 
   // Escape closes it too.
   useEffect(() => {
@@ -76,7 +74,7 @@ const NavBar = () => {
   }, [isMenuOpen]);
 
   const desktopLinkClass = (active: boolean) =>
-    `relative inline-flex h-full shrink-0 items-center rounded-md px-3 text-mono-cap transition-colors ${FOCUS_RING} ${
+    `relative inline-flex h-full shrink-0 items-center rounded-md px-3 text-label transition-colors ${FOCUS_RING} ${
       active
         ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-primary"
         : "text-text-secondary hover:text-foreground"
@@ -115,7 +113,7 @@ const NavBar = () => {
 
         {/* Wide screens: every link in one row. */}
         <nav aria-label="Primary" className="hidden h-full items-center gap-1 md:flex lg:gap-2">
-          {items.map((item) => (
+          {NAV_ITEMS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -145,7 +143,7 @@ const NavBar = () => {
           aria-controls={menuId}
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpenedOn(isMenuOpen ? null : pathname)}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 text-mono-cap text-text-secondary transition-colors hover:text-foreground md:hidden ${FOCUS_RING}`}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 text-label text-text-secondary transition-colors hover:text-foreground md:hidden ${FOCUS_RING}`}
         >
           {activeItem ? <span className="text-foreground">{activeItem.label}</span> : <span>Menu</span>}
           {isMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
@@ -155,7 +153,7 @@ const NavBar = () => {
       {isMenuOpen && (
         <nav id={menuId} aria-label="Primary" className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem-1px)] overflow-y-auto overscroll-contain border-y border-border bg-background shadow-xl sm:max-h-[calc(100dvh-4rem-1px)] md:hidden">
           <ul className="container flex flex-col gap-1 py-3">
-            {items.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}

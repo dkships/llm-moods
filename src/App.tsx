@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, NavigationType, useNavigationType } from "react-router-dom";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PublicLayout from "./components/PublicLayout";
@@ -47,10 +47,14 @@ const PageFallback = () => (
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const isFirstRender = useRef(true);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
+    // Back, Forward and reload keep the position the browser restores.
+    if (navigationType !== NavigationType.Pop) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
 
     // Scrolling alone leaves keyboard/screen-reader focus on whatever <Link>
     // was just clicked — now off-screen — so the next Tab resumes from the old
@@ -62,7 +66,7 @@ const ScrollToTop = () => {
       return;
     }
     document.getElementById("main-content")?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, navigationType]);
 
   return null;
 };

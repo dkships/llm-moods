@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { callRpc } from "@/lib/public-api";
 
 export type AnomalySeverity = "breach" | "watch" | "normal";
 
@@ -32,26 +33,7 @@ export interface UseScoreAnomaliesOptions {
   breachThreshold?: number;
 }
 
-interface ScoreRow {
-  model_id: string;
-  model_slug: string;
-  model_name: string;
-  accent_color: string | null;
-  score: number;
-  period_start: string;
-  total_posts: number | null;
-  eligible_posts?: number | null;
-  score_basis_status?: string | null;
-  classification_coverage?: number | null;
-  top_complaint: string | null;
-}
-
-interface PublicAnomalyRpcClient {
-  rpc(
-    fn: "get_public_score_anomaly_inputs",
-    args: { recent_days: number; lookback_days: number },
-  ): Promise<{ data: ScoreRow[] | null; error: { message: string } | null }>;
-}
+type ScoreRow = Database["public"]["Functions"]["get_public_score_anomaly_inputs"]["Returns"][number];
 
 function classify(z: number, watch: number, breach: number): AnomalySeverity {
   const abs = Math.abs(z);
@@ -94,13 +76,10 @@ export function useScoreAnomalies(options: UseScoreAnomaliesOptions = {}) {
     refetchIntervalInBackground: false,
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await (supabase as unknown as PublicAnomalyRpcClient).rpc(
-        "get_public_score_anomaly_inputs",
-        { recent_days: recentDays, lookback_days: lookbackDays },
-      );
-      if (error) throw error;
-
-      const rows = data ?? [];
+      const rows = await callRpc("get_public_score_anomaly_inputs", {
+        recent_days: recentDays,
+        lookback_days: lookbackDays,
+      });
 
       const byModel = new Map<string, ScoreRow[]>();
       for (const row of rows) {

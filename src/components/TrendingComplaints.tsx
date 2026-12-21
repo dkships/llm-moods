@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { callRpc } from "@/lib/public-api";
 import Surface from "@/components/Surface";
 import SectionHeader from "@/components/SectionHeader";
 import { Shimmer } from "@/components/Skeletons";
@@ -33,11 +33,7 @@ function useTrendingComplaints() {
     staleTime: 10 * 60 * 1000,
     refetchInterval: 30 * 60 * 1000,
     refetchIntervalInBackground: false,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_trending_complaints");
-      if (error) throw error;
-      return (data || []) as TrendingItem[];
-    },
+    queryFn: (): Promise<TrendingItem[]> => callRpc("get_trending_complaints"),
   });
 }
 
@@ -75,7 +71,7 @@ const TrendingComplaints = () => {
           {/* Matches SectionHeader's box (mb-4 + a text-section-height row)
               without an <h2>, so the skeleton never emits an empty heading. */}
           {/* Heights below are the real line boxes, not eyeballed: text-section
-              18px x 1.5 = 27, text-mono-cap 11px x 1.5 = 17, text-body 14px x
+              18px x 1.5 = 27, text-label 11px x 1.5 = 17, text-body 14px x
               1.55 = 22. Matching them keeps this card the same height loading
               and loaded, so nothing downstream on the dashboard moves. */}
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -138,7 +134,7 @@ const TrendingComplaints = () => {
       />
 
       <div className="mt-2">
-        <div className={`${GRID_COLS} border-b border-border pb-2 text-mono-cap text-text-tertiary`}>
+        <div className={`${GRID_COLS} border-b border-border pb-2 text-label text-text-tertiary`}>
           <span>Topic</span>
           <span className="hidden sm:block" aria-hidden="true" />
           <span className="text-right">Posts</span>
@@ -162,7 +158,7 @@ const TrendingComplaints = () => {
               >
                 <div className="min-w-0">
                   <p className="break-words text-body font-medium text-foreground">{label}</p>
-                  <p className="text-mono-cap text-text-tertiary">{item.model_name}</p>
+                  <p className="text-label text-text-tertiary">{item.model_name}</p>
                 </div>
 
                 <div
@@ -176,7 +172,7 @@ const TrendingComplaints = () => {
                 </div>
 
                 <span
-                  className="tabular-nums text-right text-mono-cap text-text-secondary"
+                  className="tabular-nums text-right text-label text-text-secondary"
                   aria-label={`${item.this_week.toLocaleString()} mentions this week`}
                 >
                   {item.this_week.toLocaleString()}

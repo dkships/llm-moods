@@ -20,8 +20,8 @@ const ClaudeApril2026Body = () => (
   <>
     <h2 id="the-28-day-gap">The 28-day gap</h2>
     <p>
-      On March 26, 2026, a Bluesky user posted: "Restart session, clear conversations, clear claude md, give it
-      specific skill and working examples and it's dumb af. Feels like sonnet 3.5 wtf…"{" "}
+      On March 26, 2026, a Bluesky user posted: “Restart session, clear conversations, clear claude md, give it
+      specific skill and working examples and it's dumb af. Feels like sonnet 3.5 wtf…”{" "}
       <ExternalLink href="https://bsky.app/profile/tetrac-official.bsky.social/post/3mhxg72ka722t">
         That post
       </ExternalLink>{" "}
@@ -78,7 +78,7 @@ const ClaudeApril2026Body = () => (
           <tr>
             <td>Reasoning default high → medium</td>
             <td className="whitespace-nowrap">Mar 4 – Apr 7</td>
-            <td>"Less intelligent"</td>
+            <td>“Less intelligent”</td>
             <td>
               <code>reasoning</code>, <code>general_drop</code>
             </td>
@@ -87,7 +87,7 @@ const ClaudeApril2026Body = () => (
           <tr>
             <td>Thinking-cache dropped every turn</td>
             <td className="whitespace-nowrap">Mar 26 – Apr 10</td>
-            <td>"Forgetful, repetitive, odd tool choices; usage limits drained faster"</td>
+            <td>“Forgetful, repetitive, odd tool choices; usage limits drained faster”</td>
             <td>
               <code>context_window</code>, <code>lazy_responses</code>, <code>general_drop</code>
             </td>
@@ -146,7 +146,7 @@ const ClaudeApril2026Body = () => (
       The first quote went up on March 26, the day the thinking-cache bug shipped, and compares Claude to a
       model two generations old. The classifier tagged it <code>general_drop</code> and{" "}
       <code>lazy_responses</code>. Anthropic's postmortem later described the cache bug's symptoms as
-      "forgetfulness, repetition, and odd tool choices."
+      “forgetfulness, repetition, and odd tool choices.”
     </p>
     <p>
       The second is the token-drain symptom from the postmortem, posted a day after deployment. A jump to
@@ -158,7 +158,7 @@ const ClaudeApril2026Body = () => (
     <h2 id="what-we-got-right">What the data got right</h2>
     <p>
       On March 26, the day Anthropic shipped the cache change, an LLM Vibes scraper logged
-      @tetrac-official's "feels like sonnet 3.5" post. The score moved with it. Over the six days before the
+      @tetrac-official's “feels like sonnet 3.5” post. The score moved with it. Over the six days before the
       bug shipped (March 20–25), Claude's daily score averaged 58. On March 26 it was 48, and on March 27 it
       was 38.
     </p>
@@ -188,14 +188,14 @@ const ClaudeApril2026Body = () => (
       with real post volume) landed <em>after</em> Anthropic fixed the cache bug on April 10 and{" "}
       <em>before</em> the verbosity-prompt bug on April 16. My read is that this window is an echo of the
       press cycle and not a hidden bug. The Register published on April 13, VentureBeat and Hacker News
-      followed, and the scrapers captured the resulting wave of "Claude is broken" posts. Many of those came
+      followed, and the scrapers captured the resulting wave of “Claude is broken” posts. Many of those came
       from users whose actual issues had already been fixed. So the lowest score landed on the wrong week.
     </p>
     <p>
-      The "before" is only six days. LLM Vibes started scraping on March 8, ran on manual triggers until an
+      The “before” is only six days. LLM Vibes started scraping on March 8, ran on manual triggers until an
       hourly schedule landed on April 22, and didn't collect steady daily volume for Claude until March 20.
       That was six days before the cache bug shipped. An earlier version of this article compared the bug
-      window against a "February baseline." Those February rows were placeholder data from the app's first
+      window against a “February baseline.” Those February rows were placeholder data from the app's first
       build, not scraped posts. I've removed every number that depended on them, and the downloadable
       dataset now starts on March 8.
     </p>
@@ -238,7 +238,7 @@ const ClaudeApril2026Body = () => (
     </p>
     <p>
       Each post was classified for sentiment and complaint category by a Gemini Flash model, in batches.
-      Multi-model posts used a per-model targeted prompt so a sentence like "Claude fixed what Gemini broke"
+      Multi-model posts used a per-model targeted prompt so a sentence like “Claude fixed what Gemini broke”
       scored correctly for each model. The daily score was volume-weighted negative-vs-positive on a 0–100
       scale. The pipeline has changed since; the{" "}
       <a href="/research/how-llm-vibes-classifies-sentiment">methodology page</a> describes the current one.

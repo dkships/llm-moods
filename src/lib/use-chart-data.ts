@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getPacificDateLabel } from "@/lib/pacific-day";
 import { getEventColor, getEventsForModel, type VendorEventType } from "@/data/vendor-events";
 import type { VendorStatusEvent } from "@/hooks/useVendorStatus";
-import type { ChartEventKind, ChartEventMarker } from "@/components/VibesChart";
+import type { ChartEventKind, ChartEventMarker } from "@/lib/chart-events";
 
 export interface VibesHistoryRow {
   period_start: string;
@@ -61,6 +61,8 @@ export function useDailyChartData(
   anchorDate?: Date,
 ): DailyChartData {
   const anchorMs = anchorDate?.getTime() ?? null;
+  // Outside the memo, so a tab left open past midnight moves on to the new day.
+  const todayPacific = getPacificDateLabel(new Date());
   return useMemo(() => {
     const rows = history ?? [];
     const emptyLabels: Record<string, string> = {};
@@ -72,7 +74,6 @@ export function useDailyChartData(
       rowByDate.set(key, v);
     }
 
-    const todayPacific = getPacificDateLabel(new Date());
     // Live charts anchor on the current *Pacific* day, not the UTC day —
     // from 5pm PT the UTC date is already tomorrow, which used to render a
     // phantom empty rightmost day and push "Today" one slot in.
@@ -101,7 +102,7 @@ export function useDailyChartData(
       labels[key] = label;
     }
     return { chartData: result, dateLabels: labels };
-  }, [history, days, anchorMs]);
+  }, [history, days, anchorMs, todayPacific]);
 }
 
 /**

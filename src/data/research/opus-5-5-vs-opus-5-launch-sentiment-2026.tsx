@@ -131,8 +131,8 @@ const OpusLaunchBody = () => (
     />
     <p>
       The leaks followed the same path, and the <a href="/rumors">rumors radar</a> logged each step. An
-      "Opus 5.1" (codename Marshmallow) turned up in third-party apps on August 23. On September 14, reports
-      had Claude Code quietly routing Opus 5 traffic to an "Opus 5.2" that was faster and less lazy. On
+      “Opus 5.1” (codename Marshmallow) turned up in third-party apps on August 23. On September 14, reports
+      had Claude Code quietly routing Opus 5 traffic to an “Opus 5.2” that was faster and less lazy. On
       September 20, a leaker said the model in testing had been renamed from 5.2 to 5.5.
     </p>
     <p>
@@ -253,7 +253,7 @@ const OpusLaunchBody = () => (
       href="https://www.reddit.com/r/ClaudeCode/comments/1wnt4d3/they_fucking_cooked_yo_opus_55_is_a_massive/"
     />
     <p>
-      Anthropic also promised a writing change, one that "puts the most important information up front."
+      Anthropic also promised a writing change, one that “puts the most important information up front.”
       Opus 5 users kept complaining about its writing, and the change landed:
     </p>
     <PullQuote
@@ -264,7 +264,7 @@ const OpusLaunchBody = () => (
       href="https://news.ycombinator.com/item?id=49809761"
     />
     <p>
-      The commenter wrote "opus 5.1," probably meaning Opus 5.
+      The commenter wrote “opus 5.1,” probably meaning Opus 5.
     </p>
     <p>
       By days three through six, the posts sound less like first impressions and more like people who've
@@ -311,8 +311,8 @@ const OpusLaunchBody = () => (
       </em>
     </p>
     <p>
-      One X user captured the whole arc in about 20 hours. Their first-day take was that Opus 5 "solved the
-      biggest problems Fable 5 has - cost and speed… this is clearly going to be the daily driver." The next
+      One X user captured the whole arc in about 20 hours. Their first-day take was that Opus 5 “solved the
+      biggest problems Fable 5 has - cost and speed… this is clearly going to be the daily driver.” The next
       evening:
     </p>
     <PullQuote
@@ -326,7 +326,7 @@ const OpusLaunchBody = () => (
       Three weeks in, positive share had halved. The Claude score fell to 32 on August 26 and spent
       most of late August in the 30s. The complaints weren't about price or refusals. 72% of the 1,183
       negative Opus 5 posts from July 30 to September 21 were some flavor of quality drop: lazy responses, worse code,
-      "it got dumber."
+      “it got dumber.”
     </p>
     <p>
       The turn came fast. On day four, July 27, negative posts naming Opus 5 already outnumbered positive
@@ -351,8 +351,8 @@ const OpusLaunchBody = () => (
       they're grading Opus 5.5 against it.
     </p>
     <p>
-      Seven posts in the pipeline naming Opus 5.5 from September 24 to 26 used words like "nerf" or
-      "degraded." Only one claimed it had actually happened. The rest were conditions:
+      Seven posts in the pipeline naming Opus 5.5 from September 24 to 26 used words like “nerf” or
+      “degraded.” Only one claimed it had actually happened. The rest were conditions:
     </p>
     <PullQuote
       text="Real talk: If Anthropic never nerfs Opus 5.5, I will keep my Max subscription for years..."
@@ -422,7 +422,7 @@ const OpusLaunchBody = () => (
     />
     <p>
       In days three to six, quality took over as the biggest bucket, at 19 of 35 complaints. Those aren't
-      "it got dumber" posts. They're specific gripes (it repeats itself, it does too much without explaining
+      “it got dumber” posts. They're specific gripes (it repeats itself, it does too much without explaining
       what it did) and head-to-heads with OpenAI's GPT-6 Astra on long agentic tasks. On Hacker News, a
       newer complaint is length. That's worth watching, because the way Opus 5 wrote was what this release
       was supposed to fix:
@@ -568,8 +568,8 @@ const OpusLaunchBody = () => (
     />
     <p>
       It isn't all negative. Peter Yang's take, relayed on Techmeme, is probably the fairest one-line
-      summary of launch day: "GPT 6 Sol definitely feels better than GPT 5.6 and I still prefer ChatGPT as
-      my harness but in my humble opinion Opus 5.5 is the best model available right now."
+      summary of launch day: “GPT 6 Sol definitely feels better than GPT 5.6 and I still prefer ChatGPT as
+      my harness but in my humble opinion Opus 5.5 is the best model available right now.”
     </p>
     <p>
       Opus 5.5 cut price by 20% ($4/$20 against $5/$25), and posts still described it as a jump. GPT-6 Sol
@@ -609,7 +609,7 @@ const OpusLaunchBody = () => (
       The complaint mix held up too. In the first two days, safeguards were the biggest single complaint
       about Opus 5.5 (16 of 56 negative posts, all of them on Hacker News). In days three to six they
       dropped to 6 of 38, and quality became the biggest bucket at 18. For GPT-6 Sol and Luna, quality was
-      94 of 139 complaints in days three to six, and a recurring version was still "5.6 was better."
+      94 of 139 complaints in days three to six, and a recurring version was still “5.6 was better.”
     </p>
     <p>
       Split by platform, the most interesting move is Hacker News. It was the cooler audience on Opus 5.5 at
@@ -624,13 +624,13 @@ const OpusLaunchBody = () => (
     <p>
       Nick Turley, head of ChatGPT,{" "}
       <ExternalLink href="https://www.youtube.com/watch?v=ixY2PvQJ0To">said it plainly on Lenny's Podcast</ExternalLink> last year:
-      most users "don't look at the academic benchmarks. They don't look at evaluations. They try the model
-      and see what it feels like." Anthropic's Dianne Penn{" "}
+      most users “don't look at the academic benchmarks. They don't look at evaluations. They try the model
+      and see what it feels like.” Anthropic's Dianne Penn{" "}
       <ExternalLink href="https://www.lennysnewsletter.com/p/anthropics-first-technical-pm-on">
         described her team's job
       </ExternalLink>{" "}
-      as finding "the right user feedback, the evals that then can be a personification of that user
-      need."
+      as finding “the right user feedback, the evals that then can be a personification of that user
+      need.”
     </p>
     <p>
       Public chatter is a noisy version of that feedback. It's more useful read over weeks than on launch
@@ -644,8 +644,8 @@ const OpusLaunchBody = () => (
       weeks.
     </p>
     <p>
-      For Opus 5, 72% of the complaints from July 30 to September 21 were "it got worse." For Opus 5.5, the
-      loudest launch-day complaint was "it won't let me" (9 of 23 in days one and two). It faded by day
+      For Opus 5, 72% of the complaints from July 30 to September 21 were “it got worse.” For Opus 5.5, the
+      loudest launch-day complaint was “it won't let me” (9 of 23 in days one and two). It faded by day
       three, but the false positives that remain are the kind you can count straight from public posts.
       That's a different fix for a different team.
     </p>
@@ -686,10 +686,10 @@ const OpusLaunchBody = () => (
       <a href="/research/how-llm-vibes-classifies-sentiment">full method</a>).
     </p>
     <p>
-      "Posts naming the model" match <code>opus 5</code> (not followed by a decimal), <code>opus 5.5</code>, or{" "}
+      “Posts naming the model” match <code>opus 5</code> (not followed by a decimal), <code>opus 5.5</code>, or{" "}
       <code>fable 5.1</code> in the title or body, among Claude posts the classifier kept as relevant.
       Launch windows use full Pacific days, with launch day as day 1; the current, still-filling day is
-      never counted. "Week before" is the seven daily scores before launch day.
+      never counted. “Week before” is the seven daily scores before launch day.
       Complaint groups combine the classifier's categories: quality drop is general drop, lazy responses,
       coding quality, reasoning and hallucinations; refusals and safeguards is refusals plus censorship.
       Limits share is a text match (<code>usage limit</code>, <code>rate limit</code>, <code>5-hour</code> and

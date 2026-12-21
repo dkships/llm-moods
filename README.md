@@ -49,7 +49,7 @@ LLM Vibes collects posts from those five sources, labels the sentiment of each o
 | Build | Vite 6 (SWC plugin) |
 | Routing | React Router 7 (lazy-loaded pages) |
 | UI | shadcn/ui (Radix + Tailwind CSS) |
-| Charts | Recharts 2.15 |
+| Charts | In-house SVG |
 | State | TanStack React Query 5 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
 | Sentiment AI | GPT-6.2 Sol via the OpenAI API, with Gemini as a fallback (switch providers with `CLASSIFIER_MODEL`) |

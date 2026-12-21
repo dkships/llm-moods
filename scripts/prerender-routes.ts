@@ -6,7 +6,8 @@
  * them — every shared URL used to render the homepage card. This plugin runs
  * after `vite build` and writes a transformed copy of dist/index.html for each
  * public route with the correct title / description / og:* / canonical /
- * JSON-LD baked in. The SPA still hydrates normally: useHead finds the
+ * JSON-LD baked in, plus readable page content inside #root (see
+ * prerender-content.tsx). The SPA still boots normally: useHead finds the
  * prerendered tags (including the `page-json-ld` script id it manages) and
  * updates them in place, so nothing is duplicated.
  *
@@ -20,12 +21,15 @@
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { Plugin, ResolvedConfig } from "vite";
+import { dirname, join, resolve } from "node:path";
+import { createServer, type Plugin, type ResolvedConfig } from "vite";
 import { RESEARCH_POSTS } from "../src/data/research-posts";
 import { AUTHOR_NAME, AUTHOR_SAMEAS } from "../src/data/author";
 import { SHIP_SENSE_DESCRIPTION, buildShipSenseJsonLd } from "../src/data/ship-sense";
 import { SHIP_SENSE_RUN } from "../src/data/ship-sense-snapshot";
+
+// Matches prerender-content.tsx, which is TSX and outside this file's tsconfig.
+type RenderContent = (page: { path: string; title: string; description: string }) => Promise<string>;
 
 const BASE_URL = "https://llmvibes.ai";
 
@@ -78,6 +82,7 @@ function buildArticleJsonLd(post: (typeof RESEARCH_POSTS)[number]): Record<strin
     "@type": "Article",
     headline: post.title,
     description: post.summary,
+    ...(post.ogImage ? { image: `${BASE_URL}${post.ogImage}` } : {}),
     datePublished: post.publishedAt,
     dateModified: post.updatedAt ?? post.publishedAt,
     url,
@@ -266,10 +271,10 @@ function transformHtml(template: string, route: RouteMeta): string {
   html = replaceOnce(html, /(<link\s+rel="canonical"\s+href=")[^"]*(")/, attrReplacer(url), "canonical");
 
   const injections: string[] = [
-    // Lovable's host serves these files only at their literal .html paths
-    // (extensionless URLs always get the SPA shell — verified 2026-06-12), so
-    // shared links use the .html form. Normalize the path before React boots
-    // so the router matches the clean route and the address bar shows it.
+    // Older shared links use the literal .html path, from when Lovable's host
+    // served these files only there (extensionless URLs get them too since at
+    // least 2026-12-21). Normalize the path before React boots so the router
+    // matches the clean route and the address bar shows it.
     `<script>(function(){var p=location.pathname;var c=p.replace(/\\/index\\.html$/,"").replace(/\\.html$/,"");if(c!==p)history.replaceState(null,"",(c||"/")+location.search+location.hash)})()</script>`,
   ];
   if (route.article) {
@@ -292,6 +297,52 @@ function transformHtml(template: string, route: RouteMeta): string {
   return html;
 }
 
+// With JavaScript on, the static content is hidden before first paint and React
+// drops it on its first render, so nothing flashes and nothing is doubled.
+const HIDE_WITH_JS =
+  `<script>document.documentElement.classList.add("js")</script>\n  <style>.js #prerendered{display:none}</style>`;
+
+function withContent(html: string, content: string): string {
+  const withStyle = replaceOnce(html, /<\/head>/, () => `  ${HIDE_WITH_JS}\n</head>`, "</head>");
+  return replaceOnce(withStyle, /<div id="root"><\/div>/, () => `<div id="root">${content}</div>`, "#root");
+}
+
+const unescapeHtml = (text: string) => text.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+function homeSummary(template: string) {
+  const description = template.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1] ?? "";
+  const title = template.match(/<title>([^<]*)<\/title>/)?.[1] ?? "LLM Vibes";
+  return { path: "/", title: unescapeHtml(title), description: unescapeHtml(description) };
+}
+
+// The content module is TSX with "@/" imports, so it loads through a private
+// Vite server instead of plain Node. It ignores vite.config.ts, which would
+// register this plugin again.
+async function withContentRenderer(root: string, run: (render: RenderContent) => Promise<void>): Promise<void> {
+  const server = await createServer({
+    root,
+    configFile: false,
+    logLevel: "error",
+    appType: "custom",
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    esbuild: { jsx: "automatic" },
+    resolve: { alias: { "@": join(root, "src") } },
+    // Under the "node" condition the router resolves to a CommonJS build, whose
+    // named imports fail. Bundle it without that condition to get the ESM one.
+    ssr: {
+      noExternal: ["react-router-dom", "react-router"],
+      resolve: { conditions: ["module", "module-sync"] },
+    },
+  });
+  try {
+    const module = await server.ssrLoadModule("/scripts/prerender-content.tsx");
+    await run(module.renderPageContent as RenderContent);
+  } finally {
+    await server.close();
+  }
+}
+
 export function prerenderRoutes(): Plugin {
   let outDir = "dist";
   let root = process.cwd();
@@ -303,24 +354,47 @@ export function prerenderRoutes(): Plugin {
       outDir = config.build.outDir;
       root = config.root;
     },
-    closeBundle() {
-      const distDir = join(root, outDir);
+    async closeBundle() {
+      const distDir = resolve(root, outDir);
       const templatePath = join(distDir, "index.html");
       const template = readFileSync(templatePath, "utf-8");
-
       const routes = buildRoutes();
-      let fileCount = 0;
+      const pages = new Map<string, string>();
+
+      // Both URL forms: directory index and flat .html.
       for (const route of routes) {
-        const html = transformHtml(template, route);
         const relative = route.path.replace(/^\//, "");
-        // Both URL forms — directory index and flat .html.
-        for (const target of [join(distDir, relative, "index.html"), join(distDir, `${relative}.html`)]) {
-          mkdirSync(dirname(target), { recursive: true });
-          writeFileSync(target, html);
-          fileCount += 1;
-        }
+        const html = transformHtml(template, route);
+        pages.set(join(relative, "index.html"), html);
+        pages.set(`${relative}.html`, html);
       }
-      this.info(`emitted ${fileCount} static route files for ${routes.length} routes`);
+
+      // Content is an extra for crawlers, so a failure to render it must not
+      // block a publish; the pages still ship with their head tags.
+      try {
+        await withContentRenderer(root, async (render) => {
+          for (const route of routes) {
+            const relative = route.path.replace(/^\//, "");
+            const html = withContent(pages.get(`${relative}.html`)!, await render(route));
+            pages.set(join(relative, "index.html"), html);
+            pages.set(`${relative}.html`, html);
+          }
+          pages.set("index.html", withContent(template, await render(homeSummary(template))));
+        });
+      } catch (error) {
+        // In CI there is no publish to protect, so let the break show.
+        if (process.env.CI) {
+          throw error;
+        }
+        this.warn(`static page content skipped: ${error instanceof Error ? error.stack : error}`);
+      }
+
+      for (const [file, html] of pages) {
+        const target = join(distDir, file);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, html);
+      }
+      this.info(`emitted ${pages.size} static route files for ${routes.length} routes`);
     },
   };
 }

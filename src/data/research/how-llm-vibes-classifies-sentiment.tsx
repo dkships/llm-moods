@@ -129,20 +129,20 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       Matching is deterministic and keyword-based, using the <code>model_keywords</code> table loaded at
       runtime. Specific names match outright: <code>ChatGPT</code>, <code>GPT-6</code>, <code>Claude Code</code>,{" "}
       <code>Gemini 3 Pro</code>, <code>SuperGrok</code>. Bare names that also mean other things only match next to
-      a context word. <code>Claude</code> needs a word like "model", "prompt" or "coding" nearby, and{" "}
-      <code>Grok</code> needs "xAI" or "Elon Musk". <code>gpt</code> and <code>openai</code> also don't match
+      a context word. <code>Claude</code> needs a word like “model”, “prompt” or “coding” nearby, and{" "}
+      <code>Grok</code> needs “xAI” or “Elon Musk”. <code>gpt</code> and <code>openai</code> also don't match
       ChatGPT when the post points at a self-hosted model (<code>gpt-oss</code>, <code>ollama</code>,{" "}
       <code>huggingface.co/openai/gpt-oss</code>).
     </p>
     <p>
       Some sources attribute by where the post lives. A post in a model's own subreddit is attributed to that
       model even if it never names it, and keyword matches can add other models. App Store reviews are
-      attributed by app. The classifier sees the post prefixed with "(posted in r/ClaudeAI)", so a post that
-      says "it just deleted my whole repo" still counts as being about Claude.
+      attributed by app. The classifier sees the post prefixed with “(posted in r/ClaudeAI)”, so a post that
+      says “it just deleted my whole repo” still counts as being about Claude.
     </p>
     <p>
       A post that matches more than one model is graded separately for each, with a prompt that names the
-      target model. In <em>"I switched from ChatGPT to Claude and it's so much better"</em>, the post is
+      target model. In <em>“I switched from ChatGPT to Claude and it's so much better”</em>, the post is
       positive for Claude and negative for ChatGPT. That example is in the prompt itself. The repo still holds two
       older prompts that don't name a target; production uses only the targeted one.
     </p>
@@ -241,7 +241,7 @@ content_multiplier = 0.6 if title-only else 1.0`}</code>
     <p>
       No source may hold more than 50% of a model's weight, and App Store reviews no more than 35%. I set
       the App Store cap lower in September 2026 because those reviews are mostly star ratings of the app
-      ("cool app for image editing") and were 55–80% of Gemini's and Grok's relevant volume. The caps apply
+      (“cool app for image editing”) and were 55–80% of Gemini's and Grok's relevant volume. The caps apply
       in full once the other sources together carry 3.0 units of weight (about three confident posts), and
       loosen toward no cap below that, so a day with one real source isn't scaled against nothing. I made
       that trade-off deliberately. The score reacts less to one community's mood and is less exposed to one
@@ -253,7 +253,7 @@ content_multiplier = 0.6 if title-only else 1.0`}</code>
 score = round((effective_positive / total_weight) × 100)`}</code>
     </pre>
     <p>
-      Neutral posts count as exactly score-neutral: a day full of <em>"meh"</em> posts scores 50, matching the
+      Neutral posts count as exactly score-neutral: a day full of <em>“meh”</em> posts scores 50, matching the
       empty-day default, so the chart line doesn't dive on missing data. The coefficient was 0.3 until July 10,
       2026, so an all-neutral day used to score 30, which dragged scores down on launch and news days when
       factual comparison posts spike. Recomputing every June and July model-day under the new formula moved
@@ -263,7 +263,7 @@ score = round((effective_positive / total_weight) × 100)`}</code>
     <p>
       The headline number on each model card skips the current Pacific day while it has fewer than 5 eligible
       posts and shows the last settled day instead. Charts draw today as a dashed provisional tail, and any day
-      with fewer than 5 high-confidence posts gets a hollow marker and a "limited sample" note.
+      with fewer than 5 high-confidence posts gets a hollow marker and a “limited sample” note.
     </p>
     <p>The top-complaint label per day is the highest-weighted complaint category from negative posts that day.</p>
 
@@ -406,7 +406,7 @@ score = round((effective_positive / total_weight) × 100)`}</code>
     <p>
       The <a href="/research/claude-april-2026">Claude April 2026</a> and{" "}
       <a href="/research/cross-model-deltas-march-april-2026">cross-model deltas</a> articles were corrected
-      on November 21, 2026. Their original "February baseline" came from placeholder rows left by the app's
+      on November 21, 2026. Their original “February baseline” came from placeholder rows left by the app's
       first build, not from scraped posts. Both now use the stored daily scores from March 8 on, and compare
       against the six days before the bug shipped. Scores from before March 20 rest on very few posts.
     </p>

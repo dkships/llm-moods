@@ -390,7 +390,7 @@ const Benchmark = () => {
           </ul>
           {EARLIER_GENERATIONS.length > 0 ? (
             <div className="mt-4 border-t border-border pt-4">
-              <p className="text-mono-cap text-text-tertiary">
+              <p className="text-label text-text-tertiary">
                 Earlier bench ({EARLIER_GENERATIONS[0].bench})
               </p>
               <ul className="mt-2 divide-y divide-border">

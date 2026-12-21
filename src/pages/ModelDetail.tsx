@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { useState, lazy, Suspense } from "react";
+import { OUTLINE_BUTTON_CLASS } from "@/lib/button-class";
+import { useMemo, useState, lazy, Suspense } from "react";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import NotFound from "@/pages/NotFound";
 import Surface from "@/components/Surface";
@@ -23,7 +23,7 @@ import Tag from "@/components/Tag";
 import { useDailyChartData, useChartEvents, useStatusIncidentMarkers } from "@/lib/use-chart-data";
 import { useVendorStatus } from "@/hooks/useVendorStatus";
 import { VENDOR_BY_MODEL, type ModelSlug } from "@/data/vendor-events";
-import { eventGlyph } from "@/components/VibesChart";
+import { eventGlyph } from "@/lib/chart-events";
 import {
   getVibeStatus, formatComplaintLabel, SOURCE_LABELS,
   getModelAccent, toWholePercents,
@@ -111,7 +111,7 @@ const ModelDetail = () => {
   const hasMeaningfulSurfaceRows = negativeSurfaceRows.some((r) => r.label !== "Unspecified");
 
   useHead({
-    title: model ? `${model.name} sentiment score — LLM Vibes` : "Loading — LLM Vibes",
+    title: model ? `${model.name} sentiment score — LLM Vibes` : "Model sentiment score — LLM Vibes",
     // Must stay byte-identical to the models block in scripts/prerender-routes.ts.
     description: model
       ? `How people feel about ${model.name}, scored 0–100 each day from Reddit, Hacker News, X, and Bluesky posts and App Store reviews. See the trend, top complaints, and official incidents.`
@@ -119,7 +119,8 @@ const ModelDetail = () => {
     url: slug ? `/model/${slug}` : undefined,
     // Belt-and-braces for bad slugs: the nested <NotFound/> usually carries
     // this, but only because its child effect happens to run last.
-    noindex: !modelLoading && !model,
+    // A failed fetch is not a bad slug, so it must not deindex the page.
+    noindex: !modelLoading && !modelError && !model,
     jsonLd: model && slug
       ? {
           "@context": "https://schema.org",
@@ -146,7 +147,7 @@ const ModelDetail = () => {
   const vendor = VENDOR_BY_MODEL[(slug ?? "") as ModelSlug] ?? "anthropic";
   const { data: vendorStatus } = useVendorStatus(vendor);
   const incidentEvents = useStatusIncidentMarkers(vendorStatus?.events, dailyChart.dateLabels);
-  const dailyEvents = [...timelineEvents, ...incidentEvents];
+  const dailyEvents = useMemo(() => [...timelineEvents, ...incidentEvents], [timelineEvents, incidentEvents]);
 
   if ((!model && (modelLoading || landingLoading)) || (model && !enriched && landingLoading)) {
     return (
@@ -167,9 +168,7 @@ const ModelDetail = () => {
             <div className="text-center">
               <h1 className="mb-4 text-page text-foreground">Couldn't load this model</h1>
               <p className="text-body text-text-secondary mb-8">Check your connection and reload the page.</p>
-              <Button asChild variant="outline" className="min-h-11 text-meta">
-                <Link to="/dashboard">Back to dashboard</Link>
-              </Button>
+              <Link to="/dashboard" className={OUTLINE_BUTTON_CLASS}>Back to dashboard</Link>
             </div>
           </section>
     );
@@ -226,7 +225,7 @@ const ModelDetail = () => {
                       to={`/model/${m.slug}`}
                       onMouseEnter={() => prefetch(m.slug, m.id)}
                       aria-current={m.slug === slug ? "page" : undefined}
-                      className={`relative inline-flex min-h-11 items-center px-3 text-mono-cap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                      className={`relative inline-flex min-h-11 items-center px-3 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                         m.slug === slug
                           ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-foreground"
                           : "text-text-secondary hover:text-foreground"
@@ -377,7 +376,7 @@ const ModelDetail = () => {
                             {chartEvents.map((evt, i) => (
                               <li key={`legend-${i}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta">
                                 <span
-                                  className="w-3 shrink-0 text-center font-mono"
+                                  className="w-3 shrink-0 text-center"
                                   style={{ color: evt.color }}
                                   aria-hidden="true"
                                 >

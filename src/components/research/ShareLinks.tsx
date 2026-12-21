@@ -29,7 +29,7 @@ const ShareLinks = ({ url, title }: ShareLinksProps) => {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="text-mono-cap text-text-tertiary">Share</span>
+      <span className="text-label text-text-tertiary">Share</span>
       <a className={CONTROL_CLASS} href={xHref} target="_blank" rel="noopener noreferrer">
         Post on X
       </a>

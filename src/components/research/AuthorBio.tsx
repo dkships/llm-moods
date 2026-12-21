@@ -10,7 +10,7 @@ export { AUTHOR_NAME, AUTHOR_SAMEAS };
 
 const AuthorBio = () => (
   <aside className="not-prose mt-12 rounded-lg border border-border bg-secondary/30 px-6 py-5">
-    <p className="text-mono-cap text-text-tertiary">
+    <p className="text-label text-text-tertiary">
       About the author
     </p>
     <p className="mt-2 text-body text-foreground">

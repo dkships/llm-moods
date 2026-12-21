@@ -112,8 +112,8 @@
 }
 
 @layer utilities {
-  /* Eight-rung type ladder: hero, score-xl, score, page, section, body, meta,
-     mono-cap. This set is the entire type universe — every piece of text on the
+  /* Nine-rung type ladder: hero, score-xl, score, page, section, lead, body, meta,
+     label. This set is the entire type universe — every piece of text on the
      site picks exactly one rung. Anything outside it (text-3xl/2xl/xl/lg/base,
      text-[10px]/[11px]/[13px], font-mono text-xs as metadata, "text-xs uppercase
      tracking-wide") is type drift and gets replaced mechanically during review.
@@ -164,7 +164,7 @@
     font-size: 13px;
     line-height: 1.55;
   }
-  .text-mono-cap {
+  .text-label {
     @apply font-body font-medium;
     font-size: 13px;
     line-height: 1.5;
@@ -220,7 +220,7 @@
   }
 
   .skip-link {
-    @apply absolute left-4 z-[60] rounded-md bg-background px-3 py-2 text-sm font-mono text-foreground shadow-lg ring-2 ring-ring ring-offset-2 ring-offset-background;
+    @apply absolute left-4 z-[60] rounded-md bg-background px-3 py-2 text-sm text-foreground shadow-lg ring-2 ring-ring ring-offset-2 ring-offset-background;
     top: -100vh;
     transition: top 0.2s ease;
   }

@@ -249,7 +249,7 @@ const Compare = () => {
         />
       </section>
 
-      <section className="container pb-8">
+      <section className="container min-h-svh pb-8">
         {modelsLoading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-live="polite">
             <span className="sr-only">Loading models</span>

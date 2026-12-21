@@ -26,7 +26,7 @@ const Tag = ({ children, shape = "square", tone = "neutral", className = "", tit
   <span
     title={title}
     className={[
-      "inline-flex items-center gap-1.5 border px-2 py-0.5 text-mono-cap",
+      "inline-flex items-center gap-1.5 border px-2 py-0.5 text-label",
       SHAPE[shape],
       TONE[tone],
       className,
