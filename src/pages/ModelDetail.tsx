@@ -22,7 +22,7 @@ import Tag from "@/components/Tag";
 import { useDailyChartData, useChartEvents, useStatusIncidentMarkers } from "@/lib/use-chart-data";
 import { useVendorStatus } from "@/hooks/useVendorStatus";
 import { VENDOR_BY_MODEL, type ModelSlug } from "@/data/vendor-events";
-import { eventGlyph } from "@/components/VibesChart";
+import { eventGlyph } from "@/lib/chart-events";
 import {
   getVibeStatus, formatComplaintLabel, SOURCE_LABELS,
   getModelAccent, toWholePercents,

@@ -4,7 +4,7 @@ import Surface from "@/components/Surface";
  * Static 100%-stacked horizontal bars for research articles: one row per
  * cohort (a launch window, a complaint group), one segment per category.
  * Data is a frozen snapshot baked into the article body, like
- * ArticleSeriesChart. Plain divs, no recharts, so it adds nothing to the
+ * ArticleSeriesChart. Plain divs, so it adds nothing to the
  * article chunk.
  */
 

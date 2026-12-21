@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { getPacificDateLabel } from "@/lib/pacific-day";
 import { getEventColor, getEventsForModel, type VendorEventType } from "@/data/vendor-events";
 import type { VendorStatusEvent } from "@/hooks/useVendorStatus";
-import type { ChartEventKind, ChartEventMarker } from "@/components/VibesChart";
+import type { ChartEventKind, ChartEventMarker } from "@/lib/chart-events";
 
 export interface VibesHistoryRow {
   period_start: string;

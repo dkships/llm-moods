@@ -53,3 +53,73 @@ export function computeYTicks([lo, hi]: YDomain): number[] {
   }
   return ticks;
 }
+
+const ARTICLE_TICK_COUNT = 5;
+
+// Ticks for an arbitrary [lo, hi], e.g. [0, 100] -> 0, 25, 50, 75, 100. The
+// step is rounded up to a multiple of 5% of its order of magnitude, and the
+// domain's top always gets a tick.
+export function computeEvenTicks([lo, hi]: YDomain): number[] {
+  if (hi <= lo) {
+    return [lo];
+  }
+  const rough = (hi - lo) / (ARTICLE_TICK_COUNT - 1);
+  const digits = Math.floor(Math.log10(rough)) + 1;
+  const unit = 10 ** digits * (digits === 1 ? 0.1 : 0.05);
+  const step = Math.ceil(Number((rough / unit).toFixed(9))) * unit;
+  const ticks: number[] = [];
+  for (let i = 0; lo + i * step < hi - 0.99 * step; i++) {
+    ticks.push(Number((lo + i * step).toFixed(6)));
+  }
+  return [...ticks, hi];
+}
+
+const TICK_CHAR_WIDTH_PX = 6.6;
+const MIN_Y_TICK_SPACING_PX = 18;
+
+export interface XTick {
+  index: number;
+  text: string;
+  x: number;
+}
+
+// The x labels that fit: the last day always shows, then each day from the
+// left that clears both its left neighbour and the last label by minGap. Edge
+// labels are nudged inside the chart.
+export function visibleXTicks(
+  candidates: { text: string; x: number }[],
+  chartWidth: number,
+  minGap: number,
+): XTick[] {
+  const halfWidth = (text: string) => (text.length * TICK_CHAR_WIDTH_PX) / 2;
+  const last = candidates.length - 1;
+  if (last < 0) {
+    return [];
+  }
+
+  const tail = candidates[last];
+  const tailTick = { index: last, text: tail.text, x: Math.min(tail.x, chartWidth - halfWidth(tail.text)) };
+  const limit = tailTick.x - halfWidth(tail.text) - minGap;
+
+  const ticks: XTick[] = [];
+  let from = 0;
+  candidates.slice(0, last).forEach(({ text, x }, index) => {
+    const half = halfWidth(text);
+    const at = index === 0 ? Math.max(x, half) : x;
+    if (at - half < from || at + half > limit) {
+      return;
+    }
+    ticks.push({ index, text, x: at });
+    from = at + half + minGap;
+  });
+  return [...ticks, tailTick];
+}
+
+/** Draw every nth y tick so labels don't touch on a short chart. */
+export function yTickStride(ticks: number[], [lo, hi]: YDomain, plotHeight: number): number {
+  if (ticks.length < 2 || plotHeight <= 0) {
+    return 1;
+  }
+  const spacing = ((ticks[1] - ticks[0]) / (hi - lo || 1)) * plotHeight;
+  return Math.max(1, Math.ceil(MIN_Y_TICK_SPACING_PX / spacing));
+}

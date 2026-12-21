@@ -1,40 +1,14 @@
-import {
-  ComposedChart,
-  Area,
-  Line,
-  ResponsiveContainer,
-  YAxis,
-  XAxis,
-  Tooltip as RechartsTooltip,
-  ReferenceLine,
-  ReferenceArea,
-} from "recharts";
-import { memo, useCallback, useId, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
+import LineChart, { ChartTooltip, type LineSeries, type Plot } from "@/components/LineChart";
 import { LIMITED_SAMPLE_THRESHOLD } from "@/lib/vibes";
+import { eventGlyph, type ChartEventMarker } from "@/lib/chart-events";
 import { computeYDomain, computeYTicks, type YDomain } from "@/lib/chart-scale";
-import {
-  pickEventLabels,
-  pickMidlineSpot,
-  type EventLabelPlacement,
-  type MidlineSpot,
-} from "@/lib/chart-label-layout";
+import { pickEventLabels, pickMidlineSpot, type EventLabelPlacement } from "@/lib/chart-label-layout";
+import { CHART_COLORS, CHART_FONT, CHART_X_PADDING } from "@/lib/chart-theme";
+import type { DailyChartPoint } from "@/lib/use-chart-data";
 
-// Theme colors — mapped from CSS variables (Recharts needs raw strings)
-const CHART_COLORS = {
-  mutedForeground: "hsl(var(--muted-foreground))",
-  foreground: "hsl(var(--foreground))",
-  card: "hsl(var(--card))",
-  border: "hsl(var(--border))",
-  referenceLine: "hsl(var(--border))",
-} as const;
-
-const MONO_FONT = "JetBrains Mono, monospace";
-
-// Gradient under the line: a hint of the accent that fades to nothing, so the
-// line reads as a surface rather than a wire. Opacity stays low on purpose —
-// the accent hue is reserved for the stroke, this is its shadow.
-const AREA_TOP_OPACITY = 0.22;
-const AREA_BOTTOM_OPACITY = 0;
+const Y_AXIS_WIDTH_PX = 32;
+const MIN_X_TICK_GAP_PX = 52;
 
 // Event labels sit at the top of the plot. Markers in the right third of the
 // window flip their label to the left of the line so it never runs off the
@@ -45,18 +19,13 @@ const EVENT_LABEL_FONT_SIZE = 10;
 // Vertical step between label rows when two labels share the top row.
 const EVENT_LABEL_ROW_HEIGHT_PX = 14;
 
-// In-chart event labels need room. Below this container width they are
+// In-chart event labels need room. Below this plot width they are
 // dropped entirely (the "Known events" legend under the chart still names
 // every marker), and above it a label that would touch another kept label
 // flips sides or drops a row, and is omitted only when neither fits (see
 // chart-label-layout.ts).
-const MIN_LABELED_CHART_WIDTH = 500;
+const MIN_LABELED_PLOT_WIDTH = 456;
 
-// Plot area = container minus the y-axis, chart margins, x-axis padding and
-// the x-axis tick row. Used only to estimate label boxes.
-const X_AXIS_PADDING_PX = 10;
-const PLOT_INSET_X_PX = 32 + 12 + 2 * X_AXIS_PADDING_PX;
-const PLOT_INSET_Y_PX = 8 + 4 + 30;
 // Gap between the midline and its label, above (baseline) or below (cap).
 const MIDLINE_LABEL_GAP_ABOVE_PX = 5;
 const MIDLINE_LABEL_GAP_BELOW_PX = 12;
@@ -66,44 +35,8 @@ const MIDLINE_LABEL_INSET_PX = 4;
 const MIDLINE_SCORE = 50;
 const MIDLINE_LABEL = "balanced";
 
-export type ChartEventKind = "launch" | "regression" | "incident" | "note";
-
-export interface ChartEventMarker {
-  /** X-axis label where the event starts (must match a `day` value in chartData). */
-  startLabel: string;
-  /** X-axis label where the event ends. If equal to startLabel, renders as a single line. */
-  endLabel?: string;
-  color: string;
-  title: string;
-  /** Drives the glyph in legends/tooltips. Defaults to "note". */
-  kind?: ChartEventKind;
-  /** Short text drawn on the chart next to the marker (e.g. "Fable 5.1"). Omit to draw no label. */
-  shortLabel?: string;
-}
-
-export interface VibesChartDatum {
-  day: string;
-  score: number | null;
-  isCarryForward?: boolean;
-  /** The current Pacific day: posts are still arriving, so the point is
-   * provisional and renders as a dashed tail with a hollow dot. */
-  isProvisional?: boolean;
-  eligiblePosts?: number | null;
-  scoreBasisStatus?: string | null;
-  queuedPosts?: number | null;
-  failedPosts?: number | null;
-  classificationCoverage?: number | null;
-}
-
-interface PlotDatum extends VibesChartDatum {
-  /** Solid-line series: null on the provisional point so the tail is dashed. */
-  settledScore: number | null;
-  /** Dashed-tail series: the last settled point plus the provisional one. */
-  provisionalScore: number | null;
-}
-
 interface VibesChartProps {
-  chartData: VibesChartDatum[];
+  chartData: DailyChartPoint[];
   accent: string;
   timeRange: string;
   events?: ChartEventMarker[];
@@ -112,23 +45,7 @@ interface VibesChartProps {
   yDomain?: YDomain;
 }
 
-// Split the series so the still-filling day draws as a dashed tail. Only the
-// last point can be provisional; everything before it is settled history.
-function toPlotData(chartData: VibesChartDatum[]): PlotDatum[] {
-  const lastIndex = chartData.length - 1;
-  const tailIsProvisional = lastIndex >= 0 && Boolean(chartData[lastIndex].isProvisional);
-  return chartData.map((d, i) => {
-    const isTail = tailIsProvisional && i === lastIndex;
-    const isTailAnchor = tailIsProvisional && i === lastIndex - 1;
-    return {
-      ...d,
-      settledScore: isTail ? null : d.score,
-      provisionalScore: isTail || isTailAnchor ? d.score : null,
-    };
-  });
-}
-
-function isLimitedSample(datum: VibesChartDatum): boolean {
+function isLimitedSample(datum: DailyChartPoint): boolean {
   return (
     !datum.isCarryForward
     && datum.eligiblePosts != null
@@ -149,9 +66,7 @@ function eventsOnDay(events: ChartEventMarker[], dayIndex: Record<string, number
 }
 
 interface VibesTooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload: PlotDatum }>;
-  label?: string;
+  datum: DailyChartPoint;
   accent: string;
   events: ChartEventMarker[];
   dayIndex: Record<string, number>;
@@ -159,9 +74,7 @@ interface VibesTooltipProps {
 
 const noteStyle = { color: CHART_COLORS.mutedForeground, fontSize: 11, margin: "5px 0 0" } as const;
 
-const VibesTooltip = ({ active, payload, label, accent, events, dayIndex }: VibesTooltipProps) => {
-  if (!active || !payload || payload.length === 0) return null;
-  const datum = payload[0].payload;
+const VibesTooltip = ({ datum, accent, events, dayIndex }: VibesTooltipProps) => {
   if (datum.score == null) return null;
   // Asymmetric warnings only — silence implies the data is fine. Mirrors the
   // carry-forward convention: a special note appears on the rare days that
@@ -171,24 +84,9 @@ const VibesTooltip = ({ active, payload, label, accent, events, dayIndex }: Vibe
   const failedCount = datum.failedPosts ?? 0;
   const isPartialCoverage = datum.scoreBasisStatus === "partial_coverage" || queuedCount > 0;
   const showAbandoned = failedCount > 0;
-  const dayEvents = label ? eventsOnDay(events, dayIndex, label) : [];
+  const dayEvents = eventsOnDay(events, dayIndex, datum.day);
   return (
-    <div
-      style={{
-        background: CHART_COLORS.card,
-        border: `1px solid ${CHART_COLORS.border}`,
-        borderRadius: 8,
-        boxShadow: "var(--shadow-elevated)",
-        padding: "9px 12px",
-        fontSize: 12,
-        fontFamily: MONO_FONT,
-        maxWidth: 260,
-      }}
-    >
-      <p style={{ color: CHART_COLORS.mutedForeground, margin: 0 }}>{label}</p>
-      <p style={{ color: accent, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>
-        score: {datum.score}
-      </p>
+    <ChartTooltip label={datum.day} value={`score: ${datum.score}`} color={accent}>
       {datum.isProvisional && (
         <p style={noteStyle}>
           Still filling — {datum.eligiblePosts ?? 0} posts scored so far
@@ -218,69 +116,63 @@ const VibesTooltip = ({ active, payload, label, accent, events, dayIndex }: Vibe
           ))}
         </ul>
       )}
-    </div>
+    </ChartTooltip>
   );
 };
 
-export function eventGlyph(kind: ChartEventKind | undefined): string {
-  switch (kind) {
-    case "launch":
-      return "▲";
-    case "incident":
-      return "✕";
-    case "regression":
-      return "▬";
-    default:
-      return "●";
-  }
-}
-
-interface DotProps {
-  cx?: number;
-  cy?: number;
-  payload?: PlotDatum;
-  index?: number;
-}
-
-// Recharts hands a synthetic `key` to its dot renderer as a real prop and
-// also expects each returned element to carry its own key. We pluck it off
-// and apply it directly to the SVG element to avoid React's key-in-spread
-// and missing-key warnings.
-//
 // Dot vocabulary (all hollow rings so a caveat never reads as a data point):
 //   provisional  r4, solid ring, 2px    — today, still filling
 //   partial      r4, solid ring, 1.5px  — posts still queued for classification
 //   carry-fwd    r4, dashed ring        — zero posts, yesterday's score copied
 //   limited      r3, solid ring, 1.5px  — fewer than LIMITED_SAMPLE_THRESHOLD posts
 //   normal       no dot
-// The dashed tail shares its anchor point with the solid line, so the tail's
-// renderer draws only the provisional point to avoid a doubled ring.
-const renderStatusDot = (accent: string, series: "settled" | "tail") => (props: DotProps) => {
-  const { cx, cy, payload, index } = props;
-  const dotKey = `dot-${series}-${index ?? 0}`;
-  if (cx == null || cy == null || payload?.score == null) {
-    return <g key={dotKey} />;
+const statusDot = (datum: DailyChartPoint, accent: string, x: number, y: number) => {
+  const ring = { cx: x, cy: y, fill: CHART_COLORS.card, stroke: accent } as const;
+  if (datum.isProvisional) {
+    return <circle key={datum.day} {...ring} r={4} strokeWidth={2} />;
   }
-  if (series === "tail" && !payload.isProvisional) {
-    return <g key={dotKey} />;
+  if (datum.scoreBasisStatus === "partial_coverage" || (datum.queuedPosts ?? 0) > 0) {
+    return <circle key={datum.day} {...ring} r={4} strokeWidth={1.5} />;
   }
-  const ring = { cx, cy, fill: CHART_COLORS.card, stroke: accent } as const;
-  if (payload.isProvisional) {
-    return <circle key={dotKey} {...ring} r={4} strokeWidth={2} />;
+  if (datum.isCarryForward) {
+    return <circle key={datum.day} {...ring} r={4} strokeWidth={1.5} strokeDasharray="2 2" />;
   }
-  if (payload.scoreBasisStatus === "partial_coverage" || (payload.queuedPosts ?? 0) > 0) {
-    return <circle key={dotKey} {...ring} r={4} strokeWidth={1.5} />;
+  if (isLimitedSample(datum)) {
+    return <circle key={datum.day} {...ring} r={3} strokeWidth={1.5} />;
   }
-  if (payload.isCarryForward) {
-    return <circle key={dotKey} {...ring} r={4} strokeWidth={1.5} strokeDasharray="2 2" />;
-  }
-  if (isLimitedSample(payload)) {
-    return <circle key={dotKey} {...ring} r={3} strokeWidth={1.5} />;
-  }
-  return <g key={dotKey} />;
+  return null;
 };
 
-function buildAriaLabel(chartData: VibesChartDatum[], timeRange: string): string {
+// Split the scores so the still-filling day draws as a dashed tail. Only the
+// last point can be provisional; everything before it is settled history. The
+// tail starts on the last settled point, and draws the ring for its end only.
+function toSeries(chartData: DailyChartPoint[], accent: string): LineSeries[] {
+  const last = chartData.length - 1;
+  const hasTail = last >= 0 && Boolean(chartData[last].isProvisional);
+  const settled: LineSeries = {
+    id: "settled",
+    values: chartData.map((d, i) => (hasTail && i === last ? null : d.score)),
+    color: accent,
+    width: 2.5,
+    renderDot: (i, x, y) => statusDot(chartData[i], accent, x, y),
+  };
+  if (!hasTail) {
+    return [settled];
+  }
+
+  const tail: LineSeries = {
+    id: "tail",
+    values: chartData.map((d, i) => (i >= last - 1 ? d.score : null)),
+    color: accent,
+    width: 2,
+    dash: "4 3",
+    opacity: 0.8,
+    renderDot: (i, x, y) => (i === last ? statusDot(chartData[i], accent, x, y) : null),
+  };
+  return [settled, tail];
+}
+
+function buildAriaLabel(chartData: DailyChartPoint[], timeRange: string): string {
   const scored = chartData.filter((d) => typeof d.score === "number");
   if (scored.length === 0) return "Sentiment score chart: no score data for this period.";
   const latest = scored[scored.length - 1];
@@ -297,9 +189,9 @@ function eventLabelPlacements(
   events: ChartEventMarker[],
   dayIndex: Record<string, number>,
   dayCount: number,
-  chartWidth: number,
+  plotWidth: number,
 ): Map<number, EventLabelPlacement> {
-  if (chartWidth < MIN_LABELED_CHART_WIDTH || dayCount === 0) {
+  if (plotWidth < MIN_LABELED_PLOT_WIDTH || dayCount === 0) {
     return new Map<number, EventLabelPlacement>();
   }
 
@@ -312,66 +204,92 @@ function eventLabelPlacements(
   });
   return pickEventLabels(markers, {
     dayCount,
-    plotWidth: chartWidth - PLOT_INSET_X_PX,
+    plotWidth: plotWidth - 2 * CHART_X_PADDING,
     flipAfterDay: dayCount * LABEL_FLIP_FRACTION,
   });
 }
 
-function eventLabel(event: ChartEventMarker, placement: EventLabelPlacement | undefined) {
-  if (!event.shortLabel || !placement) {
-    return undefined;
-  }
-  return {
-    value: event.shortLabel,
-    position: placement.side === "left" ? "insideTopRight" : "insideTopLeft",
-    offset: EVENT_LABEL_OFFSET,
-    dy: placement.row * EVENT_LABEL_ROW_HEIGHT_PX,
-    fill: event.color,
-    fontSize: EVENT_LABEL_FONT_SIZE,
-    fontFamily: MONO_FONT,
-    opacity: 0.9,
-  } as const;
+interface EventLabelsProps {
+  events: ChartEventMarker[];
+  dayIndex: Record<string, number>;
+  dayCount: number;
+  plot: Plot;
 }
 
-interface MidlineLabelProps {
-  viewBox?: { x: number; y: number; width: number };
-}
-
-// Draws "balanced" at the spot pickMidlineSpot chose, so the score line
-// never runs through the word.
-const renderMidlineLabel = (spot: MidlineSpot, dayCount: number) => ({ viewBox }: MidlineLabelProps) => {
-  if (!viewBox) {
-    return null;
-  }
-  const plotWidth = viewBox.width - 2 * X_AXIS_PADDING_PX;
-  const pxPerDay = dayCount > 1 ? plotWidth / (dayCount - 1) : 0;
-  const x = viewBox.x + X_AXIS_PADDING_PX + spot.startDay * pxPerDay + MIDLINE_LABEL_INSET_PX;
-  const y = spot.side === "above"
-    ? viewBox.y - MIDLINE_LABEL_GAP_ABOVE_PX
-    : viewBox.y + MIDLINE_LABEL_GAP_BELOW_PX;
+const EventLabels = ({ events, dayIndex, dayCount, plot }: EventLabelsProps) => {
+  const placements = eventLabelPlacements(events, dayIndex, dayCount, plot.right - plot.left);
   return (
-    <text
-      x={x}
-      y={y}
-      fill={CHART_COLORS.mutedForeground}
-      fontSize={EVENT_LABEL_FONT_SIZE}
-      fontFamily={MONO_FONT}
-      opacity={0.7}
-    >
-      {MIDLINE_LABEL}
-    </text>
+    <>
+      {Array.from(placements, ([index, { side, row }]) => {
+        const event = events[index];
+        const direction = side === "left" ? -1 : 1;
+        // A left-hand label hangs off the marker's far edge, as a range's
+        // label sits inside its band.
+        const day = dayIndex[side === "left" ? event.endLabel ?? event.startLabel : event.startLabel];
+        return (
+          <text
+            key={index}
+            x={plot.x(day) + direction * EVENT_LABEL_OFFSET}
+            y={plot.top + EVENT_LABEL_OFFSET + row * EVENT_LABEL_ROW_HEIGHT_PX}
+            dy="0.71em"
+            textAnchor={side === "left" ? "end" : "start"}
+            fill={event.color}
+            fontSize={EVENT_LABEL_FONT_SIZE}
+            fontFamily={CHART_FONT}
+            opacity={0.9}
+          >
+            {event.shortLabel}
+          </text>
+        );
+      })}
+    </>
   );
 };
 
-const VibesChart = memo(({ chartData, accent, timeRange, events = [], yDomain }: VibesChartProps) => {
-  const gradientId = useId();
-  const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
-  const handleResize = useCallback((width: number, height: number) => setChartSize({ width, height }), []);
-  const chartWidth = chartSize.width;
+interface MidlineProps {
+  chartData: DailyChartPoint[];
+  yDomain: YDomain;
+  markerDays: number[];
+  plot: Plot;
+}
+
+// The dashed 50 line, with "balanced" written at the spot pickMidlineSpot
+// chose so the score line never runs through the word.
+const Midline = ({ chartData, yDomain, markerDays, plot }: MidlineProps) => {
+  const spot = pickMidlineSpot(chartData.map((d) => d.score), {
+    yDomain,
+    plotWidth: plot.right - plot.left - 2 * CHART_X_PADDING,
+    plotHeight: plot.bottom - plot.top,
+    midline: MIDLINE_SCORE,
+    text: MIDLINE_LABEL,
+    markerDays,
+  });
+  const y = plot.y(MIDLINE_SCORE);
+  const labelY = spot.side === "above" ? y - MIDLINE_LABEL_GAP_ABOVE_PX : y + MIDLINE_LABEL_GAP_BELOW_PX;
+  // A lone point sits mid-plot, but its label still starts at the left edge.
+  const startX = spot.startDay === 0 ? plot.left + CHART_X_PADDING : plot.x(spot.startDay);
+  return (
+    <>
+      <line x1={plot.right} x2={plot.left} y1={y} y2={y} stroke={CHART_COLORS.border} strokeDasharray="4 4" />
+      <text
+        x={startX + MIDLINE_LABEL_INSET_PX}
+        y={labelY}
+        fill={CHART_COLORS.mutedForeground}
+        fontSize={EVENT_LABEL_FONT_SIZE}
+        fontFamily={CHART_FONT}
+        opacity={0.7}
+      >
+        {MIDLINE_LABEL}
+      </text>
+    </>
+  );
+};
+
+const NO_EVENTS: ChartEventMarker[] = [];
+
+const VibesChart = memo(({ chartData, accent, timeRange, events = NO_EVENTS, yDomain }: VibesChartProps) => {
   const [yMin, yMax] = yDomain ?? computeYDomain(chartData);
-  const yTicks = computeYTicks([yMin, yMax]);
-  const showMidlineRef = yMin <= MIDLINE_SCORE && yMax >= MIDLINE_SCORE;
-  const plotData = useMemo(() => toPlotData(chartData), [chartData]);
+
   const dayIndex = useMemo(() => {
     const index: Record<string, number> = {};
     chartData.forEach((d, i) => {
@@ -379,142 +297,52 @@ const VibesChart = memo(({ chartData, accent, timeRange, events = [], yDomain }:
     });
     return index;
   }, [chartData]);
-  const labelPlacements = eventLabelPlacements(events, dayIndex, chartData.length, chartWidth);
-  const midlineSpot = useMemo(
-    () => pickMidlineSpot(chartData.map((d) => d.score), {
-      yDomain: [yMin, yMax],
-      plotWidth: chartSize.width - PLOT_INSET_X_PX,
-      plotHeight: chartSize.height - PLOT_INSET_Y_PX,
-      midline: MIDLINE_SCORE,
-      text: MIDLINE_LABEL,
-      markerDays: events.map((e) => dayIndex[e.startLabel]).filter((d): d is number => d != null),
-    }),
-    [chartData, yMin, yMax, chartSize, events, dayIndex],
-  );
-  const tooltip = (props: unknown) => (
-    <VibesTooltip {...(props as VibesTooltipProps)} accent={accent} events={events} dayIndex={dayIndex} />
+
+  const drawing = useMemo(() => {
+    const scores = chartData.map((d) => d.score);
+    return {
+      labels: chartData.map((d) => d.day),
+      series: toSeries(chartData, accent),
+      area: { values: scores, color: accent },
+      yDomain: [yMin, yMax] as YDomain,
+      yTicks: computeYTicks([yMin, yMax]),
+      markers: events.flatMap((event) => {
+        const start = dayIndex[event.startLabel];
+        const end = event.endLabel ? dayIndex[event.endLabel] : start;
+        return start == null || end == null ? [] : [{ start, end, color: event.color }];
+      }),
+    };
+  }, [chartData, accent, events, dayIndex, yMin, yMax]);
+
+  const showMidline = yMin <= MIDLINE_SCORE && yMax >= MIDLINE_SCORE;
+  const renderAnnotations = useCallback(
+    (plot: Plot) => (
+      <>
+        {showMidline && (
+          <Midline
+            chartData={chartData}
+            yDomain={[yMin, yMax]}
+            markerDays={events.map((e) => dayIndex[e.startLabel]).filter((d) => d != null)}
+            plot={plot}
+          />
+        )}
+        <EventLabels events={events} dayIndex={dayIndex} dayCount={chartData.length} plot={plot} />
+      </>
+    ),
+    [chartData, events, dayIndex, showMidline, yMin, yMax],
   );
 
   return (
-  // h-full w-full is load-bearing: consumers size the chart via wrapper divs,
-  // and ResponsiveContainer's height:100% resolves to 0 in an unsized parent.
-  <div role="img" aria-label={buildAriaLabel(chartData, timeRange)} className="h-full w-full">
-  <ResponsiveContainer width="100%" height="100%" onResize={handleResize}>
-    <ComposedChart data={plotData} margin={{ top: 8, right: 12, bottom: 4, left: 0 }} accessibilityLayer>
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={accent} stopOpacity={AREA_TOP_OPACITY} />
-          <stop offset="100%" stopColor={accent} stopOpacity={AREA_BOTTOM_OPACITY} />
-        </linearGradient>
-      </defs>
-      <XAxis
-        dataKey="day"
-        tick={{ fill: CHART_COLORS.mutedForeground, fontFamily: MONO_FONT, fontSize: 11 }}
-        axisLine={false}
-        tickLine={false}
-        tickMargin={8}
-        // Width-aware thinning instead of a hardcoded nth-tick interval. The
-        // old formula pinned 7d to interval={0} (every tick) and the others to
-        // ~5 ticks regardless of width; at 320px that put "Jul 10"/"Jul 16"
-        // labels 39px apart with a 40px glyph box, i.e. overlapping. minTickGap
-        // lets Recharts drop labels only when they would actually collide, so
-        // the chart stays dense on desktop and legible on a phone.
-        interval="preserveStartEnd"
-        minTickGap={56}
-        padding={{ left: 10, right: 10 }}
-      />
-      <YAxis
-        domain={[yMin, yMax]}
-        ticks={yTicks}
-        tick={{ fill: CHART_COLORS.mutedForeground, fontFamily: MONO_FONT, fontSize: 11 }}
-        axisLine={false}
-        tickLine={false}
-        tickMargin={4}
-        width={32}
-      />
-      <RechartsTooltip
-        cursor={{ stroke: CHART_COLORS.border, strokeDasharray: "3 3" }}
-        content={tooltip}
-      />
-      {showMidlineRef && (
-        <ReferenceLine
-          y={MIDLINE_SCORE}
-          stroke={CHART_COLORS.referenceLine}
-          strokeDasharray="4 4"
-          label={renderMidlineLabel(midlineSpot, chartData.length)}
-        />
+    <LineChart
+      {...drawing}
+      yAxisWidth={Y_AXIS_WIDTH_PX}
+      minTickGap={MIN_X_TICK_GAP_PX}
+      renderAnnotations={renderAnnotations}
+      renderTooltip={(i) => (
+        <VibesTooltip datum={chartData[i]} accent={accent} events={events} dayIndex={dayIndex} />
       )}
-      {events.map((event, i) => {
-        const isRange = event.endLabel && event.endLabel !== event.startLabel;
-        if (isRange) {
-          return (
-            <ReferenceArea
-              key={`evt-${i}`}
-              x1={event.startLabel}
-              x2={event.endLabel}
-              y1={yMin}
-              y2={yMax}
-              fill={event.color}
-              fillOpacity={0.08}
-              stroke={event.color}
-              strokeOpacity={0.35}
-              ifOverflow="visible"
-              label={eventLabel(event, labelPlacements.get(i))}
-            />
-          );
-        }
-        return (
-          <ReferenceLine
-            key={`evt-${i}`}
-            x={event.startLabel}
-            stroke={event.color}
-            strokeDasharray="3 3"
-            strokeOpacity={0.7}
-            ifOverflow="visible"
-            label={eventLabel(event, labelPlacements.get(i))}
-          />
-        );
-      })}
-      <Area
-        type="monotone"
-        dataKey="score"
-        stroke="none"
-        fill={`url(#${gradientId})`}
-        connectNulls={false}
-        dot={false}
-        activeDot={false}
-        isAnimationActive={false}
-        tooltipType="none"
-      />
-      <Line
-        type="monotone"
-        dataKey="settledScore"
-        stroke={accent}
-        strokeWidth={2.5}
-        dot={renderStatusDot(accent, "settled")}
-        activeDot={{ r: 4, fill: accent, strokeWidth: 0 }}
-        connectNulls={false}
-        // Recharts animates via rAF, not CSS, so the global
-        // prefers-reduced-motion rule in index.css can't reach it. It also
-        // replayed the full ~1.5s draw-in on every 24h/7d/30d switch, which
-        // read as the chart reloading rather than updating.
-        isAnimationActive={false}
-      />
-      <Line
-        type="monotone"
-        dataKey="provisionalScore"
-        stroke={accent}
-        strokeWidth={2}
-        strokeDasharray="4 3"
-        strokeOpacity={0.8}
-        dot={renderStatusDot(accent, "tail")}
-        activeDot={{ r: 4, fill: accent, strokeWidth: 0 }}
-        connectNulls={false}
-        isAnimationActive={false}
-      />
-    </ComposedChart>
-  </ResponsiveContainer>
-  </div>
+      ariaLabel={buildAriaLabel(chartData, timeRange)}
+    />
   );
 });
 VibesChart.displayName = "VibesChart";
