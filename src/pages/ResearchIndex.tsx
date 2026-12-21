@@ -96,7 +96,7 @@ const ResearchIndex = () => {
   useHead({
     title: "Research — LLM Vibes",
     description:
-      "Independent analysis of AI model quality and incidents from the LLM Vibes data set.",
+      "Articles on AI model launches and regressions, built on LLM Vibes' daily sentiment data.",
     url: "/research",
     jsonLd: RESEARCH_INDEX_JSON_LD,
     noindex: posts.length === 0,
@@ -111,7 +111,7 @@ const ResearchIndex = () => {
           <section className="container page-intro">
             <PageHeader
               title="Research"
-              description="Independent analysis of AI model quality, sourced from the LLM Vibes data set."
+              description="Model launches and regressions, measured with LLM Vibes' daily sentiment data."
               aside={(
                 <a
                   href="/research/feed.xml"

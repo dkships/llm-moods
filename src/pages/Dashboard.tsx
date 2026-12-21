@@ -14,7 +14,7 @@ import TrendingComplaints from "@/components/TrendingComplaints";
 const Dashboard = () => {
   useHead({
     title: "Dashboard — LLM Vibes",
-    description: "Latest sentiment scores, trends, and community chatter for Claude, ChatGPT, Gemini, and Grok.",
+    description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
     url: "/dashboard",
   });
 
@@ -89,7 +89,7 @@ const Dashboard = () => {
           {/* Community Chatter — lazy loaded on scroll */}
           <section className="container pb-12" ref={chatterRef}>
             <SectionHeader
-              title="Recent community chatter"
+              title="Recent posts"
             />
 
             {chatterError ? (

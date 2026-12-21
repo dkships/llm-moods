@@ -213,7 +213,7 @@ describe("public app routes", () => {
     });
     expect(screen.queryByText(/recent volume:/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^low confidence$/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /recent community chatter/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^recent posts$/i })).toBeInTheDocument();
   });
 
   it("renders the benchmark route", async () => {
@@ -258,7 +258,7 @@ describe("public app routes", () => {
     expect(screen.queryByText(/limited sample in the latest window/i)).not.toBeInTheDocument();
   });
 
-  it("renders the negative-posts-by-surface distribution", async () => {
+  it("renders the negative-posts-by-product distribution", async () => {
     await renderAt("/model/chatgpt");
 
     const heading = await screen.findByRole("heading", { name: /where the negative posts come from/i });

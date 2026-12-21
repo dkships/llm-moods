@@ -37,8 +37,8 @@ const SECTION_CLASS = "container grid gap-x-12 gap-y-6 py-12 sm:py-16 lg:grid-co
 
 const Index = () => {
   useHead({
-    title: "LLM Vibes — Is Your AI Having a Bad Day?",
-    description: "Updated throughout the day, LLM Vibes tracks community sentiment for Claude, ChatGPT, Gemini, and Grok.",
+    title: "LLM Vibes — Is your AI having a bad day?",
+    description: "A daily 0–100 score for how people feel about Claude, ChatGPT, Gemini, and Grok, based on public posts and reviews. Updated throughout the day.",
     url: "/",
   });
 

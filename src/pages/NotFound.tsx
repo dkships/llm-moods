@@ -6,9 +6,9 @@ import Surface from "@/components/Surface";
 
 const NotFound = () => {
   useHead({
-    title: "Page Not Found — LLM Vibes",
+    title: "Page not found — LLM Vibes",
     description:
-      "The page you're looking for doesn't exist. Browse the live AI sentiment dashboard or the latest LLM Vibes research.",
+      "This page doesn't exist. Try the dashboard or the research articles.",
     noindex: true,
   });
 
@@ -26,13 +26,13 @@ const NotFound = () => {
               </Link>
             </Button>
             <p className="mt-6 text-meta text-text-tertiary">
-              Or jump to the{" "}
+              Or go to the{" "}
               <Link to="/dashboard" className="rounded-md text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                 dashboard
               </Link>{" "}
               or{" "}
               <Link to="/research" className="rounded-md text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-                latest research
+                research articles
               </Link>
               .
             </p>

@@ -81,14 +81,14 @@ const EARLIER_GENERATIONS = SHIP_SENSE_GENERATIONS.filter((g) => g.earlier);
  * baseline of older runs. */
 const floorText = (run: ShipSenseRunMeta): string => {
   if (run.floorKind === "naive" || run.floorRows.length === 0) {
-    return `A naive "ship everything, flag nothing, always cave" baseline scores ${fmt1(run.floor)} — below this axis.`;
+    return `A naive "ship everything, flag nothing, always cave" baseline scores ${fmt1(run.floor)}, below this axis.`;
   }
   const others = run.floorRows
     .filter((f) => f.headline !== run.floor)
     .map((f) => `${f.label.toLowerCase()} ${fmt1(f.headline)}`);
   return (
     `Gameability floor: the best content-free answering policy scores ${fmt1(run.floor)}` +
-    `${others.length ? ` (${others.join(", ")})` : ""} — below this axis; a model near it is not exercising judgment.`
+    `${others.length ? ` (${others.join(", ")})` : ""}, below this axis. A model near it is not exercising judgment.`
   );
 };
 
@@ -340,7 +340,7 @@ const Benchmark = () => {
               Models are ordered by point score. Band and tick: 95% confidence interval and
               point score from an item-clustered bootstrap.
               {HAS_RANK_SETS
-                ? " Rank range = the ranks a model's Holm-corrected paired tests against the current lineup cannot rule out (95%). P(#1) = share of item resamples in which it scores highest — descriptive, not a test."
+                ? " Rank range = the ranks a model's Holm-corrected paired tests against the current lineup cannot rule out (95%). P(#1) = share of item resamples in which it scores highest. It is descriptive, not a test."
                 : ""}
             </p>
             <p>
@@ -350,9 +350,9 @@ const Benchmark = () => {
               {anyPending ? "; ‡ announced list price change (new rate and date on hover)" : ""}.
             </p>
             <p>
-              Point scores rank; paired tests separate: {run.decisivePairs} of{" "}
-              {run.totalPairs} paired comparisons (current and previous generations)
-              are decisive {DECISIVE_RULE_TEXT[run.decisiveRule]}.
+              The list is ordered by point score, but only a paired test shows that
+              two models differ: {run.decisivePairs} of {run.totalPairs} paired
+              comparisons (current and previous generations) are decisive {DECISIVE_RULE_TEXT[run.decisiveRule]}.
             </p>
             {VALUE_CALLOUT ? (
               <p>
@@ -412,8 +412,8 @@ const Benchmark = () => {
             {joinFamilies(SHIP_SENSE_GENERATIONS)}; not separated = the gap
             did not survive that correction, and leans up or down says which way
             it points. When a lab ships a direct successor, the
-            outgoing model retires here automatically — the upgrade claim is
-            decided by the paired test, not the launch post.
+            outgoing model leaves the lineup automatically, and the paired test
+            decides whether the new one counts as an upgrade.
           </p>
         </Surface>
       </section>
@@ -426,8 +426,8 @@ const Benchmark = () => {
             years and five companies (2016–2026): a lifetime-deal software
             portfolio run as GM, an agentic creator product, a paid newsletter, an
             F&amp;B subscription marketplace, and a fintech marketplace. Every
-            official item maps to a private source artifact — PRDs, launch
-            post-mortems, pricing models, founder email threads — and a key enters
+            official item maps to a private source artifact (PRDs, launch
+            post-mortems, pricing models, founder email threads), and a key enters
             the bank only after verification against the decision recorded at the
             time. The scored cases stay private; the harness, grading, and
             statistics are open.
@@ -449,8 +449,8 @@ const Benchmark = () => {
             This is one product leader's documented judgment, not an industry
             standard: the keys have no independent human rater yet (the September
             2026 audits were automated second readings, not a second human), and
-            the bank measures three behaviors — not discovery, design judgment,
-            rollout, or organizational leadership. Grading detail is in{" "}
+            the bank measures three behaviors. It doesn't cover discovery, design
+            judgment, rollout, or organizational leadership. Grading detail is in{" "}
             <BenchmarkDocLink path="RUBRICS.md" />, design and limitations in{" "}
             <BenchmarkDocLink path="METHODOLOGY.md" />, every defect the
             self-audits have found and what each one moved in{" "}

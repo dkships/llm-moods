@@ -1,6 +1,6 @@
 # LLM Vibes 🌊
 
-AI sentiment dashboard updated throughout the day for Claude, ChatGPT, Gemini, and Grok. Is your AI having a bad day?
+Is your AI having a bad day? LLM Vibes scores how people feel about Claude, ChatGPT, Gemini, and Grok from 0 to 100 every day, based on public posts and reviews.
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -14,20 +14,20 @@ AI sentiment dashboard updated throughout the day for Claude, ChatGPT, Gemini, a
 
 ## Why this exists
 
-Every day, thousands of developers share their real experiences with AI models across Reddit, Hacker News, Bluesky, Twitter/X, and the App Store. But there's no easy way to see the big picture: which models are loved, which are frustrating people, and what's trending.
+When a model seems worse than it did last week, it's hard to tell whether other people see it too. The evidence is scattered across Reddit, Hacker News, Bluesky, X, and App Store reviews.
 
-**LLM Vibes** scrapes 5 social platforms, classifies sentiment with AI, and scores each model in daily 0-100 windows that refresh throughout the day. No surveys, no voting — just real conversations from real developers.
+LLM Vibes collects posts from those five sources, labels the sentiment of each one with an LLM, and gives every model a daily 0-100 score that refreshes through the day. It doesn't use surveys or votes.
 
 ## Features
 
-- 📊 **Vibes dashboard updated throughout the day** for 4 AI models (Claude, ChatGPT, Gemini, Grok)
-- 📈 **30-day historical charts** with per-model detail pages — vendor-event overlays, official status cards, and anomaly correlation
-- 📝 **Research articles** — long-form analyses with live embedded charts and CSV + Dataset (JSON-LD) export
-- 🏷️ **Complaint breakdowns** — lazy responses, hallucinations, refusals, coding quality, speed, general drop, pricing/value, censorship, context window, API reliability, multimodal quality, reasoning
-- 🌐 **Source diversity tracking** across 5 platforms
-- ⚡ **Automated pipeline** with source-specific scrape windows throughout the day — no manual intervention needed
-- 🔍 **Keyword matching** + AI relevance filtering to reduce noise
-- 🌍 **Auto-translation** of non-English posts for global coverage
+- Dashboard with the latest score, trend, and top complaint for each of the 4 models
+- Model pages with a 30-day chart that marks launches and incidents, plus official status and a source breakdown
+- Side-by-side comparison of any two models
+- 12 complaint categories: lazy responses, hallucinations, refusals, coding quality, speed, general drop, pricing/value, censorship, context window, API reliability, multimodal quality, reasoning
+- Rumors page for unreleased models, with sources and unconfirmed community launch estimates
+- Research articles with charts, many with a CSV download
+- Keyword matching and an LLM relevance check to filter out off-topic posts
+- English translations of non-English posts
 
 ## Data Sources
 
@@ -38,8 +38,8 @@ Every day, thousands of developers share their real experiences with AI models a
 | Twitter/X | Apify (`apidojo/tweet-scraper`) | API token |
 | Bluesky | AT Protocol search | App password |
 | App Store reviews | Apple's iTunes RSS reviews feed | None |
-| Mastodon | Public hashtag timelines (5 instances) — unscheduled since Aug 2026 | None |
-| GitHub issues | GitHub Issues API — unscheduled since Sep 2026, historical rows only | None |
+| Mastodon | Public hashtag timelines (5 instances), unscheduled since Aug 2026 | None |
+| GitHub issues | GitHub Issues API, unscheduled since Sep 2026 | None |
 
 ## Tech Stack
 
@@ -52,7 +52,7 @@ Every day, thousands of developers share their real experiences with AI models a
 | Charts | Recharts 2.15 |
 | State | TanStack React Query 5 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
-| Sentiment AI | GPT-6 Sol via the OpenAI API (Gemini spillover fallback; provider-pluggable via `CLASSIFIER_MODEL`) |
+| Sentiment AI | GPT-6.2 Sol via the OpenAI API, with Gemini as a fallback (switch providers with `CLASSIFIER_MODEL`) |
 
 ## Getting Started
 
@@ -84,7 +84,7 @@ src/
 └── integrations/   # Supabase client config (auto-generated types)
 
 supabase/
-├── functions/      # 17 deployable Deno edge functions (5 active scrapers + utilities)
+├── functions/      # 19 Deno edge functions (6 active scrapers + utilities)
 └── migrations/     # Database schema migrations
 ```
 

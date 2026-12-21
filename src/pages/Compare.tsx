@@ -67,7 +67,7 @@ function ChartCell({ model, series, yDomain }: ChartCellProps) {
       <SectionHeader title={`${model.name} 30-day trend`} />
       {isError ? (
         <p className="py-6 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-          Couldn't load the chart.
+          Couldn't load the chart. Refresh the page to try again.
         </p>
       ) : isLoading ? (
         <div role="status" aria-live="polite">
@@ -76,14 +76,14 @@ function ChartCell({ model, series, yDomain }: ChartCellProps) {
         </div>
       ) : chartData.every((d) => d.score == null) ? (
         <p className="py-6 text-center text-body text-text-tertiary">
-          No score data for this window.
+          No scores in the last 30 days.
         </p>
       ) : (
         <div className="h-40 sm:h-48">
           <ErrorBoundary
             fallback={
               <p className="py-6 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Couldn't render the chart.
+                Couldn't draw the chart. Refresh the page to try again.
               </p>
             }
           >
@@ -106,7 +106,7 @@ function ComplaintsCell({ model }: { model: ModelWithVibes }) {
     <Surface>
       <SectionHeader title={`${model.name} top complaints`} meta="Last 30 days" />
       {isError ? (
-        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints.</p>
+        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints. Refresh the page to try again.</p>
       ) : isLoading ? (
         <div role="status" aria-live="polite">
           <span className="sr-only">Loading {model.name} complaint breakdown</span>
@@ -119,7 +119,7 @@ function ComplaintsCell({ model }: { model: ModelWithVibes }) {
           items={top3.map((c) => ({ label: formatComplaintLabel(c.category), value: c.pct }))}
         />
       ) : (
-        <p className="text-body text-text-tertiary">No complaint data yet</p>
+        <p className="text-body text-text-tertiary">No complaints in the last 30 days.</p>
       )}
     </Surface>
   );
@@ -154,7 +154,7 @@ function SentimentMixCell({ model }: { model: ModelWithVibes }) {
     <Surface>
       <SectionHeader title={`${model.name} sentiment mix`} meta="Last 7 days" />
       {isError ? (
-        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load recent posts.</p>
+        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load recent posts. Refresh the page to try again.</p>
       ) : isLoading ? (
         <div role="status" aria-live="polite">
           <span className="sr-only">Loading {model.name} sentiment mix</span>
@@ -167,7 +167,7 @@ function SentimentMixCell({ model }: { model: ModelWithVibes }) {
           items={rows.map((r, i) => ({ label: r.label, value: percents[i] }))}
         />
       ) : (
-        <p className="text-body text-text-tertiary">No posts in the last 7 days</p>
+        <p className="text-body text-text-tertiary">No posts in the last 7 days.</p>
       )}
     </Surface>
   );
@@ -182,7 +182,7 @@ function RecentPostsCell({ model }: { model: ModelWithVibes }) {
       <SectionHeader title={`Recent posts about ${model.name}`} />
       {isError ? (
         <p className="py-4 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-          Couldn't load posts.
+          Couldn't load posts. Refresh the page to try again.
         </p>
       ) : isLoading ? (
         <div className={POST_LIST_CLASS} role="status" aria-live="polite">
@@ -222,7 +222,7 @@ const Compare = () => {
 
   useHead({
     title,
-    description: "Put two tracked AI models side by side: score, 30-day trend, complaints, sentiment mix, and recent chatter, compared like with like.",
+    description: "Compare Claude, ChatGPT, Gemini, and Grok two at a time: score, 30-day trend, top complaints, sentiment mix, and recent posts.",
     url: "/compare",
     jsonLd: {
       "@context": "https://schema.org",
@@ -245,7 +245,7 @@ const Compare = () => {
       <section className="container page-intro">
         <PageHeader
           title="Compare AI models"
-          description="Pick any two tracked models to see how their community sentiment, trend, and complaints stack up side by side."
+          description="Pick two models to see their scores, trends, complaints, and recent posts side by side."
         />
       </section>
 
@@ -263,7 +263,7 @@ const Compare = () => {
           </Surface>
         ) : !modelA || !modelB ? (
           <Surface className="text-center">
-            <p className="text-body text-text-tertiary">Need at least two tracked models to compare.</p>
+            <p className="text-body text-text-tertiary">Fewer than two models have scores right now. Refresh the page to try again.</p>
           </Surface>
         ) : (
           <>

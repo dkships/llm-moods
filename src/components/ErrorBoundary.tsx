@@ -56,7 +56,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           <div className="max-w-md rounded-lg border border-border bg-card px-8 py-10 text-center">
             <p className="text-page text-foreground mb-3">Something went wrong</p>
             <p className="text-body text-text-secondary mb-8">
-              The page hit an unexpected error. Reloading usually fixes it.
+              Reloading usually fixes it.
             </p>
             <button
               type="button"

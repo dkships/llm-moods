@@ -111,10 +111,10 @@ const ModelDetail = () => {
   const hasMeaningfulSurfaceRows = negativeSurfaceRows.some((r) => r.label !== "Unspecified");
 
   useHead({
-    title: model ? `${model.name} Vibes — LLM Vibes` : "Loading — LLM Vibes",
+    title: model ? `${model.name} sentiment score — LLM Vibes` : "Loading — LLM Vibes",
     // Must stay byte-identical to the models block in scripts/prerender-routes.ts.
     description: model
-      ? `Daily 0-100 community sentiment score for ${model.name}: trend history, complaint breakdown, and incident timeline from Reddit, Hacker News, X, Bluesky, and App Store reviews.`
+      ? `How people feel about ${model.name}, scored 0–100 each day from Reddit, Hacker News, X, and Bluesky posts and App Store reviews. See the trend, top complaints, and official incidents.`
       : undefined,
     url: slug ? `/model/${slug}` : undefined,
     // Belt-and-braces for bad slugs: the nested <NotFound/> usually carries
@@ -165,10 +165,10 @@ const ModelDetail = () => {
     return (
           <section className="container flex min-h-[calc(100svh-14rem)] items-center justify-center py-16">
             <div className="text-center">
-              <h1 className="mb-4 text-page text-foreground">Couldn't load model data</h1>
+              <h1 className="mb-4 text-page text-foreground">Couldn't load this model</h1>
               <p className="text-body text-text-secondary mb-8">Check your connection and reload the page.</p>
               <Button asChild variant="outline" className="min-h-11 text-meta">
-                <Link to="/dashboard">Back to Dashboard</Link>
+                <Link to="/dashboard">Back to dashboard</Link>
               </Button>
             </div>
           </section>
@@ -333,7 +333,7 @@ const ModelDetail = () => {
                     <>
                       <SectionHeader title="Score over time" />
                       <p className="py-8 text-center text-body text-text-tertiary">
-                        No score data for this window.
+                        No scores in this period. Try another time range.
                       </p>
                       <div className="mt-4 flex gap-2" role="group" aria-label="Chart time range">
                         {TIME_RANGES.map((r) => (
@@ -350,7 +350,7 @@ const ModelDetail = () => {
                         <ErrorBoundary
                           fallback={
                             <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                              Couldn't render the chart.
+                              Couldn't draw the chart. Refresh the page to try again.
                             </p>
                           }
                         >
@@ -416,7 +416,7 @@ const ModelDetail = () => {
                 <Surface>
                   <SectionHeader title="Complaint breakdown" meta="Last 30 days" />
                   {complaintsError ? (
-                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints.</p>
+                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints. Refresh the page to try again.</p>
                   ) : complaintsLoading ? (
                     <div role="status" aria-live="polite">
                       <span className="sr-only">Loading complaint breakdown</span>
@@ -429,14 +429,14 @@ const ModelDetail = () => {
                       items={complaints.map((c) => ({ label: formatComplaintLabel(c.category), value: c.pct }))}
                     />
                   ) : (
-                    <p className="text-body text-text-tertiary">No complaint data yet</p>
+                    <p className="text-body text-text-tertiary">No complaints in the last 30 days.</p>
                   )}
                 </Surface>
 
                 <Surface>
-                  <SectionHeader title="Sources" meta="Share of posts over the last 30 days" />
+                  <SectionHeader title="Sources" meta="Share of posts, last 30 days" />
                   {sourcesError ? (
-                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load sources.</p>
+                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load sources. Refresh the page to try again.</p>
                   ) : sourcesLoading ? (
                     <div role="status" aria-live="polite">
                       <span className="sr-only">Loading source breakdown</span>
@@ -449,7 +449,7 @@ const ModelDetail = () => {
                       items={sources.filter((s) => s.pct > 0).map((s) => ({ label: SOURCE_LABELS[s.source] || s.source, value: s.pct }))}
                     />
                   ) : (
-                    <p className="text-body text-text-tertiary">No source data yet</p>
+                    <p className="text-body text-text-tertiary">No posts in the last 30 days.</p>
                   )}
                 </Surface>
               </div>
@@ -467,7 +467,7 @@ const ModelDetail = () => {
                 <div
                   className="flex snap-x snap-proximity gap-2 overflow-x-auto px-4 pb-1 sm:flex-wrap sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
                   role="group"
-                  aria-label="Filter recent posts by product surface"
+                  aria-label="Filter recent posts by product"
                 >
                   <FilterChip
                     pressed={surfaceFilter === "all"}
@@ -496,7 +496,7 @@ const ModelDetail = () => {
 
             {postsError ? (
               <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Couldn't load posts.
+                Couldn't load posts. Refresh the page to try again.
               </p>
             ) : postsLoading ? (
               <div className={POST_LIST_CLASS} role="status" aria-live="polite">
@@ -504,7 +504,7 @@ const ModelDetail = () => {
               </div>
             ) : filteredPostsWithSurface.length === 0 && surfaceFilter !== "all" ? (
               <p className="py-8 text-center text-body text-text-tertiary">
-                No recent posts match the {surfaceFilter} filter. Try another surface.
+                No recent posts mention {surfaceFilter}. Try another filter.
               </p>
             ) : filteredPostsWithSurface.length === 0 ? (
               <p className="py-8 text-center text-body text-text-tertiary">

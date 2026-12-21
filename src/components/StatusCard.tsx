@@ -57,7 +57,7 @@ function formatAnomalyDate(iso: string): string {
 
 function anomalyDetail(anomaly: CorrelatedStatusEvent["correlatedAnomalies"][number]): string {
   const sign = anomaly.z >= 0 ? "+" : "";
-  return `Score anomaly (${anomaly.severity}), z=${sign}${anomaly.z.toFixed(1)}`;
+  return `Score below its usual range (${anomaly.severity}), z=${sign}${anomaly.z.toFixed(1)}`;
 }
 
 // Only this many incidents render; the "no matching score drop" note must be
@@ -82,7 +82,7 @@ const StatusEventRow = memo(({ event }: { event: CorrelatedStatusEvent }) => {
         </div>
         <p className="mt-1.5 text-body text-text-secondary">{event.title}</p>
         {topCorrelations.length > 0 && (
-          <ul className="mt-2 space-y-1" aria-label="Correlated LLM Vibes anomalies">
+          <ul className="mt-2 space-y-1" aria-label="Low scores near this incident">
             {topCorrelations.map((a) => (
               <li key={`${a.modelSlug}-${a.periodStart}`}>
                 {/* Severity and z-score are internal anomaly-detector terms;
@@ -156,7 +156,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
         </div>
       ) : isError ? (
         <p className="text-body text-text-tertiary" role="status" aria-live="polite">
-          Status data temporarily unavailable.
+          Couldn't load official status. Refresh the page to try again.
         </p>
       ) : !data?.supported ? (
         <p className="text-body text-text-tertiary">
@@ -165,7 +165,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
       ) : data.events.length === 0 ? (
         <>
           <p className="text-body text-text-secondary">
-            All operational over the last 30 days
+            No incidents reported in the last 30 days.
           </p>
           {data.fetchedAt && (
             <p className="mt-3 text-mono-cap text-text-tertiary">
@@ -182,7 +182,7 @@ const StatusCard = ({ modelSlug }: StatusCardProps) => {
           </ul>
           {visibleEvents.every((event) => event.correlatedAnomalies.length === 0) && (
             <p className="mt-3 text-body text-text-tertiary">
-              No matching score drop found.
+              No unusually low scores near these incidents.
             </p>
           )}
           {data.fetchedAt && (

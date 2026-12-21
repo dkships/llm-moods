@@ -98,7 +98,7 @@ const ResearchPostPage = () => {
   useHead({
     // This effect runs AFTER the nested <NotFound/>'s (child effects fire
     // first), so the bad-slug case must carry the 404 head state itself.
-    title: post ? `${post.title} — LLM Vibes` : "Page Not Found — LLM Vibes",
+    title: post ? `${post.title} — LLM Vibes` : "Page not found — LLM Vibes",
     description: post?.metaDescription ?? post?.summary,
     url: post ? `/research/${post.slug}` : undefined,
     ogImage: post?.ogImage,
@@ -177,7 +177,7 @@ const ResearchPostPage = () => {
                 <ShareLinks url={`https://llmvibes.ai/research/${post.slug}`} title={post.title} />
 
                 <p className="mt-4 break-words text-meta text-text-tertiary">
-                  Cite this analysis: {post.author}, &ldquo;{post.title.replace(/\.$/, "")},&rdquo; LLM Vibes,{" "}
+                  Cite this article: {post.author}, &ldquo;{post.title.replace(/\.$/, "")},&rdquo; LLM Vibes,{" "}
                   {formatDate(post.publishedAt)}. llmvibes.ai/research/{post.slug}
                 </p>
               </footer>
