@@ -54,7 +54,7 @@ const ChatterPost = memo(({ post, extraMeta, hideModel = false, layout = "wide" 
         {when && <span className={metaClass}>{when}</span>}
       </p>
       {/* Cap the measure: full-width rows ran ~180-character lines on desktop. */}
-      <p className={`mt-1.5 line-clamp-3 max-w-[75ch] text-body text-foreground ${layout === "wide" ? "md:mt-0 md:line-clamp-2" : ""}`}>
+      <p className={`mt-1.5 line-clamp-3 max-w-[75ch] [overflow-wrap:anywhere] text-body text-foreground ${layout === "wide" ? "md:mt-0 md:line-clamp-2" : ""}`}>
         {decodeHTMLEntities(post.translated_content || post.content || post.title || "")}
         {post.original_language && (
           <Tag className="ml-1.5">
