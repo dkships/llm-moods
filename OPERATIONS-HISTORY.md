@@ -4,6 +4,20 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-21 (late): category-note wording tested, current wording kept
+
+GPT-6.1 Sol files some praise under `output_quality` when the reference models pick something more specific, so two longer replacements for `LEAN_CATEGORY_NOTES` were tried on 300 fresh posts (240 classified, 60 irrelevant; neither earlier eval set). Reference = majority of Opus 5.6, GPT-6.3 Astra and Gemini 4 Carbon.
+
+| Notes | Label agreement | Category agreement, where the label matched |
+|---|---|---|
+| **Current (kept)** | 89.3% | 161 of 175 (92%) |
+| "Most specific category, generic ones last" | 89.6% | 154 of 177 (87%) |
+| The same plus a cue list per category | 89.9% | 148 of 176 (84%) |
+
+Label differences are noise. Both rewrites made categories worse, so don't push the model away from the generic categories again without a new idea. The eval takes trial wording as a per-arm `notes` string (`classifier-eval-batch` 2026-12-21.4).
+
+Same day: public signup disabled in auth settings (`disable_signup: true`) and the three never-confirmed accounts deleted; the app has no login. Dependency PRs tested: TypeScript 7.0.2 builds and type-checks but typescript-eslint refuses to run on it (needs <6.1); 6.0.3 passes everything. postgres 4.1.1 ran the repo's drizzle migration on a local throwaway database, same as 3.4.9; a TLS connection was not tested.
+
 ## 2026-12-21 (night) — Classifier back to gpt-6.1-sol, short keyed output, 17-arm eval
 
 Two samples of 300 posts created 12-08..12-21 through production `classifyBatchTargeted`,
