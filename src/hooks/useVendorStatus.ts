@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { getEdgeFunction } from "@/lib/public-api";
 import type { Vendor } from "@/data/vendor-events";
 
 export type StatusSeverity =
@@ -37,14 +37,6 @@ export function useVendorStatus(vendor: Vendor) {
     refetchInterval: false,
     retry: 1,
     retryDelay: 3000,
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke<VendorStatusResponse>(
-        "fetch-vendor-status",
-        { body: { vendor } },
-      );
-      if (error) throw error;
-      if (!data) throw new Error("Empty response from fetch-vendor-status");
-      return data;
-    },
+    queryFn: () => getEdgeFunction<VendorStatusResponse>("fetch-vendor-status", { vendor }),
   });
 }

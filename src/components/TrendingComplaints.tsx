@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { callRpc } from "@/lib/public-api";
 import Surface from "@/components/Surface";
 import SectionHeader from "@/components/SectionHeader";
 import { Shimmer } from "@/components/Skeletons";
@@ -33,11 +33,7 @@ function useTrendingComplaints() {
     staleTime: 10 * 60 * 1000,
     refetchInterval: 30 * 60 * 1000,
     refetchIntervalInBackground: false,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_trending_complaints");
-      if (error) throw error;
-      return (data || []) as TrendingItem[];
-    },
+    queryFn: (): Promise<TrendingItem[]> => callRpc("get_trending_complaints"),
   });
 }
 
