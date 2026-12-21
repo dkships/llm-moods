@@ -50,12 +50,15 @@ const Privacy = () => {
 
             <h2 className="mt-10 border-t border-border pt-8 text-section text-foreground">Public posts</h2>
             <p className="mt-3 text-body text-text-secondary">
-              LLM Vibes scrapes public posts about AI models from Reddit, Hacker News, Bluesky,
-              X/Twitter, and Apple App Store reviews. Each is stored with its text, a source link,
-              and (where the platform provides one) an author handle, plus an AI-assigned sentiment
-              classification. Nothing non-public is collected from those platforms. Mastodon and
-              GitHub issue scraping are currently paused; posts collected from them before the pause
-              can still be in the store until they age out below.
+              LLM Vibes scrapes public posts about AI models from Reddit, Hacker News, Bluesky, X, and Apple App
+              Store reviews. A short trial in November 2026 also stored 23 public Threads posts. Each post is
+              stored with its text, a source link, and (where the platform provides one) an author handle,
+              plus an AI-assigned sentiment label. Nothing non-public is collected.
+            </p>
+            <p className="mt-3 text-body text-text-secondary">
+              To label a post, its text is sent to OpenAI's API, or to Google's Gemini API when OpenAI's fails.
+              Posts that might mention an unreleased model also go to Anthropic's API, which pulls out the
+              rumor.
             </p>
 
             <h2 className="mt-10 border-t border-border pt-8 text-section text-foreground">How long it keeps it</h2>
