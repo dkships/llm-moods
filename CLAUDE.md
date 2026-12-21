@@ -93,12 +93,13 @@ Pipeline detail is in `AGENT-REFERENCE.md`; read it before touching anything rum
 
 Full pattern catalog (vendor events overlay, surface tagging, anomaly detection, status integration, research-article system, prerender/OG pipeline, primitive APIs) is in `AGENT-REFERENCE.md` — read the relevant entry before touching those areas. Always-on rules:
 
-- Use the shared primitives, don't re-inline: `Surface.tsx` (card wrapper), `FilterChip.tsx`/`Tag.tsx` (the only two pills), `ModelCard.tsx`, `ChatterPost.tsx`, `SectionHeader.tsx`/`PageHeader.tsx`, `BarList.tsx`.
-- **Type ladder** is 8 rungs (`hero / score-xl / score / page / section / body / meta / mono-cap`, in `src/index.css`) — pick a rung, never hand-rolled `text-[Npx]` / `text-lg` / `text-xs uppercase tracking-wide`.
+- Use the shared primitives, don't re-inline: `Surface.tsx` (card wrapper), `FilterChip.tsx`/`Tag.tsx` (the only two pills), `ScoreBoard.tsx` (all models on one scale), `ScoreScale.tsx` (the 0-100 track), `ModelCard.tsx` (Compare only), `ChatterPost.tsx`, `SectionHeader.tsx`/`PageHeader.tsx`, `BarList.tsx`.
+- **Type ladder** is 9 rungs (`hero / score-xl / score / page / section / lead / body / meta / label`, in `src/index.css`), all Space Grotesk in sentence case: no monospace labels, no tracked caps, no strings joined with middle dots. Add `tabular-nums` only in aligned number columns — pick a rung, never hand-rolled `text-[Npx]` / `text-lg` / `text-xs uppercase tracking-wide`.
 - **Sentiment colors** derive only from `SENTIMENT_HSL` in `src/lib/vibes.ts` — no hex literals or palette classes.
 - **Muted text**: `text-foreground` for primary/scores/headings, `text-text-secondary` for body, `text-text-tertiary` for meta — no arbitrary `text-foreground/{60..90}` opacities in new code.
-- **Accent (primary) hue** is reserved for chart stroke, hero "bad day" glow, NavBar, and the TrendingComplaints %-change number. Severity/staleness read through `--destructive`/`--warning` *tints* with neutral text. The research-article surface is a deliberate editorial exception — don't neutralize it.
-- Aesthetic direction is **restraint**: one page-level fade per render, no per-section staggers, single calm border-color hover.
+- **The shared 0-100 scale is the site's signature** (2026-12-21): band edges live in `src/lib/vibe-scale.ts`, and the words around a score (`trendText`, `answerBadDay`) in `src/lib/vibe-copy.ts`. Bad/mixed/good are the only strong colors on a data page.
+- **Accent (primary) hue** is reserved for chart stroke and the NavBar. Severity/staleness read through `--destructive`/`--warning` *tints* with neutral text. The research-article surface is a deliberate editorial exception — don't neutralize it.
+- Aesthetic direction is **restraint**: flat cards, lists instead of card stacks, no glows or blurred backdrops, single calm border-color hover. The one entrance motion is the scale marker settling into place.
 - Data-quality warnings are **asymmetric** — shown only when something is off; silence implies the data is fine.
 - New public routes must be added to the `scripts/prerender-routes.ts` route table AND `public/sitemap.xml` (static — also update it when tracked models change); social shares must use the literal `.html` path form (Lovable host quirk).
 

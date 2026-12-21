@@ -10,7 +10,7 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 | Build | Vite 5.4 (SWC plugin) |
 | Routing | React Router 6.30 (lazy-loaded pages) |
 | UI | shadcn/ui (Radix + Tailwind 3.4) |
-| Charts | Recharts 2.15 |
+| Charts | In-house SVG (`src/components/LineChart.tsx`) |
 | State | TanStack React Query 5.83 |
 | Animations | Framer Motion 12.35 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
@@ -107,13 +107,13 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 
 **Security notes:**
 - `.gitignore` uses `.env*` glob with `!.env.example` whitelist
-- All tables have RLS enabled. As of PR #38 (2026-05-24) there are **no anon read policies** on `models` / `scraped_posts` / `vibes_scores` / `model_keywords` — a direct anon `.from()` SELECT returns `[]`. Public reads go through `SECURITY DEFINER` `get_public_*` RPCs (defined in `20260523120000_public_rpc_security_hardening.sql`); any new public data needs a new such RPC, not a direct table read.
+- All tables have RLS enabled. As of PR #38 (2026-05-24) there are **no anon read policies** on `models` / `scraped_posts` / `vibes_scores` / `model_keywords` — a direct anon read gets "permission denied" (table grants revoked 2026-12-21). Public reads go through `SECURITY DEFINER` `get_public_*` RPCs (defined in `20260523120000_public_rpc_security_hardening.sql`); any new public data needs a new such RPC, not a direct table read.
 - All edge functions use service role key via `Deno.env.get()`, never hardcoded
 
 ## Code Patterns
 
 - **Memoization:** `memo()` on model cards and list items
-- **Lazy loading:** Routes, Recharts, Sparkline components
+- **Lazy loading:** Routes, charts, Sparkline components
 - **Prefetching:** Hover on model cards prefetches detail data
 - **React Query:** 60s stale time for most queries, 30s for scraper monitor
 - **Infinite scroll:** Chatter posts (25/page cursor-based on `posted_at`)
@@ -127,6 +127,4 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 - TypeScript config is loose (`strictNullChecks: false`, `noImplicitAny: false`)
 - All Edge Functions have `verify_jwt = false` (application-layer gates instead — see CLAUDE.md)
 - Sentiment classification prompt is centralized in `_shared/classifier.ts` (batch + single)
-- Minimal test coverage (example test only)
 - Error handling in scrapers silently logs to `error_log` table
-- Open follow-up: `scraper_runs` + `error_log` return `[]` HTTP 200 to anon (RLS denial assumed, not yet investigated)

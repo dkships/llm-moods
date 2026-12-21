@@ -4,7 +4,7 @@
 Real-time AI sentiment dashboard tracking community vibes for 4 LLM models (Claude, ChatGPT, Gemini, Grok) across 5 social platforms. Scores models 0-100 daily. Live at llmvibes.ai.
 
 ## Tech Stack
-- React 18 + TypeScript + Vite (SWC) + shadcn/ui + Tailwind + Recharts
+- React 18 + TypeScript + Vite (SWC) + shadcn/ui + Tailwind; score charts are a small in-house SVG component
 - Supabase (PostgreSQL + Edge Functions)
 - Sentiment: GPT-6.2 Sol (`gpt-6.2-sol`, standard priority) via OpenAI Chat Completions (batch classification; rollback chain in CLAUDE.md, cutover history in `OPERATIONS-HISTORY.md`). Provider pluggable via `CLASSIFIER_MODEL` (claude-* → Anthropic, gpt-* → OpenAI, else Gemini); Gemini kept as spillover fallback
 - Scrapers (6 active): Reddit (Apify), HN (stories + comments), Bluesky, Twitter/X (Apify), App Store reviews, plus the OpenRouter model list (rumors-radar signal). Mastodon, GitHub issues and Threads (Apify, built 2026-11-17, low yield) are unscheduled
@@ -38,7 +38,7 @@ Code and model API responses. Check them before stating how the app behaves.
 
 ## Definition Of Done
 - Changes build successfully (`npm run build`)
-- All tables have RLS enabled with no anon read policies; public reads go through `SECURITY DEFINER` `get_public_*` RPCs (a direct anon `.from()` table SELECT returns `[]`). Anon key still cannot write.
+- All tables have RLS enabled with no anon read policies; public reads go through `SECURITY DEFINER` `get_public_*` RPCs (the `anon` and `authenticated` roles hold no table privileges since 2026-12-21, so a direct table read gets "permission denied"). Anon key still cannot write.
 - Edge functions use service role key via `Deno.env.get()`, never hardcoded
 
 ## Code style
