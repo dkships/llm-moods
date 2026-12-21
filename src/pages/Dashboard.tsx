@@ -14,7 +14,7 @@ import TrendingComplaints from "@/components/TrendingComplaints";
 const Dashboard = () => {
   useHead({
     title: "Dashboard — LLM Vibes",
-    description: "Latest sentiment scores, trends, and community chatter for Claude, ChatGPT, Gemini, and Grok.",
+    description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
     url: "/dashboard",
   });
 
@@ -74,7 +74,7 @@ const Dashboard = () => {
               <PageHeader
                 className="page-intro"
                 title="Current vibes"
-                description="A daily pulse on how people feel about the models they use."
+                description="How people feel about each model, scored from public posts."
                 meta={today}
                 aside={updated && (
                   <p className="text-meta text-text-tertiary" role="status">{updated}</p>
@@ -82,11 +82,9 @@ const Dashboard = () => {
               />
             )} />
             <p className="mt-3 text-mono-cap text-text-tertiary">
-              {/* Each separator is glued to the item after it, so a wrap
-                  never strands a trailing "·" at the end of a line. */}
-              Scores are 0–100{" "}
-              <span className="whitespace-nowrap">· higher means happier users</span>{" "}
-              <span className="whitespace-nowrap">·{" "}
+              Scores run from 0 to 100.{" "}
+              <span className="whitespace-nowrap">Higher means happier users.</span>{" "}
+              <span className="whitespace-nowrap">
                 <Link
                   to="/research/how-llm-vibes-classifies-sentiment"
                   className="inline-flex min-h-11 items-center rounded-md underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -105,12 +103,12 @@ const Dashboard = () => {
           {/* Community Chatter — lazy loaded on scroll */}
           <section className="container pb-12" ref={chatterRef}>
             <SectionHeader
-              title="Recent community chatter"
+              title="Recent posts"
             />
 
             {chatterError ? (
               <Surface className="text-center" role="status" aria-live="polite">
-                <p className="text-section text-foreground">Community chatter is unavailable</p>
+                <p className="text-section text-foreground">Couldn't load recent posts</p>
                 <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
               </Surface>
             ) : !chatterVisible || chatterLoading ? (

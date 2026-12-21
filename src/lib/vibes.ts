@@ -36,9 +36,9 @@ export const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function getVibeStatus(score: number) {
-  if (score <= 40) return { label: "Bad Vibes", color: SENTIMENT_HSL.bad };
-  if (score <= 65) return { label: "Mixed Signals", color: SENTIMENT_HSL.mixed };
-  return { label: "Good Vibes", color: SENTIMENT_HSL.good };
+  if (score <= 40) return { label: "Bad vibes", color: SENTIMENT_HSL.bad };
+  if (score <= 65) return { label: "Mixed signals", color: SENTIMENT_HSL.mixed };
+  return { label: "Good vibes", color: SENTIMENT_HSL.good };
 }
 
 // Applies alpha to one of the SENTIMENT_HSL colors, e.g. "hsl(142 72% 50%)"

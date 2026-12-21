@@ -77,7 +77,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   if (isError) {
     return (
       <Surface className="not-prose my-6 text-center text-body text-text-tertiary">
-        Failed to load chart data.
+        Couldn't load the chart. Refresh the page to try again.
       </Surface>
     );
   }
@@ -87,7 +87,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
   if (!isLoading && chartData.every((d) => d.score == null)) {
     return (
       <Surface className="not-prose my-6 text-center text-body text-text-tertiary">
-        No score data for this window.
+        No scores in this period.
       </Surface>
     );
   }
@@ -115,7 +115,7 @@ const EmbeddedModelChartContent = ({ modelSlug, daysBack, startDate, endDate, ca
           <ErrorBoundary
             fallback={
               <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Chart failed to render.
+                Couldn't draw the chart. Refresh the page to try again.
               </p>
             }
           >

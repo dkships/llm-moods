@@ -69,9 +69,8 @@ const ModelDetail = () => {
   const latestEligiblePosts = enriched?.eligiblePosts ?? 0;
   const failedPosts = enriched?.failedPosts ?? 0;
   const metaParts = [
-    `${latestEligiblePosts.toLocaleString()} SCORED`,
-    `${recentPosts7d.toLocaleString()} COLLECTED`,
-    "7D",
+    `${latestEligiblePosts.toLocaleString()} posts in this score`,
+    `${recentPosts7d.toLocaleString()} posts in 7 days`,
   ];
   const vibe = getVibeStatus(latestScore);
   const accent = getModelAccent(model);
@@ -117,10 +116,10 @@ const ModelDetail = () => {
   const hasMeaningfulSurfaceRows = negativeSurfaceRows.some((r) => r.label !== "Unspecified");
 
   useHead({
-    title: model ? `${model.name} Vibes — LLM Vibes` : "Loading — LLM Vibes",
+    title: model ? `${model.name} sentiment score — LLM Vibes` : "Loading — LLM Vibes",
     // Must stay byte-identical to the models block in scripts/prerender-routes.ts.
     description: model
-      ? `Daily 0-100 community sentiment score for ${model.name}: trend history, complaint breakdown, and incident timeline from Reddit, Hacker News, X, Bluesky, and App Store reviews.`
+      ? `How people feel about ${model.name}, scored 0–100 each day from Reddit, Hacker News, X, and Bluesky posts and App Store reviews. See the trend, top complaints, and official incidents.`
       : undefined,
     url: slug ? `/model/${slug}` : undefined,
     // Belt-and-braces for bad slugs: the nested <NotFound/> usually carries
@@ -171,10 +170,10 @@ const ModelDetail = () => {
     return (
           <section className="container flex min-h-[calc(100svh-14rem)] items-center justify-center py-16">
             <div className="text-center">
-              <h1 className="mb-4 text-page text-foreground">Couldn't load model data</h1>
+              <h1 className="mb-4 text-page text-foreground">Couldn't load this model</h1>
               <p className="text-body text-text-secondary mb-8">Check your connection and reload the page.</p>
               <Button asChild variant="outline" className="min-h-11 text-meta">
-                <Link to="/dashboard">Back to Dashboard</Link>
+                <Link to="/dashboard">Back to dashboard</Link>
               </Button>
             </div>
           </section>
@@ -221,14 +220,14 @@ const ModelDetail = () => {
   const trendDown = !enriched?.isLatestCarryForward && !enriched?.isStale && trend.direction === "down";
   const trendUp = !enriched?.isLatestCarryForward && !enriched?.isStale && trend.direction === "up";
   const trendCaption = enriched?.isStale
-    ? "STALE SCORE"
+    ? "Score out of date"
     : enriched?.isLatestCarryForward
-    ? "NO NEW POSTS"
+    ? "No new posts"
     : trendUp
-    ? `+${trend.pts} PTS FROM YESTERDAY`
+    ? `+${trend.pts} pts since the last score`
     : trendDown
-    ? `-${trend.pts} PTS FROM YESTERDAY`
-    : "FLAT FROM YESTERDAY";
+    ? `-${trend.pts} pts since the last score`
+    : "No change since the last score";
 
   return (
     <>
@@ -263,24 +262,24 @@ const ModelDetail = () => {
                   <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:col-span-2 text-mono-cap text-text-tertiary">
                     <span>{metaParts.join(" · ")}</span>
                     {enriched?.isStale && (
-                      <Tag tone="warning" shape="pill" title="Score not refreshed with new posts recently">
+                      <Tag tone="warning" shape="pill" title="The latest score is more than a day old">
                         Stale
                       </Tag>
                     )}
                     {enriched?.scoreBasisStatus === "thin_sample" && (
-                      <Tag tone="warning" shape="pill" title="Today's score rests on a small number of high-confidence posts">
+                      <Tag tone="warning" shape="pill" title="This score rests on only a few posts">
                         Low sample
                       </Tag>
                     )}
                     {failedPosts > 0 && (
-                      <Tag tone="warning" shape="pill" title="Posts that couldn't be classified after several attempts">
-                        {failedPosts.toLocaleString()} abandoned
+                      <Tag tone="warning" shape="pill" title="Posts the classifier couldn't label after several attempts">
+                        {failedPosts.toLocaleString()} unclassified
                       </Tag>
                     )}
                   </div>
                 </>
               ) : landingError ? (
-                <p className="mt-4 text-body text-text-secondary">Live score unavailable right now.</p>
+                <p className="mt-4 text-body text-text-secondary">Couldn't load the score. Refresh the page to try again.</p>
               ) : (
                 <div className="mt-4 space-y-3" role="status" aria-live="polite">
                   <Shimmer className="h-14 w-32" />
@@ -326,7 +325,7 @@ const ModelDetail = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-mono-cap text-text-tertiary">
-                        Recent incident analysis
+                        Related research
                       </p>
                       <p className="mt-1 text-section text-foreground">
                         {featured.title}
@@ -351,7 +350,7 @@ const ModelDetail = () => {
                 <Surface>
                   {historyError ? (
                     <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                      Couldn't load the chart.
+                      Couldn't load the chart. Refresh the page to try again.
                     </p>
                   ) : historyLoading ? (
                     <div role="status" aria-live="polite">
@@ -366,7 +365,7 @@ const ModelDetail = () => {
                     <>
                       <SectionHeader title="Vibes over time" />
                       <p className="py-8 text-center text-body text-text-tertiary">
-                        No score data for this window.
+                        No scores in this period. Try another time range.
                       </p>
                       <div className="mt-4 flex gap-2" role="group" aria-label="Chart time range">
                         {TIME_RANGES.map((r) => (
@@ -383,7 +382,7 @@ const ModelDetail = () => {
                         <ErrorBoundary
                           fallback={
                             <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                              Couldn't render the chart.
+                              Couldn't draw the chart. Refresh the page to try again.
                             </p>
                           }
                         >
@@ -436,7 +435,7 @@ const ModelDetail = () => {
               <div className="space-y-6">
                 {hasMeaningfulSurfaceRows && (
                   <Surface>
-                    <SectionHeader title="Negative posts by surface" />
+                    <SectionHeader title="Negative posts by product" />
                     <BarList
                       ramp
                       max={100}
@@ -449,7 +448,7 @@ const ModelDetail = () => {
                 <Surface>
                   <SectionHeader title="Complaint breakdown" meta="Last 30 days" />
                   {complaintsError ? (
-                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints.</p>
+                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints. Refresh the page to try again.</p>
                   ) : complaintsLoading ? (
                     <div role="status" aria-live="polite">
                       <span className="sr-only">Loading complaint breakdown</span>
@@ -462,14 +461,14 @@ const ModelDetail = () => {
                       items={complaints.map((c) => ({ label: formatComplaintLabel(c.category), value: c.pct }))}
                     />
                   ) : (
-                    <p className="text-body text-text-tertiary">No complaint data yet</p>
+                    <p className="text-body text-text-tertiary">No complaints in the last 30 days.</p>
                   )}
                 </Surface>
 
                 <Surface>
-                  <SectionHeader title="Sources" meta="Share of posts over the last 30 days" />
+                  <SectionHeader title="Sources" meta="Share of posts, last 30 days" />
                   {sourcesError ? (
-                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load sources.</p>
+                    <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load sources. Refresh the page to try again.</p>
                   ) : sourcesLoading ? (
                     <div role="status" aria-live="polite">
                       <span className="sr-only">Loading source breakdown</span>
@@ -482,7 +481,7 @@ const ModelDetail = () => {
                       items={sources.filter((s) => s.pct > 0).map((s) => ({ label: SOURCE_LABELS[s.source] || s.source, value: s.pct }))}
                     />
                   ) : (
-                    <p className="text-body text-text-tertiary">No source data yet</p>
+                    <p className="text-body text-text-tertiary">No posts in the last 30 days.</p>
                   )}
                 </Surface>
               </div>
@@ -500,7 +499,7 @@ const ModelDetail = () => {
                 <div
                   className="flex snap-x snap-proximity gap-2 overflow-x-auto px-4 pb-1 sm:flex-wrap sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
                   role="group"
-                  aria-label="Filter recent posts by product surface"
+                  aria-label="Filter recent posts by product"
                 >
                   <FilterChip
                     pressed={surfaceFilter === "all"}
@@ -529,7 +528,7 @@ const ModelDetail = () => {
 
             {postsError ? (
               <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Couldn't load posts.
+                Couldn't load posts. Refresh the page to try again.
               </p>
             ) : postsLoading ? (
               <div className="space-y-3" role="status" aria-live="polite">
@@ -537,7 +536,7 @@ const ModelDetail = () => {
               </div>
             ) : filteredPostsWithSurface.length === 0 && surfaceFilter !== "all" ? (
               <p className="py-8 text-center text-body text-text-tertiary">
-                No recent posts match the {surfaceFilter} filter. Try another surface.
+                No recent posts mention {surfaceFilter}. Try another filter.
               </p>
             ) : filteredPostsWithSurface.length === 0 ? (
               <p className="py-8 text-center text-body text-text-tertiary">

@@ -168,7 +168,7 @@ const RumorCard = ({ rumor, accent, modelName, strengthPct, className }: RumorCa
             <Tag tone="warning">single vetted source</Tag>
           ) : (
             <span className="text-meta text-text-tertiary">
-              {rumor.mention_count} sources · {platformCount} platform{platformCount === 1 ? "" : "s"}
+              {rumor.mention_count} sources on {platformCount} platform{platformCount === 1 ? "" : "s"}
               {leadContext && <> · <span className="text-text-secondary">{leadContext}</span></>}
             </span>
           )}

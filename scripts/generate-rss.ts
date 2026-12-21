@@ -13,7 +13,7 @@ import { RESEARCH_POSTS, type ResearchPost } from "../src/data/research-posts.ts
 const SITE_URL = "https://llmvibes.ai";
 const FEED_TITLE = "LLM Vibes Research";
 const FEED_DESCRIPTION =
-  "Independent analysis of AI model quality and incidents from the LLM Vibes data set.";
+  "Articles on AI model launches and regressions, built on LLM Vibes' daily sentiment data.";
 const FEED_LANG = "en-us";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

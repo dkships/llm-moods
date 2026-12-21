@@ -18,15 +18,15 @@ const ModelCard = memo(({ m, onHover }: ModelCardProps) => {
   const trendUp = m.trend.direction === "up" && !m.isLatestCarryForward && !m.isStale;
   const trendDown = m.trend.direction === "down" && !m.isLatestCarryForward && !m.isStale;
   const trendCaption = m.isStale
-    ? "STALE SCORE"
+    ? "Score out of date"
     : m.isLatestCarryForward
-    ? "NO NEW POSTS"
+    ? "No new posts"
     : trendUp
-    ? `+${m.trend.pts} PTS`
+    ? `+${m.trend.pts} pts`
     : trendDown
-    ? `-${m.trend.pts} PTS`
-    : "0 PTS";
-  const postsCaption = `${(m.totalPosts || 0).toLocaleString()} POSTS`;
+    ? `-${m.trend.pts} pts`
+    : "No change";
+  const postsCaption = `${(m.totalPosts || 0).toLocaleString()} posts in 7 days`;
 
   return (
     <Link
@@ -69,16 +69,16 @@ const ModelCard = memo(({ m, onHover }: ModelCardProps) => {
             {m.scoreBasisStatus === "thin_sample" && (
               <span
                 className="text-text-tertiary"
-                title="Today's score rests on a small number of high-confidence posts"
+                title="This score rests on only a few posts"
               >
-                {" "}· LOW SAMPLE
+                {" "}· low sample
               </span>
             )}
           </p>
 
           {m.topComplaint && (
             <div className="mt-3 flex items-baseline gap-2 border-t border-border pt-3 sm:mt-4 sm:pt-4">
-              <span className="shrink-0 text-mono-cap text-text-tertiary">Mostly</span>
+              <span className="shrink-0 text-mono-cap text-text-tertiary">Top complaint</span>
               <span className="min-w-0 break-words text-body font-medium text-foreground">
                 {formatComplaintLabel(m.topComplaint)}
               </span>

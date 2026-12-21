@@ -22,7 +22,7 @@ const ModelScores = ({ header }: { header: (updated: string | null) => ReactNode
       {header(oldest ? `Updated ${formatTimeAgo(oldest)}` : null)}
       {isError ? (
         <Surface className="text-center" role="status">
-          <p className="text-section text-foreground">Model scores are unavailable</p>
+          <p className="text-section text-foreground">Couldn't load model scores</p>
           <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
         </Surface>
       ) : (

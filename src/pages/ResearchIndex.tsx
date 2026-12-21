@@ -89,7 +89,7 @@ const FeaturedPost = ({ post }: { post: ResearchPost }) => {
           <p className="mt-4 text-body text-text-secondary">{post.summary}</p>
           <PostTags post={post} />
           <span className="mt-6 inline-flex items-center gap-2 text-meta text-foreground">
-            Read analysis <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            Read article <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </div>
         {sparkline && (
@@ -108,7 +108,7 @@ const ResearchIndex = () => {
   useHead({
     title: "Research — LLM Vibes",
     description:
-      "Independent analysis of AI model quality and incidents from the LLM Vibes data set.",
+      "Articles on AI model launches and regressions, built on LLM Vibes' daily sentiment data.",
     url: "/research",
     jsonLd: RESEARCH_INDEX_JSON_LD,
     noindex: posts.length === 0,
@@ -123,7 +123,7 @@ const ResearchIndex = () => {
           <section className="container page-intro">
             <PageHeader
               title="Research"
-              description="Independent analysis of AI model quality, sourced from the LLM Vibes data set."
+              description="Model launches and regressions, measured with LLM Vibes' daily sentiment data."
               aside={(
                 <a
                   href="/research/feed.xml"
@@ -138,12 +138,12 @@ const ResearchIndex = () => {
           </section>
 
           <section className="container pb-12">
-            <SectionHeader title="Latest analysis" />
+            <SectionHeader title="Latest article" />
             <FeaturedPost post={posts[0]} />
 
             {posts.length > 1 && (
-              <section className="mt-12" aria-label="Earlier research">
-                <SectionHeader title="More research" />
+              <section className="mt-12" aria-label="Earlier articles">
+                <SectionHeader title="Earlier articles" />
                 <Surface size="bare" className="overflow-hidden">
                 <ul className="divide-y divide-border">
                   {posts.slice(1).map((post) => (

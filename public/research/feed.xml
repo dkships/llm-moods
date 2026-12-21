@@ -4,7 +4,7 @@
     <title>LLM Vibes Research</title>
     <link>https://llmvibes.ai/research</link>
     <atom:link href="https://llmvibes.ai/research/feed.xml" rel="self" type="application/rss+xml" />
-    <description>Independent analysis of AI model quality and incidents from the LLM Vibes data set.</description>
+    <description>Articles on AI model launches and regressions, built on LLM Vibes&apos; daily sentiment data.</description>
     <language>en-us</language>
     <lastBuildDate>Thu, 10 Dec 2026 12:00:00 GMT</lastBuildDate>
     <item>

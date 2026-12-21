@@ -22,7 +22,7 @@ const Rumors = () => {
   useHead({
     title: "Rumors — LLM Vibes",
     description:
-      "Aggregated community chatter about unreleased AI models — what's being discussed, when it's expected, and the signals behind it. Unconfirmed estimates, not forecasts.",
+      "What people are saying about unreleased Claude, ChatGPT, Gemini, and Grok models, with sources. Launch dates are unconfirmed community estimates, not forecasts.",
     url: "/rumors",
   });
 
@@ -42,7 +42,7 @@ const Rumors = () => {
           <section className="container page-intro">
             <PageHeader
               title="Rumors"
-              description="What the community is saying about unreleased Claude, ChatGPT, Gemini, and Grok models — the next version, its stage, and when it's rumored to land. Unconfirmed community estimates, not forecasts."
+              description="What people are saying about unreleased Claude, ChatGPT, Gemini, and Grok models, and when they might launch. These are unconfirmed community estimates, not forecasts."
             />
           </section>
 
@@ -57,15 +57,15 @@ const Rumors = () => {
             ) : isError ? (
               <Surface className="max-w-2xl">
                 <p className="py-8 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                  Couldn't load rumors right now. Refresh to try again.
+                  Couldn't load rumors. Refresh the page to try again.
                 </p>
               </Surface>
             ) : sorted.length === 0 ? (
               <Surface className="max-w-2xl">
-                <p className="text-body text-text-secondary">No strong rumors right now.</p>
+                <p className="text-body text-text-secondary">No rumors to show right now.</p>
                 <p className="mt-2 text-meta text-text-tertiary">
-                  A rumor surfaces here once it's independently corroborated or backed by a vetted
-                  source or observed artifact. Check back around model-launch season.
+                  A rumor appears here when at least two sources mention it, or when one vetted
+                  source or a sighting in code or a product backs it up.
                 </p>
               </Surface>
             ) : (
