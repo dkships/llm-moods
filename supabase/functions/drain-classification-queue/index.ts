@@ -22,7 +22,7 @@ const SOURCE = "drain-classification-queue";
 // 2026-11-18 = gpt-6.2 sends instructions as a developer message so they cache.
 // 2026-12-21 = request timeouts on every provider, Cloudflare 52x retried, short
 // batches re-run one by one, Gemini spillover spend in the ledger.
-const CODE_VERSION = "2026-12-21.1";
+const CODE_VERSION = "2026-12-21.2-lean";
 // Fallbacks for invocations that omit limit/batch_size. Match the pg_cron
 // production body (limit=200, batch_size=20); batch_size stays at 20 to
 // respect the batch-JSON-size cap decision (see AGENT-REFERENCE.md).

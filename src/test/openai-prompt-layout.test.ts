@@ -31,14 +31,14 @@ async function sentMessages(layout?: OpenAiPromptLayout, model = MODEL): Promise
 // GPT-5.6+ caches up to the end of a message, so the static instructions only
 // cache when they are a message of their own.
 describe("OpenAI prompt layout", () => {
-  it("defaults gpt-6.2 to the cacheable developer layout", async () => {
-    const messages = await sentMessages();
+  it.each(["gpt-6.1-sol", "gpt-6.2-sol"])("defaults %s to the cacheable developer layout", async (model) => {
+    const messages = await sentMessages(undefined, model);
 
     expect(messages.map((m) => m.role)).toEqual(["developer", "user"]);
   });
 
   it("keeps one user message for models evaluated on it", async () => {
-    const messages = await sentMessages(undefined, "gpt-6.1-sol");
+    const messages = await sentMessages(undefined, "gpt-6-sol");
 
     expect(messages).toHaveLength(1);
     expect(messages[0].role).toBe("user");

@@ -10,7 +10,7 @@ import {
   RUMOR_DEFAULT_MODEL,
   rumorRequestBody,
 } from "../../supabase/functions/_shared/rumor-extract";
-import { classifyBatch } from "../../supabase/functions/_shared/classifier";
+import { classifyTexts } from "./classify-texts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -148,7 +148,7 @@ describe("Anthropic classifier path on 5.5-generation models", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const results = await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-sonnet-5-5" });
+    const results = await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-sonnet-5-5" });
 
     const sent = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(sent.tool_choice).toEqual({ type: "auto" });
@@ -166,7 +166,7 @@ describe("Anthropic classifier path on 5.5-generation models", () => {
       }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const results = await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-opus-5-5" });
+    const results = await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-opus-5-5" });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(results.map((r) => r.status)).toEqual(["classified", "classified"]);
@@ -179,7 +179,7 @@ describe("Anthropic classifier path on 5.5-generation models", () => {
       content: [{ type: "tool_use", name: "record_classifications", input: { results: [{ post: 2, ...negative }, { post: 1, ...classification }] } }],
     })));
 
-    const results = await classifyBatch(["good", "slow"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
+    const results = await classifyTexts(["good", "slow"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
 
     expect(results.map((r) => r.sentiment)).toEqual(["positive", "negative"]);
   });
@@ -196,7 +196,7 @@ describe("Anthropic classifier path on 5.5-generation models", () => {
       }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const results = await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
+    const results = await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(results.map((r) => r.status)).toEqual(["classified", "classified"]);
@@ -206,7 +206,7 @@ describe("Anthropic classifier path on 5.5-generation models", () => {
     const fetchMock = vi.fn(async () => reply({ stop_reason: "refusal", stop_details: { category: "general_harms" }, content: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const results = await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
+    const results = await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "claude-haiku-5-5" });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(results[0]).toMatchObject({ status: "classifier_error", error_type: "refusal" });
@@ -225,8 +225,8 @@ describe("OpenAI reasoning_effort default", () => {
     const fetchMock = vi.fn(async () => openAiReply());
     vi.stubGlobal("fetch", fetchMock);
 
-    await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.1-sol" });
-    await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6-sol" });
+    await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.1-sol" });
+    await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6-sol" });
 
     const sent = fetchMock.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
     expect(sent[0].reasoning_effort).toBe("low");
@@ -237,7 +237,7 @@ describe("OpenAI reasoning_effort default", () => {
     const fetchMock = vi.fn(async () => openAiReply());
     vi.stubGlobal("fetch", fetchMock);
 
-    await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.2-sol" });
+    await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.2-sol" });
 
     const sent = fetchMock.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
     expect(sent[0].reasoning_effort).toBe("low");
@@ -247,8 +247,8 @@ describe("OpenAI reasoning_effort default", () => {
     const fetchMock = vi.fn(async () => openAiReply());
     vi.stubGlobal("fetch", fetchMock);
 
-    await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.2-sol" });
-    await classifyBatch(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.1-sol" });
+    await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.2-sol" });
+    await classifyTexts(["a", "b"], "k", 25, vi.fn(async () => {}), { model: "gpt-6.1-sol" });
 
     const sent = fetchMock.mock.calls.map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string));
     expect(sent[0].service_tier).toBe("auto");

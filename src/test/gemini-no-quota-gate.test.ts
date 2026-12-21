@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { classifyBatch } from "../../supabase/functions/_shared/classifier";
+import { classifyTexts } from "./classify-texts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,7 +23,7 @@ describe("Gemini path without the dropped quota RPC", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await classifyBatch(["Gemini is great today"], "gemini-key", 25, undefined, { model: "gemini-2.5-flash" });
+    await classifyTexts(["Gemini is great today"], "gemini-key", 25, undefined, { model: "gemini-helium" });
 
     const calledUrls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(calledUrls.some((url) => url.includes("generativelanguage.googleapis.com"))).toBe(true);

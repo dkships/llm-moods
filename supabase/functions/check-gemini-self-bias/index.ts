@@ -15,16 +15,15 @@ import { internalOnlyResponse, isInternalServiceRequest, readJsonBody } from "..
 // Gemini candidates/oracle use GEMINI_API_KEY.
 
 const SOURCE = "check-gemini-self-bias";
-const DEFAULT_ORACLE = "gemini-2.5-pro";
-// Default candidate set is the Gemini→Claude migration comparison: the incumbent
-// Flash baseline head-to-head against the production Haiku tier and Sonnet.
+const DEFAULT_ORACLE = "gemini-4-carbon";
+// Default candidates: production, the Gemini fallback and the cheap Claude tier.
 // Opus was dropped from the defaults (2026-07-06) so a bare invocation can't
 // silently bill 300 posts at Opus rates — pass it via the `candidates` body
 // param when an Opus comparison is actually wanted.
 const DEFAULT_CANDIDATES = [
-  "gemini-2.5-flash",
-  "claude-haiku-4-5-20251001",
-  "claude-sonnet-4-6",
+  "gpt-6.1-sol",
+  "gemini-helium",
+  "claude-haiku-5-5",
 ];
 const DEFAULT_SAMPLE_SIZE = 300;
 const MAX_SAMPLE_SIZE = 500;
@@ -39,27 +38,25 @@ const HARD_CONFIDENCE = 0.65;
 const TEXT_TRIM = 1200;
 const DISAGREEMENT_LIMIT = 5;
 
-// Per-million-token pricing (paid Tier 1, 2026). Used for cost estimation only;
+// Per-million-token standard prices, read from the vendors' pages 2026-12-21. Used for cost estimation only;
 // if token usage is absent we report cost=null instead. Claude rows let the
 // migration smoke test compare cost head-to-head with Gemini; cache_read input is
 // priced at 0.1x in rollupUsage so cached Sonnet runs are scored fairly.
 const PRICING: Record<string, { input: number; output: number }> = {
-  "gemini-2.5-pro": { input: 1.25, output: 10.0 },
-  "gemini-2.5-flash": { input: 0.30, output: 2.50 },
-  "gemini-2.5-flash-lite": { input: 0.10, output: 0.40 },
+  "gemini-4-carbon": { input: 4.0, output: 20.0 },
+  "gemini-4-hydrogen": { input: 1.5, output: 7.5 },
+  "gemini-helium": { input: 1.5, output: 7.5 },
+  "gemini-3.8-flash": { input: 1.5, output: 7.5 }, // from 2027-01-01
+  "gemini-3.5-flash-lite": { input: 0.30, output: 2.50 },
   "gemini-3.1-flash-lite": { input: 0.25, output: 1.50 },
-  "gemini-3.1-flash-lite-preview": { input: 0.25, output: 1.50 },
-  "gemini-3-flash-preview": { input: 0.50, output: 3.00 },
-  "gemini-3.1-pro-preview": { input: 2.00, output: 12.0 },
-  "claude-haiku-4-5-20251001": { input: 1.0, output: 5.0 },
-  "claude-haiku-4-5": { input: 1.0, output: 5.0 },
-  "claude-sonnet-4-6": { input: 3.0, output: 15.0 },
-  "claude-opus-4-8": { input: 5.0, output: 25.0 },
-  "gpt-5.6-luna": { input: 0.20, output: 1.20 },
-  "gpt-5.6-terra": { input: 2.0, output: 12.0 },
-  "gpt-5.6-sol": { input: 5.0, output: 30.0 },
+  "claude-haiku-5-5": { input: 0.10, output: 0.50 },
+  "claude-sonnet-5-6": { input: 2.0, output: 10.0 },
+  "claude-opus-5-6": { input: 4.0, output: 20.0 },
   "gpt-6-luna": { input: 0.10, output: 0.50 },
-  "gpt-6-sol": { input: 2.0, output: 10.0 },
+  "gpt-6.1-terra": { input: 1.0, output: 5.0 },
+  "gpt-6.1-sol": { input: 2.0, output: 10.0 },
+  "gpt-6.2-sol": { input: 2.0, output: 10.0 },
+  "gpt-6.3-astra": { input: 8.0, output: 40.0 },
 };
 
 // Anthropic prompt-cache read multiplier (vs base input price).

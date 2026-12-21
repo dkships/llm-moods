@@ -12,7 +12,11 @@ const API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/co
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const DEFAULT_MODEL = "gemini-2.5-flash";
+// Google retired gemini-2.5-flash on 2026-12-01 and answers it with 3.5
+// Flash-Lite, the weakest model but one in the 2026-12-21 eval. Helium was the
+// best small Gemini there (92% vs the three-vendor majority, 0 failures).
+export const GEMINI_FALLBACK_MODEL = "gemini-helium";
+const DEFAULT_MODEL = GEMINI_FALLBACK_MODEL;
 type DenoGlobal = typeof globalThis & {
   Deno?: { env: { get(name: string): string | undefined } };
 };
@@ -68,7 +72,6 @@ export interface UsageSample {
   // 50% of standard; "default" when a flex call fell back). Null elsewhere.
   serviceTier?: string | null;
   latencyMs: number;
-  mode: "single" | "batch";
 }
 
 export type OpenAiServiceTier = "flex" | "auto" | "default";
@@ -112,7 +115,7 @@ export interface ClassifyOptions {
   // Anthropic only. Eval knob; the default is defaultToolChoice(model). Models
   // that reject forcing (Sonnet 5.5, Opus 5.5) get auto either way.
   toolChoice?: ToolChoiceMode;
-  // Default is env CLASSIFIER_OUTPUT_FORMAT. See ClassifierOutputFormat.
+  // Default is env CLASSIFIER_OUTPUT_FORMAT, else lean. See ClassifierOutputFormat.
   outputFormat?: ClassifierOutputFormat;
 }
 
@@ -122,13 +125,14 @@ export interface ClassifyOptions {
 //   full  every post gets all seven fields, matched to posts by position
 //   lean  an irrelevant post gets only {post, relevant:false}; every result
 //         carries its post number, so alignByPostNumber places it by key and a
-//         skipped post is retried instead of shifting its neighbours' labels
+//         skipped post is retried instead of shifting its neighbours' labels.
+//         Same labels as full with 44-49% fewer output tokens (2026-12-21 eval)
 export type ClassifierOutputFormat = "full" | "lean";
 const OUTPUT_FORMATS = new Set<ClassifierOutputFormat>(["full", "lean"]);
 
-function outputFormat(options: ClassifyOptions = {}): ClassifierOutputFormat {
-  const raw = (options.outputFormat ?? envValue("CLASSIFIER_OUTPUT_FORMAT", "full")).toLowerCase();
-  return OUTPUT_FORMATS.has(raw as ClassifierOutputFormat) ? raw as ClassifierOutputFormat : "full";
+function outputFormat(options: ClassifyOptions): ClassifierOutputFormat {
+  const raw = (options.outputFormat ?? envValue("CLASSIFIER_OUTPUT_FORMAT", "lean")).toLowerCase();
+  return OUTPUT_FORMATS.has(raw as ClassifierOutputFormat) ? raw as ClassifierOutputFormat : "lean";
 }
 
 const OPENAI_SERVICE_TIERS = new Set<OpenAiServiceTier>(["flex", "auto", "default"]);
@@ -164,12 +168,12 @@ export function openAiServiceTier(options: ClassifyOptions = {}): OpenAiServiceT
 
 const OPENAI_PROMPT_LAYOUTS = new Set<OpenAiPromptLayout>(["single", "two_user", "developer"]);
 
-// gpt-6.2-sol caches the instructions under the developer layout (1,936 of
-// ~4,300 prompt tokens on a new batch, 2 of 2 probes; two_user got 0 of 2) and
-// labels the same as under single (2026-11-18 eval, OPERATIONS-HISTORY). Other
-// models keep the layout they were evaluated on. Revert without a redeploy:
+// gpt-6.1 and 6.2 cache the instructions under the developer layout (about 40%
+// of prompt tokens; two_user got 0 of 2) and label the same as under single
+// (2026-11-18 and 2026-12-21 evals, OPERATIONS-HISTORY). Other models keep the
+// layout they were evaluated on. Revert without a redeploy:
 // OPENAI_PROMPT_LAYOUT=single.
-const DEVELOPER_LAYOUT_MODELS = /^gpt-6\.2/;
+const DEVELOPER_LAYOUT_MODELS = /^gpt-6\.[12]/;
 
 function openAiPromptLayout(options: ClassifyOptions = {}): OpenAiPromptLayout {
   const fallback: OpenAiPromptLayout = DEVELOPER_LAYOUT_MODELS.test(classifierModel(options).toLowerCase())
@@ -213,110 +217,6 @@ export function getClassifierApiKey(model?: string): string | undefined {
   if (provider === "openai") return env?.get("OPENAI_API_KEY");
   return env?.get("GEMINI_API_KEY");
 }
-
-export const CLASSIFY_PROMPT = `You are classifying a social media post about AI language models (ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, etc).
-
-STEP 1 — RELEVANCE
-Is this post expressing a PERSONAL opinion about an AI model's quality, behavior, or usefulness based on direct or reported experience?
-- RELEVANT: direct experience, quality complaints/praise, model comparisons, switching decisions, user-reported quality trends
-  Examples: "Claude keeps refusing my coding requests", "GPT-4 just hallucinated my bibliography", "Claude is way better than GPT for coding", "has anyone noticed Gemini getting worse?", "I switched from ChatGPT to Claude"
-- NOT RELEVANT:
-  - News articles or research reporting: "PsyPost: ChatGPT acts as a cognitive crutch", "MIT Tech Review: 2025 is the year of AI hype correction", "ChatGPT Global Outage: OpenAI's Critical Disclosure"
-  - Novelty / benchmark stunts reported as news: "ChatGPT loses at chess to an Atari 2600", "ChatGPT and DeepSeek play chess against Stockfish"
-  - Societal/behavioral/policy commentary about AI in general: "In 10 years will anyone know how to code?", "People are becoming dependent on AI", "why schools should (not) allow LLMs", "A person spending 300 hours with ChatGPT going deranged"
-  - Product/feature announcements or changelogs: "ChatGPT rebuilt Scheduled Tasks into its own page, rolling out to paid plans", "Gemini now available on…", anything framed as "introducing / rolling out / now available"
-  - Third-party business decisions that mention a model: "DeviantArt added a Grok video generator", "Company X is using ChatGPT for interviews"
-  - Benchmark/spec reporting without personal opinion: "Gemini 3 Flash: 218 tokens/sec vs GPT-4.5: 125 t/s"
-  - Pricing observations without quality judgment: "ChatGPT costs the same as a Starbucks drink"
-  - Pure news/funding/company strategy: "OpenAI raised $6B", "Sam Altman tweeted about AGI"
-  - Tutorials with no quality opinion: "Here's a tutorial on using the ChatGPT API"
-  - Ads, affiliate posts, newsletter promos, or company marketing unless the author gives direct model-quality experience
-  - Posts where the model is mentioned but the opinion is about something else entirely (a platform, a person, society)
-
-KEY TEST: Ask yourself "Is this person expressing satisfaction or frustration with the MODEL ITSELF based on using it?" If no → not relevant. When unsure whether a post is personal experience vs. news/announcement/commentary, DEFAULT TO NOT RELEVANT.
-
-If not relevant, return {"relevant": false, "sentiment": null, "complaint_category": null, "praise_category": null, "confidence": 0.0, "language": null, "english_translation": null}
-
-STEP 1b — LANGUAGE
-If the post is NOT in English, detect the language (ISO 639-1 code, e.g. "ja", "ko", "zh", "de", "fr", "es", "pt") and provide a concise English translation. Classify sentiment based on the translated meaning.
-If the post IS in English, set "language" to null and "english_translation" to null.
-
-STEP 2 — SENTIMENT
-- "positive": Praising quality, impressed by output, favorably comparing to alternatives, expressing satisfaction
-- "negative": Complaining about quality, frustrated with output, unfavorably comparing, expressing disappointment
-- "neutral": Genuinely mixed or purely factual comparison with no opinion. Use it when that is truly the case — do not force polarity onto ambiguous posts; reflect genuine ambiguity as confidence 0.5-0.6 instead.
-
-IMPORTANT: If the post describes switching away from, leaving, or replacing this model, that is NEGATIVE sentiment — even if the overall tone is positive. "I'm happily moving to X, done with Y" is negative for Y. Conversely, if someone is switching TO this model, that is POSITIVE for it.
-
-IMPORTANT: Watch for sarcasm and irony. If the surface tone seems positive but the underlying meaning is critical or mocking, classify based on the TRUE intent. Example: "At least ChatGPT would be sycophants who read books" is NEGATIVE (calling the model sycophantic), not positive.
-
-STEP 3 — CATEGORY
-If negative, set complaint_category to one of: lazy_responses, hallucinations, refusals, coding_quality, speed, general_drop, pricing_value, censorship, context_window, api_reliability, multimodal_quality, reasoning
-If positive, set praise_category to one of: output_quality, coding_quality, speed, reasoning, creativity, value, reliability, context_handling, multimodal_quality, general_improvement
-If neutral, both should be null.
-
-Category guidance:
-- hallucinations: The model generated factually incorrect information. NOT someone using the model to generate content.
-- censorship: The model refused content due to safety filters. NOT copyright concerns about AI-generated content.
-- general_drop: Quality declined compared to before. NOT societal concerns about AI dependency.
-- lazy_responses: Short, generic, or low-effort text responses. NOT image/video generation artifacts (use multimodal_quality).
-- multimodal_quality: Issues with image, video, or audio generation quality.
-
-STEP 4 — CONFIDENCE (0.0-1.0)
-- 0.9-1.0: Explicitly names a model AND has clear sentiment from direct experience ("Claude 3.5 is amazing at code")
-- 0.7-0.8: Clearly about a model with discernible sentiment, but less direct
-- 0.5-0.6: Ambiguous — could be about this model, or sentiment is unclear
-- Below 0.5: Weak signal, likely not relevant
-
-Return ONLY valid JSON:
-{"result":{"relevant": true/false, "sentiment": "positive"/"negative"/"neutral"/null, "complaint_category": "<category>"/null, "praise_category": "<category>"/null, "confidence": 0.0-1.0, "language": "<iso-code>"/null, "english_translation": "<translation>"/null}}
-
-Post to classify: `;
-
-const BATCH_CLASSIFY_PROMPT = `You are classifying social media posts about AI language models (ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, etc).
-
-For EACH post, determine:
-
-RELEVANCE: Is this post expressing a PERSONAL opinion about an AI model's quality, behavior, or usefulness based on direct or reported experience?
-- RELEVANT: direct experience, quality complaints/praise, model comparisons, switching decisions, user-reported quality trends
-  Examples: "Claude keeps refusing my coding requests", "GPT-4 just hallucinated my bibliography", "Claude is way better than GPT for coding", "has anyone noticed Gemini getting worse?", "I switched from ChatGPT to Claude"
-- NOT RELEVANT:
-  - News/research/novelty reporting, incl. benchmark stunts: "PsyPost: ChatGPT acts as a cognitive crutch", "ChatGPT loses at chess to an Atari 2600", "ChatGPT and DeepSeek play chess against Stockfish"
-  - Societal/behavioral/policy commentary: "In 10 years will anyone know how to code?", "People are becoming dependent on AI", "why schools should (not) allow LLMs"
-  - Product/feature announcements or changelogs: "ChatGPT rebuilt Scheduled Tasks into its own page, rolling out to paid plans", "Gemini now available on…", anything framed as "introducing / rolling out / now available"
-  - Third-party business decisions mentioning a model: "DeviantArt added a Grok video generator"
-  - Benchmark/spec comparisons without personal opinion: "Gemini 3 Flash: 218 tokens/sec vs GPT-4.5: 125 t/s"
-  - Pricing observations without quality judgment: "ChatGPT costs the same as a Starbucks drink"
-  - Pure news/funding/company strategy: "OpenAI raised $6B"
-  - Ads, affiliate posts, newsletter promos, or company marketing unless the author gives direct model-quality experience
-  - Posts where the model is mentioned but the opinion is about something else (a platform, a person, society)
-
-KEY TEST: "Is this person expressing satisfaction or frustration with the MODEL ITSELF based on using it?" If no → not relevant. When unsure whether a post is personal experience vs. news/announcement/commentary, DEFAULT TO NOT RELEVANT.
-
-LANGUAGE: If a post is NOT in English, detect the language (ISO 639-1 code) and provide a concise English translation. Classify sentiment based on the translated meaning. If the post IS in English, set both to null.
-
-SENTIMENT (if relevant):
-- "positive": praising, impressed, satisfied
-- "negative": complaining, frustrated, disappointed
-- "neutral": genuinely mixed or purely factual. Use it when that is truly the case — do not force polarity onto ambiguous posts; reflect genuine ambiguity as confidence 0.5-0.6 instead.
-
-IMPORTANT: If the post describes switching away from, leaving, or replacing the model being discussed, that is NEGATIVE sentiment — even if the overall tone is positive. "I'm happily moving to X, done with Y" is negative for Y. Conversely, if someone is switching TO the model, that is POSITIVE.
-
-IMPORTANT: Watch for sarcasm and irony. Classify based on TRUE intent, not surface tone. "At least ChatGPT would be sycophants" is NEGATIVE.
-
-CATEGORY (if relevant):
-If negative: lazy_responses, hallucinations, refusals, coding_quality, speed, general_drop, pricing_value, censorship, context_window, api_reliability, multimodal_quality, reasoning
-If positive: output_quality, coding_quality, speed, reasoning, creativity, value, reliability, context_handling, multimodal_quality, general_improvement
-
-Category guidance: hallucinations = model generated false info (NOT someone using the model to generate content). censorship = model refused due to safety filters (NOT copyright concerns). general_drop = quality declined (NOT societal AI concerns). lazy_responses = low-effort text (NOT image/video artifacts — use multimodal_quality).
-
-CONFIDENCE: 0.0-1.0 (0.9+ = explicit model name + clear sentiment from direct experience, 0.7-0.8 = clear but indirect, below 0.5 = weak)
-
-Return ONLY a JSON object with one result per post in the same order:
-{"results":[{"relevant": true/false, "sentiment": "..."/null, "complaint_category": "..."/null, "praise_category": "..."/null, "confidence": 0.0-1.0, "language": "..."/null, "english_translation": "..."/null}, ...]}
-
-Posts to classify:
-`;
 
 // Classifier input cap (chars). Was 600, which cut long Reddit self-posts whose
 // sentiment-bearing verdict lands at the end ("...so I cancelled my sub"); ingest
@@ -468,7 +368,6 @@ function readUsageField(value: unknown): number | null {
 async function emitUsage(
   options: ClassifyOptions,
   model: string,
-  mode: "single" | "batch",
   responseData: unknown,
   startedAt: number,
 ): Promise<void> {
@@ -493,7 +392,6 @@ async function emitUsage(
     cacheReadTokens: anthropicCacheRead ?? openAiCached,
     serviceTier: isRecord(responseData) && typeof responseData.service_tier === "string" ? responseData.service_tier : null,
     latencyMs,
-    mode,
   };
   try {
     await options.onUsage(sample);
@@ -608,36 +506,26 @@ const LEAN_ITEM_SCHEMA = {
   ],
 };
 
-function responseSchema(mode: "single" | "batch", format: ClassifierOutputFormat = "full") {
+function responseSchema(format: ClassifierOutputFormat) {
   const items = format === "lean" ? LEAN_ITEM_SCHEMA : CLASSIFICATION_RESULT_SCHEMA;
-  return mode === "single"
-    ? {
-      name: "llm_vibes_single_classification",
-      strict: true,
-      schema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["result"],
-        properties: { result: CLASSIFICATION_RESULT_SCHEMA },
-      },
-    }
-    : {
-      name: "llm_vibes_batch_classification",
-      strict: true,
-      schema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["results"],
-        properties: { results: { type: "array", items } },
-      },
-    };
+  return {
+    name: "llm_vibes_batch_classification",
+    strict: true,
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["results"],
+      properties: { results: { type: "array", items } },
+    },
+  };
 }
 
 // gpt-6.1-sol has no reasoning_effort "none" (HTTP 400, verified 2026-10-07);
 // "low" is its floor. gpt-6.1-terra accepts "none" but also gets "low": the
 // 2026-10-29 eval scored them within noise (OPERATIONS-HISTORY). gpt-6.2-sol
 // lists low..max with no "none" either. Every other model keeps "none".
-const NO_NONE_EFFORT = /^gpt-6\.[12]/;
+// Gemini 4 models were evaluated at "low" or above.
+const NO_NONE_EFFORT = /^(gpt-6\.[12]|gemini-helium|gemini-4)/;
 
 function defaultReasoningEffort(model: string): "none" | "low" {
   return NO_NONE_EFFORT.test(model.toLowerCase()) ? "low" : "none";
@@ -665,7 +553,6 @@ function openAiMessages(parts: PromptParts, layout: OpenAiPromptLayout) {
 function requestBody(
   prompt: string | PromptParts,
   maxTokens: number,
-  mode: "single" | "batch",
   options: ClassifyOptions = {},
   tierOverride?: OpenAiServiceTier,
 ) {
@@ -679,7 +566,7 @@ function requestBody(
       : openAiMessages(prompt, openAiPromptLayout(options)),
     response_format: {
       type: "json_schema",
-      json_schema: responseSchema(mode, outputFormat(options)),
+      json_schema: responseSchema(outputFormat(options)),
     },
   };
   if (provider === "openai") {
@@ -844,7 +731,6 @@ async function fetchGemini(
   prompt: string,
   apiKey: string,
   maxTokens: number,
-  mode: "single" | "batch",
   logError?: (msg: string, ctx?: string) => Promise<void>,
   options: ClassifyOptions = {},
 ): Promise<Response | ClassifyResult> {
@@ -854,7 +740,7 @@ async function fetchGemini(
       res = await fetch(API_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: requestBody(prompt, maxTokens, mode, options),
+        body: requestBody(prompt, maxTokens, options),
         signal: timeoutSignal(CLASSIFIER_TIMEOUT_MS),
       });
     } catch (e) {
@@ -924,7 +810,6 @@ async function fetchOpenAi(
   prompt: PromptParts,
   apiKey: string,
   maxTokens: number,
-  mode: "single" | "batch",
   logError?: (msg: string, ctx?: string) => Promise<void>,
   options: ClassifyOptions = {},
 ): Promise<Response | ClassifyResult> {
@@ -935,7 +820,7 @@ async function fetchOpenAi(
       res = await fetch(OPENAI_API_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: requestBody(prompt, maxTokens, mode, options, tier),
+        body: requestBody(prompt, maxTokens, options, tier),
         signal: timeoutSignal(tier === "flex" ? OPENAI_FLEX_TIMEOUT_MS : CLASSIFIER_TIMEOUT_MS),
       });
     } catch (e) {
@@ -1025,39 +910,22 @@ const ANTHROPIC_TOOL_INSTRUCTION =
 // a keyed result lands on its own post however the array is ordered.
 const ANTHROPIC_BATCH_KEY_INSTRUCTION = " Set each result's `post` to that post's number.";
 
-// NOTE (2026-07-30, validated live — do NOT re-attempt as-is): asking for a
-// compact {"relevant": false} on irrelevant posts (with `required` relaxed to
-// ["relevant"] here) made the classifier OMIT irrelevant posts from the
-// results array entirely instead of emitting compact entries. A short array
-// then kept its "trustworthy prefix" (until 2026-12-21), so interleaved
-// omissions silently shifted sentiment onto the wrong posts as terminal
-// `classified`. Caught same-day by a live drain (66 posts → 30 classified /
-// 0 irrelevant / 36 parse_error) and reverted; cleanup keyed on
-// classifier_version `…2026-07-30`. Observed on the GEMINI spillover path
-// (Anthropic was blocked on the monthly usage cap; strict response_format
-// constrains item shape, not array length) — treat full-shape output as an
-// alignment invariant for BOTH providers. Any retry needs index-keyed results
-// (e.g. {"i": N, ...}) or a hard length-match guard, not prompt wording. Full
-// record in OPERATIONS-HISTORY.md.
-function anthropicTool(mode: "single" | "batch", format: ClassifierOutputFormat = "full") {
+// A short result for irrelevant posts is only safe when results are keyed. The
+// 2026-07-30 attempt asked for one while still matching by position: the model
+// skipped irrelevant posts and every later label moved up onto the wrong post
+// (OPERATIONS-HISTORY). alignByPostNumber is what makes the lean format work.
+function anthropicTool(format: ClassifierOutputFormat) {
   const keyedResult = {
     ...CLASSIFICATION_RESULT_SCHEMA,
     required: ["post", ...CLASSIFICATION_RESULT_SCHEMA.required],
     properties: { post: { type: "integer" }, ...CLASSIFICATION_RESULT_SCHEMA.properties },
   };
-  const input_schema = mode === "single"
-    ? {
-      type: "object",
-      additionalProperties: false,
-      required: ["result"],
-      properties: { result: CLASSIFICATION_RESULT_SCHEMA },
-    }
-    : {
-      type: "object",
-      additionalProperties: false,
-      required: ["results"],
-      properties: { results: { type: "array", items: format === "lean" ? LEAN_ITEM_SCHEMA : keyedResult } },
-    };
+  const input_schema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["results"],
+    properties: { results: { type: "array", items: format === "lean" ? LEAN_ITEM_SCHEMA : keyedResult } },
+  };
   return {
     name: ANTHROPIC_CLASSIFY_TOOL_NAME,
     description: "Record the sentiment classification result(s) for the posts.",
@@ -1071,10 +939,10 @@ function anthropicTool(mode: "single" | "batch", format: ClassifierOutputFormat 
   };
 }
 
-// Claude effort chosen by the 2026-10-07 eval (OPERATIONS-HISTORY.md): Haiku
-// 5.5 needed high to come near gpt-6-sol on complaint categories.
+// Claude effort chosen by the 2026-12-21 eval (OPERATIONS-HISTORY.md): with the
+// lean format Haiku 5.5 scored 89% at medium and 85% at high, for a third less.
 // reasoningEffort low/medium/high overrides it; "none"/"omit" keep it.
-const CLAUDE_EFFORT: ClaudeEffort = "high";
+const CLAUDE_EFFORT: ClaudeEffort = "medium";
 
 function claudeEffort(options: ClassifyOptions): ClaudeEffort {
   const effort = options.reasoningEffort;
@@ -1085,7 +953,6 @@ function anthropicRequestBody(
   instructions: string,
   postsBlock: string,
   maxTokens: number,
-  mode: "single" | "batch",
   options: ClassifyOptions = {},
 ): string {
   const model = classifierModel(options);
@@ -1101,8 +968,8 @@ function anthropicRequestBody(
     // call. Haiku 4.5 (4096 min) silently won't cache; Haiku 5.5 (512 min) and
     // Sonnet/Opus do. cache_control after system also caches tools.
     system: [{ type: "text", text: instructions, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: postsBlock + ANTHROPIC_TOOL_INSTRUCTION + (mode === "batch" ? ANTHROPIC_BATCH_KEY_INSTRUCTION : "") }],
-    tools: [anthropicTool(mode, outputFormat(options))],
+    messages: [{ role: "user", content: postsBlock + ANTHROPIC_TOOL_INSTRUCTION + ANTHROPIC_BATCH_KEY_INSTRUCTION }],
+    tools: [anthropicTool(outputFormat(options))],
     tool_choice: toolChoice,
   });
 }
@@ -1140,11 +1007,10 @@ async function fetchAnthropic(
   postsBlock: string,
   apiKey: string,
   maxTokens: number,
-  mode: "single" | "batch",
   logError?: (msg: string, ctx?: string) => Promise<void>,
   options: ClassifyOptions = {},
 ): Promise<Response | ClassifyResult> {
-  const body = anthropicRequestBody(instructions, postsBlock, maxTokens, mode, options);
+  const body = anthropicRequestBody(instructions, postsBlock, maxTokens, options);
   for (let attempt = 0; attempt < 3; attempt++) {
     let res: Response;
     try {
@@ -1241,53 +1107,17 @@ function callClassifier(
   postsBlock: string,
   apiKey: string,
   maxTokens: number,
-  mode: "single" | "batch",
   logError?: (msg: string, ctx?: string) => Promise<void>,
   options: ClassifyOptions = {},
 ): Promise<Response | ClassifyResult> {
   const provider = providerForModel(classifierModel(options));
   if (provider === "anthropic") {
-    return fetchAnthropic(instructions, postsBlock, apiKey, maxTokens, mode, logError, options);
+    return fetchAnthropic(instructions, postsBlock, apiKey, maxTokens, logError, options);
   }
   if (provider === "openai") {
-    return fetchOpenAi({ instructions, postsBlock }, apiKey, maxTokens, mode, logError, options);
+    return fetchOpenAi({ instructions, postsBlock }, apiKey, maxTokens, logError, options);
   }
-  return fetchGemini(instructions + postsBlock, apiKey, maxTokens, mode, logError, options);
-}
-
-export async function classifyPost(
-  text: string,
-  apiKey: string,
-  logError?: (msg: string, ctx?: string) => Promise<void>,
-  options: ClassifyOptions = {},
-): Promise<ClassifyResult> {
-  const startedAt = performance.now();
-  try {
-    const singleTokens = options.maxTokensOverride && options.maxTokensOverride > 0 ? options.maxTokensOverride : 700;
-    // Surrogate stripping is transport-level, so it has to happen here too:
-    // classifyBatch short-circuits a single post straight to this function,
-    // which never touches sanitizeBatchText.
-    const singleText = stripLoneSurrogates(text.slice(0, CLASSIFY_INPUT_MAX_CHARS));
-    const res = await callClassifier(CLASSIFY_PROMPT, singleText, apiKey, singleTokens, "single", logError, options);
-    if (!(res instanceof Response)) {
-      if (logError) await logError(`AI gateway ${res.status}: ${res.error}`, "classify-error");
-      return res;
-    }
-    const data = await res.json();
-    await emitUsage(options, classifierModel(options), "single", data, startedAt);
-    const raw = data.choices?.[0]?.message?.content || "";
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? raw);
-    } catch {
-      if (logError) await logError(`AI gateway returned unparseable response: ${raw.slice(0, 200)}`, "classify-parse-error");
-      return makeSkippedResult("parse_error", "unparseable_response");
-    }
-    return parseResult(isRecord(parsed) ? parsed.result ?? parsed : parsed);
-  } catch (e) {
-    if (logError) await logError(`classifyPost exception: ${e instanceof Error ? e.message : String(e)}`, "classify-exception");
-    return makeSkippedResult("classifier_error", e instanceof Error ? e.message : String(e));
-  }
+  return fetchGemini(instructions + postsBlock, apiKey, maxTokens, logError, options);
 }
 
 // Results keyed by `post` (1-based, the Claude batch tool) are placed by key
@@ -1326,13 +1156,13 @@ async function batchClassifyWithPrompt(
   // batchSize=20 (May-15 migration) and keeps this headroom. On Anthropic
   // max_tokens is a cap only (billed on actual output), so 8192 has no cost downside.
   const batchTokens = options.maxTokensOverride && options.maxTokensOverride > 0 ? options.maxTokensOverride : 8192;
-  const res = await callClassifier(prompt, numbered, apiKey, batchTokens, "batch", logError, options);
+  const res = await callClassifier(prompt, numbered, apiKey, batchTokens, logError, options);
   if (!(res instanceof Response)) {
     if (logError) await logError(`Batch classify ${res.status}: ${res.error}`, "batch-classify-error");
     return Array.from({ length: batchLength }, () => res);
   }
   const data = await res.json();
-  await emitUsage(options, classifierModel(options), "batch", data, startedAt);
+  await emitUsage(options, classifierModel(options), data, startedAt);
   const raw = data.choices?.[0]?.message?.content || "";
   const trimmed = raw.trim();
   const jsonMatch = trimmed.startsWith("[")
@@ -1547,26 +1377,6 @@ function runBatches(
   return providerForModel(classifierModel(options)) === "gemini"
     ? runBatchesSerial(prompt, descriptors, totalLength, apiKey, logError, options)
     : runBatchesConcurrent(prompt, descriptors, apiKey, logError, options);
-}
-
-export async function classifyBatch(
-  texts: string[],
-  apiKey: string,
-  batchSize = 25,
-  logError?: (msg: string, ctx?: string) => Promise<void>,
-  options: ClassifyOptions = {},
-): Promise<ClassifyResult[]> {
-  if (texts.length === 0) return [];
-  if (texts.length === 1) return [await classifyPost(texts[0], apiKey, logError, options)];
-
-  const descriptors: BatchDescriptor[] = [];
-  for (let i = 0; i < texts.length; i += batchSize) {
-    const batch = texts.slice(i, i + batchSize);
-    const cleaned = batch.map((t) => sanitizeBatchText(t.slice(0, CLASSIFY_INPUT_MAX_CHARS)));
-    const numbered = cleaned.map((t, j) => `Post ${j + 1}: "${t}"`).join("\n\n");
-    descriptors.push({ numbered, length: batch.length, singles: cleaned.map((t) => `Post 1: "${t}"`) });
-  }
-  return runBatches(BATCH_CLASSIFY_PROMPT, descriptors, texts.length, apiKey, logError, options);
 }
 
 export async function classifyBatchTargeted(

@@ -1,5 +1,6 @@
 import {
   classifyBatchTargeted,
+  GEMINI_FALLBACK_MODEL,
   FLEX_UNAVAILABLE,
   isClassifierFailure,
   providerForModel,
@@ -13,11 +14,9 @@ type DenoGlobal = typeof globalThis & {
   Deno?: { env: { get(name: string): string | undefined } };
 };
 
-// Stays 2026-06-01: the 2026-07-30 compact-irrelevant experiment briefly bumped
-// this; rows tagged `…2026-07-30` are its (reverted) output — reset via the
-// cleanup SQL in OPERATIONS-HISTORY.md, and treat any straggler with that tag
-// as suspect.
-const CLASSIFIER_VERSION_DATE = "2026-06-01";
+// Date of the current prompt and output contract. Rows tagged `…2026-07-30` are
+// output of a reverted experiment (OPERATIONS-HISTORY.md): treat as suspect.
+const CLASSIFIER_VERSION_DATE = "2026-12-21";
 
 // Provenance tag stored on each row. Derived from the active model so it tracks
 // the Gemini→Claude cutover automatically — setting CLASSIFIER_MODEL flips both
@@ -33,8 +32,6 @@ export function currentClassifierVersion(model?: string): string {
 // 2026-06 — owner accepts the small cost; Gemini is cheap; there is no separate
 // free-tier key). Bounded by the Gemini path's serial pacing and 429 early-break
 // (the Postgres quota bucket, claim_api_quota, was dropped on 2026-08-22).
-const FREE_GEMINI_MODEL = "gemini-2.5-flash";
-
 export type ModelMentionClassificationStatus = "pending" | "retry" | "classified" | "irrelevant" | "failed";
 
 export interface PendingModelMentionRow {
@@ -215,7 +212,7 @@ function statusFromUpdate(payload: Record<string, unknown>): ModelMentionClassif
 //     never silently overwritten with a padding sentinel.
 //   - Only the failed rows are re-sent, so Claude successes are never reprocessed
 //     or double-charged.
-async function applyFreeGeminiSpillover(
+async function applyGeminiSpillover(
   items: { text: string; targetModel: string }[],
   results: ClassifyResult[],
   batchSize: number,
@@ -239,7 +236,7 @@ async function applyFreeGeminiSpillover(
     geminiKey,
     batchSize,
     logError,
-    { model: FREE_GEMINI_MODEL, onUsage },
+    { model: GEMINI_FALLBACK_MODEL, onUsage },
   );
 
   for (let k = 0; k < failedIdx.length; k++) {
@@ -251,7 +248,7 @@ async function applyFreeGeminiSpillover(
   }
   if (recovered.size > 0 && logError) {
     await logError(
-      `Free-Gemini spillover recovered ${recovered.size}/${failedIdx.length} primary classifier errors`,
+      `Gemini spillover recovered ${recovered.size}/${failedIdx.length} primary classifier errors`,
       "spillover-recovered",
     );
   }
@@ -360,7 +357,7 @@ export async function processPendingClassifications(
 
   // Recover transient primary-model errors via Gemini before writing, so each
   // row is written exactly once with its final (possibly recovered) result.
-  const spilled = await applyFreeGeminiSpillover(items, results, batchSize, usage.onUsage, options.logError);
+  const spilled = await applyGeminiSpillover(items, results, batchSize, usage.onUsage, options.logError);
 
   // Recorded after the spillover, so its Gemini spend is in the ledger too.
   const usageTotals = usage.totals();
@@ -371,7 +368,7 @@ export async function processPendingClassifications(
 
   // Constant for the pass — hoisted out of the per-row loop.
   const classifierVersion = options.classifierVersion ?? currentClassifierVersion();
-  const spilloverVersion = currentClassifierVersion(FREE_GEMINI_MODEL);
+  const spilloverVersion = currentClassifierVersion(GEMINI_FALLBACK_MODEL);
 
   // Build the updates sequentially (cheap; keeps the status-counter tallies
   // deterministic), then fan the writes out with bounded concurrency. One

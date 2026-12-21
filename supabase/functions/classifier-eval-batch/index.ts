@@ -37,9 +37,10 @@ import { corsHeaders } from "../_shared/utils.ts";
 //     'action','submit', ...));
 // then read the reply from net._http_response.
 
-const CODE_VERSION = "2026-12-21.2";
+const CODE_VERSION = "2026-12-21.3";
 const BATCH_SIZE = 20; // drain DEFAULT_BATCH_SIZE
 const MAX_POSTS = 500;
+const LOAD_CHUNK = 100; // ids travel in the URL; 400 at once overflowed it
 const MAX_ARMS = 8;
 const ALLOWED_MODEL = /^(gpt-|claude-|gemini-)[a-z0-9.-]+$/;
 const ALLOWED_EFFORTS = new Set(["none", "low", "medium", "high"]);
@@ -92,12 +93,16 @@ function parsePostIds(raw: unknown): string[] | string {
 
 async function loadItems(ids: string[]) {
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data, error } = await supabase
-    .from("scraped_posts")
-    .select("id, model_id, title, content, source_url, classification_attempts, models(name, slug)")
-    .in("id", ids);
-  if (error) { throw new Error(`load posts: ${error.message}`); }
-  const byId = new Map((data as PendingModelMentionRow[]).map((r) => [r.id, r]));
+  const byId = new Map<string, PendingModelMentionRow>();
+  for (let i = 0; i < ids.length; i += LOAD_CHUNK) {
+    const { data, error } = await supabase
+      .from("scraped_posts")
+      .select("id, model_id, title, content, source_url, classification_attempts, models(name, slug)")
+      .in("id", ids.slice(i, i + LOAD_CHUNK));
+    // Clipped: PostgREST network errors quote the whole URL, ids included.
+    if (error) { throw new Error(`load posts: ${error.message.slice(0, 200)}`); }
+    for (const row of data as PendingModelMentionRow[]) { byId.set(row.id, row); }
+  }
 
   // Keep caller order so labels line up with post_ids.
   const rows = ids.map((id) => byId.get(id)).filter((r): r is PendingModelMentionRow => !!r && modelMentionText(r).length > 0);
