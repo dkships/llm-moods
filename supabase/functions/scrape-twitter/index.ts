@@ -2,6 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   abortApifyRun,
   apifyDatasetItemsUrl,
+  apifyHeaders,
+  apifyRunStatusUrl,
   apifyRunUrl,
   checkApifyBudget,
   scrubApifyRun,
@@ -48,7 +50,9 @@ const SOURCE = "scrape-twitter";
 // 2026-12-10.1 = shared insert drops half-cut emoji (no code change here).
 // 2026-12-11.1 = `trusted_handle` config rows: those authors' posts skip the
 // length and news-share checks and match a codename with no context word.
-const CODE_VERSION = "2026-12-11.1";
+// 2026-12-21.1 = a dropped status poll no longer loses the run it was polling;
+// title dedup reads all 48 hours.
+const CODE_VERSION = "2026-12-21.1";
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.15;
 // Actor is config-driven (`scraper_config.actor_id`); flip back to
 // apidojo/tweet-scraper with no redeploy. xquik ($0.00015/tweet, no run fee)
@@ -162,12 +166,12 @@ async function runApifyPath(
     };
   }
 
-  const startRes = await fetch(apifyRunUrl(actorId.replace("/", "~"), apifyToken, apifyInput.maxItems, {
+  const startRes = await fetch(apifyRunUrl(actorId.replace("/", "~"), apifyInput.maxItems, {
     timeoutSecs: 180,
     maxTotalChargeUsd: APIFY_MAX_TOTAL_CHARGE_USD,
   }), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: apifyHeaders(apifyToken),
     body: JSON.stringify(apifyInput),
   });
 
@@ -199,8 +203,8 @@ async function runApifyPath(
   let terminalRunData: any = null;
   for (let i = 0; i < 18; i++) {
     await delay(10000);
-    const statusRes = await fetch(`https://api.apify.com/v2/actor-runs/${apifyRunId}?token=${apifyToken}`);
-    if (!statusRes.ok) continue;
+    const statusRes = await fetch(apifyRunStatusUrl(apifyRunId), { headers: apifyHeaders(apifyToken) }).catch(() => null);
+    if (!statusRes?.ok) continue;
     const statusData = await statusRes.json();
     runStatus = statusData.data?.status || "";
     if (["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(runStatus)) {
@@ -218,7 +222,7 @@ async function runApifyPath(
       runStatus = "TIMED-OUT";
     }
     try {
-      const detailRes = await fetch(`https://api.apify.com/v2/actor-runs/${apifyRunId}?token=${apifyToken}`);
+      const detailRes = await fetch(apifyRunStatusUrl(apifyRunId), { headers: apifyHeaders(apifyToken) });
       if (detailRes.ok) {
         const detailData = await detailRes.json();
         (summary as any).apifyUsage = scrubApifyRun(detailData.data);
@@ -232,7 +236,7 @@ async function runApifyPath(
     };
   }
 
-  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, apifyToken, { limit: apifyInput.maxItems }));
+  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: apifyInput.maxItems }), { headers: apifyHeaders(apifyToken) });
   if (!datasetRes.ok) throw new Error("Failed to fetch Apify dataset");
 
   const rawItems = await datasetRes.json();

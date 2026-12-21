@@ -230,9 +230,20 @@ export async function checkApifyBudget(supabase: any, plannedMaxChargeUsd = 0): 
   return { allowed: true, usage };
 }
 
-export function apifyRunUrl(actorId: string, token: string, maxItems: number, options: ApifyRunOptions = {}): string {
+const APIFY_API_BASE = "https://api.apify.com/v2";
+
+// The token travels in a header, never in the URL: URLs end up in logs and in
+// fetch error messages, which this app writes to error_log.
+export function apifyHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+}
+
+export function apifyRunStatusUrl(runId: string): string {
+  return `${APIFY_API_BASE}/actor-runs/${runId}`;
+}
+
+export function apifyRunUrl(actorId: string, maxItems: number, options: ApifyRunOptions = {}): string {
   const params = new URLSearchParams({
-    token,
     maxItems: String(Math.max(1, maxItems)),
   });
   if (Number.isFinite(options.timeoutSecs)) {
@@ -244,29 +255,27 @@ export function apifyRunUrl(actorId: string, token: string, maxItems: number, op
   if (Number.isFinite(options.waitForFinishSecs)) {
     params.set("waitForFinish", String(Math.max(0, Math.min(60, Math.round(options.waitForFinishSecs!)))));
   }
-  return `https://api.apify.com/v2/acts/${actorId}/runs?${params.toString()}`;
+  return `${APIFY_API_BASE}/acts/${actorId}/runs?${params.toString()}`;
 }
 
 export function apifyDatasetItemsUrl(
   datasetId: string,
-  token: string,
   options: { limit?: number; clean?: boolean } = {},
 ): string {
   const params = new URLSearchParams({
-    token,
     format: "json",
   });
   if (options.clean !== false) params.set("clean", "true");
   if (Number.isFinite(options.limit)) {
     params.set("limit", String(Math.max(1, Math.round(options.limit!))));
   }
-  return `https://api.apify.com/v2/datasets/${datasetId}/items?${params.toString()}`;
+  return `${APIFY_API_BASE}/datasets/${datasetId}/items?${params.toString()}`;
 }
 
 export async function abortApifyRun(token: string, runId: string): Promise<Record<string, unknown> | null> {
-  const params = new URLSearchParams({ token });
-  const res = await fetch(`https://api.apify.com/v2/actor-runs/${runId}/abort?${params.toString()}`, {
+  const res = await fetch(`${apifyRunStatusUrl(runId)}/abort`, {
     method: "POST",
+    headers: apifyHeaders(token),
   });
   if (!res.ok) return null;
   const data = await res.json().catch(() => null);

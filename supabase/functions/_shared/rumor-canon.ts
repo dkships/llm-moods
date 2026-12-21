@@ -55,7 +55,7 @@ export interface SourceQualityInput {
 }
 
 // Tracked leaker handles (lowercased, no @). Mirrors scraper_config X search
-// terms and the old KNOWN_LEAKERS export in rumor-rollup.ts.
+// terms.
 export const TRACKED_LEAKER_HANDLES: ReadonlySet<string> = new Set([
   "synthwavedd",
   "btibor91",
@@ -498,7 +498,7 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       overtakenBy: "fable52",
     },
     {
-      // A separate checkpoint from Opus Next, per the testers who reached both.
+      // A separate checkpoint from Opus Next (now Opus 5.6), per the testers who reached both.
       // No number has leaked, so there is no label. Once it ships or gets a
       // number, replace this entry with a numbered one.
       key: "fablenext",
@@ -1046,7 +1046,7 @@ function etaKey(v: string | null | undefined): string | null {
   return q.length > 0 ? q : null;
 }
 
-/** Lowercase and strip every non-alphanumeric. Matches normalizeVersionKey's core. */
+/** Lowercase and strip every non-alphanumeric. */
 // "since Nov 24" says when something already began (usually testing), so it is
 // never a launch estimate. Shared by the write path and the card display.
 const START_DATE_RE = /^\s*since\b/i;

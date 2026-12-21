@@ -877,7 +877,8 @@ after the 2026-07-10 App Store + HN-comment source additions). Output tokens
   alignment through a live path — but the mechanism is provider-agnostic
   prompt/shape ambiguity, not a Haiku quirk. **Do not re-attempt via prompt
   wording** — a safe retry needs index-keyed results (`{"i": N, ...}`) or a
-  hard length-match guard (which conflicts with truncation-prefix recovery).
+  hard length-match guard (added 2026-12-21, replacing truncation-prefix
+  recovery).
   Cleanup (run after redeploying the revert) — every bad-code write carries
   the version tag:
   `UPDATE public.scraped_posts SET classification_status='pending',

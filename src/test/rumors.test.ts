@@ -11,7 +11,6 @@ import {
   groupByCluster,
   isCredibleSource,
   mergeCluster,
-  normalizeVersionKey,
   parseRecordRumors,
   recoverDeterministicClaims,
   referencedStatusIdFromText,
@@ -117,20 +116,6 @@ describe("isLikelyRumorCandidate", () => {
     expect(isRumorOrReleaseCandidate("GPT-6 entered a limited preview", "")).toBe(true);
     expect(isRumorOrReleaseCandidate("GPT-5.6 is now available to everyone", "")).toBe(true);
     expect(isRumorOrReleaseCandidate("I use ChatGPT every day", "")).toBe(false);
-  });
-});
-
-describe("normalizeVersionKey", () => {
-  it("normalizes label or codename to an alphanumeric key", () => {
-    expect(normalizeVersionKey("Sonnet 5", null)).toBe("sonnet5");
-    expect(normalizeVersionKey("GPT-5.6", null)).toBe("gpt56");
-    expect(normalizeVersionKey(null, "Fennec")).toBe("fennec");
-  });
-
-  it("returns null when there is nothing usable", () => {
-    expect(normalizeVersionKey(null, null)).toBeNull();
-    expect(normalizeVersionKey("", "")).toBeNull();
-    expect(normalizeVersionKey("!", null)).toBeNull();
   });
 });
 

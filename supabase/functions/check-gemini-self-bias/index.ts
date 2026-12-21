@@ -31,6 +31,8 @@ const MAX_SAMPLE_SIZE = 500;
 const MAX_CANDIDATES = 6;
 const LOOKBACK_DAYS = 21;
 const POOL_MULTIPLIER = 8;
+// PostgREST returns at most 1000 rows per request.
+const POOL_PAGE_SIZE = 1000;
 const TRACKED_SLUGS = ["claude", "chatgpt", "gemini", "grok"] as const;
 const EASY_CONFIDENCE = 0.85;
 const HARD_CONFIDENCE = 0.65;
@@ -287,17 +289,26 @@ async function fetchPool(
 ): Promise<PoolPost[]> {
   const since = new Date(Date.now() - LOOKBACK_DAYS * 24 * 3600 * 1000).toISOString();
   const poolCap = Math.min(2500, sampleSize * POOL_MULTIPLIER);
-  const { data, error } = await supabase
-    .from("scraped_posts")
-    .select(
-      "id, model_id, title, content, sentiment, complaint_category, praise_category, confidence, original_language, posted_at, models(slug)",
-    )
-    .eq("classification_status", "classified")
-    .gte("posted_at", since)
-    .order("posted_at", { ascending: false })
-    .limit(poolCap);
-  if (error) throw error;
-  return (data ?? []) as unknown as PoolPost[];
+  const pool: PoolPost[] = [];
+  for (let from = 0; from < poolCap; from += POOL_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("scraped_posts")
+      .select(
+        "id, model_id, title, content, sentiment, complaint_category, praise_category, confidence, original_language, posted_at, models(slug)",
+      )
+      .eq("classification_status", "classified")
+      .gte("posted_at", since)
+      .order("posted_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, Math.min(from + POOL_PAGE_SIZE, poolCap) - 1);
+    if (error) throw error;
+
+    pool.push(...((data ?? []) as unknown as PoolPost[]));
+    if ((data ?? []).length < POOL_PAGE_SIZE) {
+      break;
+    }
+  }
+  return pool;
 }
 
 function median(values: number[]): number | null {
@@ -640,12 +651,13 @@ Deno.serve(async (req) => {
       // "low" constrains reasoning; bigger token cap gives the JSON room.
       // Non-thinking models (incl. all Claude) also benefit from extra headroom
       // because non-English posts with verbose translations bloat the response.
-      // reasoningEffort is ignored on the Anthropic path.
+      // Without a suffix the classifier picks the model's own default: gpt-6.1+
+      // rejects "none" with a 400.
       const effort = effortSuffix === "low" || effortSuffix === "medium" || effortSuffix === "high" || effortSuffix === "none"
         ? effortSuffix
         : thinking
         ? "low"
-        : "none";
+        : undefined;
       // Reasoning tokens share the completion budget, so any non-"none" effort
       // gets the thinking-tier headroom.
       const batchSize = thinking ? 15 : 25;
@@ -657,7 +669,7 @@ Deno.serve(async (req) => {
         {
           model,
           reasoningEffort: effort,
-          maxTokensOverride: thinking || effort !== "none" ? 12288 : 8192,
+          maxTokensOverride: thinking || (effort !== undefined && effort !== "none") ? 12288 : 8192,
           onUsage: (s) => {
             usage.push(s);
           },

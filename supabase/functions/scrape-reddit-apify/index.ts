@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { abortApifyRun, apifyDatasetItemsUrl, apifyRunUrl, checkApifyBudget, estimateRunCost } from "../_shared/apify-budget.ts";
+import { abortApifyRun, apifyDatasetItemsUrl, apifyHeaders, apifyRunStatusUrl, apifyRunUrl, checkApifyBudget, estimateRunCost } from "../_shared/apify-budget.ts";
 import {
   createRunRecord,
   deriveRunMetrics,
@@ -39,7 +39,9 @@ const SOURCE = "scrape-reddit-apify";
 // 2026-12-10.1 = r/Bard mapped to gemini.
 // 2026-12-10.2 = `split_subreddit` rows spread a busy subreddit's daily posts
 // over two runs (`slot: "second"` in the scheduler body).
-const CODE_VERSION = "2026-12-10.2";
+// 2026-12-21.1 = a run that started stays in the cost ledger, and is aborted, when
+// a later Apify call fails; title dedup reads all 48 hours.
+const CODE_VERSION = "2026-12-21.1";
 // A one-off trial may name at most this many subreddits (gated callers only).
 const MAX_TRIAL_SUBREDDITS = 5;
 const SUBREDDIT_NAME = /^[A-Za-z0-9_]{2,30}$/;
@@ -253,6 +255,9 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
     const runForSubreddits = async (subs: string[], postsPerSub: number): Promise<{ items: any[]; status: string; usageUsd: number; started: boolean; error?: string }> => {
       const label = subs.length === 1 ? `r/${subs[0]}` : `${subs.length} subreddits`;
       const runMaxItems = Math.max(perRunMaxItems, postsPerSub * subs.length);
+      // Kept outside the try: once a run has started it bills, whatever fails next.
+      let started = false;
+      let usageUsd = 0;
       try {
         const listingInput = listingMode === "new_page"
           ? { startUrls: subs.map((s) => ({ url: `https://www.reddit.com/r/${s}/new/` })) }
@@ -268,12 +273,12 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
           fastMode: true,
           proxy: { useApifyProxy: true, apifyProxyGroups: ["RESIDENTIAL"] },
         };
-        const startRes = await fetch(apifyRunUrl(actorId, apifyToken, runMaxItems, {
+        const startRes = await fetch(apifyRunUrl(actorId, runMaxItems, {
           timeoutSecs: actorTimeoutSecs,
           maxTotalChargeUsd: perRunChargeUsd,
         }), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: apifyHeaders(apifyToken),
           body: JSON.stringify(input),
         });
         if (!startRes.ok) {
@@ -284,30 +289,30 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
         const runId = runData?.data?.id;
         const datasetId = runData?.data?.defaultDatasetId;
         if (!runId || !datasetId) return { items: [], status: "no_run", usageUsd: 0, started: false, error: `${label} missing runId` };
+        started = true;
 
         let status = "";
-        let usageUsd = 0;
         const deadline = Date.now() + pollTimeoutSecs * 1000;
         while (Date.now() < deadline) {
           await delay(Math.min(APIFY_POLL_INTERVAL_MS, Math.max(1000, deadline - Date.now())));
-          const sRes = await fetch(`https://api.apify.com/v2/actor-runs/${runId}?token=${apifyToken}`);
-          if (!sRes.ok) continue;
+          const sRes = await fetch(apifyRunStatusUrl(runId), { headers: apifyHeaders(apifyToken) }).catch(() => null);
+          if (!sRes?.ok) continue;
           const sData = await sRes.json();
           status = sData?.data?.status ?? "";
           usageUsd = sData?.data?.usageTotalUsd ?? usageUsd;
           if (["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(status)) break;
         }
-        if (status && !["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(status)) {
+        if (!["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(status)) {
           await abortApifyRun(apifyToken, runId);
           status = "TIMED-OUT";
         }
-        const dRes = await fetch(apifyDatasetItemsUrl(datasetId, apifyToken, { limit: runMaxItems }));
+        const dRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: runMaxItems }), { headers: apifyHeaders(apifyToken) });
         const data = dRes.ok ? await dRes.json().catch(() => []) : [];
         const runItems = Array.isArray(data) ? data : [];
         const error = (status !== "SUCCEEDED" && runItems.length === 0) ? `${label}: ${status || "no-status"}, 0 items` : undefined;
         return { items: runItems, status, usageUsd, started: true, error };
       } catch (e) {
-        return { items: [], status: "error", usageUsd: 0, started: false, error: `${label}: ${e instanceof Error ? e.message : String(e)}` };
+        return { items: [], status: "error", usageUsd, started, error: `${label}: ${e instanceof Error ? e.message : String(e)}` };
       }
     };
 

@@ -2,7 +2,7 @@
  * fetch-vendor-status
  *
  * Returns the last ~30 days of public status events for a given vendor:
- *   - anthropic: status.anthropic.com (Atom)
+ *   - anthropic: status.claude.com    (Atom)
  *   - openai:    status.openai.com    (Atom)
  *   - google:    status.cloud.google.com (JSON)
  *   - xai:       status.x.ai (RSS)
@@ -79,7 +79,8 @@ function stripHtml(html: string): string {
 function classifyAtomSeverity(title: string, summary: string): Severity {
   const haystack = `${title} ${summary}`.toLowerCase();
   if (/scheduled (maintenance|window)/.test(haystack)) return "maintenance";
-  if (/(major|critical|outage|down|unavailable|severe)/.test(haystack)) return "major";
+  // Whole words only: "File Download errors" is not an outage.
+  if (/\b(major|critical|outages?|down|downtime|unavailable|severe)\b/.test(haystack)) return "major";
   if (/(elevated errors?|degraded|partial|increased latency)/.test(haystack)) return "minor";
   return "unknown";
 }
@@ -209,6 +210,9 @@ function parseGoogleIncidents(json: GoogleIncident[], cutoffMs: number): VendorS
   return events;
 }
 
+// A hung status page must not hold the visitor's request open.
+const STATUS_TIMEOUT_MS = 10_000;
+
 async function fetchVendorStatus(vendor: Vendor): Promise<VendorStatusResponse> {
   const fetchedAt = new Date().toISOString();
   const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -220,6 +224,7 @@ async function fetchVendorStatus(vendor: Vendor): Promise<VendorStatusResponse> 
         "user-agent": "llmvibes-status-fetcher/1.0 (+https://llmvibes.ai)",
         accept: vendor === "google" ? "application/json" : "application/atom+xml, application/rss+xml, application/xml",
       },
+      signal: AbortSignal.timeout(STATUS_TIMEOUT_MS),
     });
     if (!res.ok) {
       return {
@@ -262,7 +267,7 @@ function isVendor(value: string): value is Vendor {
 // browsers/CDN, not this origin.
 // Bump CODE_VERSION on changes to this file — Lovable deploys can silently
 // ship stale code, and the response field is the only external deploy check.
-const CODE_VERSION = "2026-09-25.1";
+const CODE_VERSION = "2026-12-21.1";
 const ORIGIN_CACHE_TTL_MS = 5 * 60 * 1000;
 const originCache = new Map<Vendor, { result: VendorStatusResponse; expiresAt: number }>();
 

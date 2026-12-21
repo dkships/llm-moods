@@ -2,6 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   abortApifyRun,
   apifyDatasetItemsUrl,
+  apifyHeaders,
+  apifyRunStatusUrl,
   apifyRunUrl,
   checkApifyBudget,
   scrubApifyRun,
@@ -46,7 +48,7 @@ import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 const SOURCE = "scrape-threads";
 const POST_SOURCE = "threads";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
-const CODE_VERSION = "2026-11-17.3";
+const CODE_VERSION = "2026-12-21.1";
 
 // lergassy/threads-scraper: $0.002/post, no start fee. Its logged-out
 // "recent" page is one page per query and was not recent: on 2026-11-17 the
@@ -190,12 +192,12 @@ function countInto(counts: Record<string, number>, key: string) {
 // the run did not succeed (already logged, with usage recorded for the ledger).
 async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken: string, input: ActorInput) {
   const actorId = summary.actorId ?? DEFAULT_ACTOR_ID;
-  const startRes = await fetch(apifyRunUrl(actorId.replace("/", "~"), apifyToken, input.maxItems, {
+  const startRes = await fetch(apifyRunUrl(actorId.replace("/", "~"), input.maxItems, {
     timeoutSecs: RUN_TIMEOUT_SECS,
     maxTotalChargeUsd: APIFY_MAX_TOTAL_CHARGE_USD,
   }), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: apifyHeaders(apifyToken),
     body: JSON.stringify(input),
   });
 
@@ -217,7 +219,7 @@ async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken
   let terminalRun: unknown = null;
   for (let i = 0; i < MAX_POLLS; i++) {
     await delay(POLL_INTERVAL_MS);
-    const statusRes = await fetch(`https://api.apify.com/v2/actor-runs/${runId}?token=${apifyToken}`);
+    const statusRes = await fetch(apifyRunStatusUrl(runId), { headers: apifyHeaders(apifyToken) });
     if (!statusRes.ok) {
       continue;
     }
@@ -241,7 +243,7 @@ async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken
     return null;
   }
 
-  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, apifyToken, { limit: input.maxItems }));
+  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: input.maxItems }), { headers: apifyHeaders(apifyToken) });
   if (!datasetRes.ok) {
     throw new Error("Failed to fetch Apify dataset");
   }

@@ -34,7 +34,7 @@ import { corsHeaders } from "../_shared/utils.ts";
 //     'action','submit', ...));
 // then read the reply from net._http_response.
 
-const CODE_VERSION = "2026-11-18.1-prompt-layout";
+const CODE_VERSION = "2026-12-21.1";
 const BATCH_SIZE = 20; // drain DEFAULT_BATCH_SIZE
 const MAX_POSTS = 500;
 const MAX_ARMS = 8;
