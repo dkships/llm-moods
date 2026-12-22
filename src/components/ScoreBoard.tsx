@@ -9,8 +9,9 @@ import { trendShort, trendSuffix } from "@/lib/vibe-copy";
 
 // Phones stack name + score, scale, then notes. From `lg` every model is one
 // line of a shared plot, so the four scores compare at a glance.
+// The first column never gets narrower than "ChatGPT", even at 320px.
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-cols-[8rem_minmax(0,1fr)_3.75rem_7rem_8rem_9rem] lg:gap-x-7";
+  "grid grid-cols-[minmax(6.25rem,1fr)_auto] gap-x-2 sm:gap-x-4 lg:grid-cols-[8rem_minmax(0,1fr)_3.75rem_7rem_8rem_9rem] lg:gap-x-7";
 
 const BoardHeader = () => (
   <div className={`${ROW_GRID} border-b border-border pb-2 text-meta text-text-tertiary`} aria-hidden="true">
