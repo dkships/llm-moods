@@ -716,6 +716,15 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
         "aurorabluealpha",
       ],
     },
+    {
+      // Unreleased model in OpenAI's invite-only Voyager program (2026-12-21).
+      // Posts call it both "GPT-Ada" and "Ada". No version number is known, so
+      // there is no label.
+      key: "gptada",
+      label: null,
+      codename: "GPT-Ada",
+      aliases: ["gptada", "ada"],
+    },
   ],
   gemini: [
     {

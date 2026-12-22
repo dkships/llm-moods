@@ -1250,6 +1250,19 @@ describe("mergeRumorRows", () => {
     expect(isReleasedVersion("claude", null, "Fable Next")).toBe(false);
   });
 
+  it("merges GPT-Ada and bare Ada into one card (live board 2026-12-22)", () => {
+    const out = mergeRumorRows([
+      rrow({ model_slug: "chatgpt", codename: "GPT-Ada", last_seen_at: "2026-12-22",
+        representative_sources: [{ url: "a1", platform: "twitter" }] }),
+      rrow({ model_slug: "chatgpt", codename: "Ada", last_seen_at: "2026-12-21",
+        representative_sources: [{ url: "a2", platform: "twitter" }] }),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].codename).toBe("GPT-Ada");
+    expect(out[0].mention_count).toBe(2);
+    expect(isReleasedVersion("chatgpt", null, "GPT-Ada")).toBe(false);
+  });
+
   it("explains a card's other names with a source for each", () => {
     const notes = rumorNameNotes("claude", null, "Fable Next");
     expect(notes.map((n) => n.name)).toEqual(["Fable Next"]);

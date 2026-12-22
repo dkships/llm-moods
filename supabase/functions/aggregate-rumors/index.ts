@@ -43,7 +43,8 @@ import {
 // deploy check.
 // 2026-12-21.1 = Opus 5.6 and Sonnet 5.6 released; posts are marked checked only
 // once their rumors are stored; cut-off tool calls are retried.
-const CODE_VERSION = "2026-12-21.1";
+// 2026-12-22.1 = "Ada" and "GPT-Ada" share one row.
+const CODE_VERSION = "2026-12-22.1";
 const SOURCE = "aggregate-rumors";
 const LOCK_KEY = "rumor-aggregate";
 // Outlives the 400 s edge-function budget, so two runs never overlap.
