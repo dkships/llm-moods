@@ -22,8 +22,9 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { createServer, type Plugin, type ResolvedConfig } from "vite";
+import { createServer, type Plugin, type ResolvedConfig, type Rollup } from "vite";
 import { RESEARCH_POSTS } from "../src/data/research-posts";
+import { TRACKED_MODELS } from "../src/data/tracked-models";
 import { AUTHOR_NAME, AUTHOR_SAMEAS } from "../src/data/author";
 import { SHIP_SENSE_DESCRIPTION, buildShipSenseJsonLd } from "../src/data/ship-sense";
 import { SHIP_SENSE_RUN } from "../src/data/ship-sense-snapshot";
@@ -32,16 +33,6 @@ import { SHIP_SENSE_RUN } from "../src/data/ship-sense-snapshot";
 type RenderContent = (page: { path: string; title: string; description: string }) => Promise<string>;
 
 const BASE_URL = "https://llmvibes.ai";
-
-// Mirrors the model map used by /model/:slug (slugs from VENDOR_BY_MODEL in
-// src/data/vendor-events.ts; title/description mirror the useHead call in
-// src/pages/ModelDetail.tsx).
-const MODEL_NAMES: Record<string, string> = {
-  claude: "Claude",
-  chatgpt: "ChatGPT",
-  gemini: "Gemini",
-  grok: "Grok",
-};
 
 interface RouteMeta {
   /** Route path without trailing slash, e.g. "/research/claude-april-2026" */
@@ -159,7 +150,7 @@ function buildRoutes(): RouteMeta[] {
     jsonLd: buildArticleJsonLd(post),
   }));
 
-  const models: RouteMeta[] = Object.entries(MODEL_NAMES).map(([slug, name]) => ({
+  const models: RouteMeta[] = TRACKED_MODELS.map(({ slug, name }) => ({
     path: `/model/${slug}`,
     // Mirrors the useHead call in src/pages/ModelDetail.tsx — the description
     // string must stay byte-identical there (no automated parity guard).
@@ -297,14 +288,83 @@ function transformHtml(template: string, route: RouteMeta): string {
   return html;
 }
 
-// With JavaScript on, the static content is hidden before first paint and React
-// drops it on its first render, so nothing flashes and nothing is doubled.
-const HIDE_WITH_JS =
-  `<script>document.documentElement.classList.add("js")</script>\n  <style>.js #prerendered{display:none}</style>`;
+// #prerendered is for readers without JavaScript only. The layout above it
+// stays visible until React replaces it, unless it is the wrong page: the host
+// answers unknown URLs with the home page, and /compare?a=&b= picks its models
+// from the URL.
+const PAGE_GUARD =
+  `<script>(function(d){d.classList.add("js");var p=location.pathname.replace(/\\/?(index)?\\.html$/,"").replace(/\\/$/,"")||"/";if(p!=="__ROUTE__"||(p==="/compare"&&location.search))d.classList.add("wrong-shell")})(document.documentElement)</script>\n  <style>.js #prerendered,.wrong-shell #static-page{display:none}</style>`;
+const ROUTE_PLACEHOLDER = "__ROUTE__";
 
-function withContent(html: string, content: string): string {
-  const withStyle = replaceOnce(html, /<\/head>/, () => `  ${HIDE_WITH_JS}\n</head>`, "</head>");
-  return replaceOnce(withStyle, /<div id="root"><\/div>/, () => `<div id="root">${content}</div>`, "#root");
+function withContent(html: string, content: string, path: string): string {
+  const guard = PAGE_GUARD.replace(ROUTE_PLACEHOLDER, path);
+  const withStyle = replaceOnce(html, /<\/head>/, () => `  ${guard}\n</head>`, "</head>");
+  return replaceOnce(withStyle, /<div id="root"><\/div>/, () => `<div id="root"><div id="static-page">${content}</div></div>`, "#root");
+}
+
+// Source files whose code a route needs right after the entry chunk. Without
+// a preload the browser only finds them once the entry chunk has run.
+const PAGE_SOURCES: Record<string, string[]> = {
+  "/dashboard": ["src/pages/Dashboard.tsx"],
+  "/compare": ["src/pages/Compare.tsx", "src/components/VibesChart.tsx"],
+  "/benchmark": ["src/pages/Benchmark.tsx"],
+  "/research": ["src/pages/ResearchIndex.tsx"],
+  "/rumors": ["src/pages/Rumors.tsx"],
+  "/privacy": ["src/pages/Privacy.tsx"],
+};
+const MODEL_SOURCES = ["src/pages/ModelDetail.tsx", "src/components/VibesChart.tsx"];
+
+function sourcesFor(path: string): string[] {
+  if (path.startsWith("/model/")) {
+    return MODEL_SOURCES;
+  }
+  if (path.startsWith("/research/")) {
+    return ["src/pages/ResearchPost.tsx", `src/data${path}.tsx`];
+  }
+  return PAGE_SOURCES[path] ?? [];
+}
+
+type Chunks = Map<string, Rollup.OutputChunk>;
+
+/** Files to preload for one route: its own chunks plus everything they import. */
+function chunkFiles(path: string, root: string, chunks: Chunks): string[] {
+  const files = new Set<string>();
+  const add = (chunk: Rollup.OutputChunk | undefined) => {
+    if (!chunk || files.has(chunk.fileName)) {
+      return;
+    }
+    files.add(chunk.fileName);
+    chunk.imports.forEach((file) => add(chunks.get(file)));
+  };
+
+  for (const source of sourcesFor(path)) {
+    const chunk = [...chunks.values()].find((c) => c.facadeModuleId === join(root, source));
+    if (!chunk) {
+      throw new Error(`[prerender-routes] no chunk for ${source}, needed by ${path}`);
+    }
+    add(chunk);
+  }
+  return [...files];
+}
+
+function withPreloads(html: string, files: string[]): string {
+  const links = files
+    .filter((file) => !html.includes(`/${file}"`))
+    .map((file) => `  <link rel="modulepreload" crossorigin href="/${file}">\n`)
+    .join("");
+  return links ? replaceOnce(html, /<\/head>/, () => `${links}</head>`, "</head>") : html;
+}
+
+// The stylesheet is about 11 KB, so sending it inside the page is faster than
+// making first paint wait for a second download. data-href keeps the file name
+// visible to the publish check, which compares it with the local build.
+function withInlineCss(html: string, distDir: string): string {
+  return replaceOnce(
+    html,
+    /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/,
+    ([, href]) => `<style data-href="${href}">${readFileSync(join(distDir, href), "utf-8")}</style>`,
+    "stylesheet",
+  );
 }
 
 const unescapeHtml = (text: string) => text.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
@@ -346,6 +406,7 @@ async function withContentRenderer(root: string, run: (render: RenderContent) =>
 export function prerenderRoutes(): Plugin {
   let outDir = "dist";
   let root = process.cwd();
+  const chunks: Chunks = new Map();
 
   return {
     name: "prerender-routes",
@@ -354,32 +415,39 @@ export function prerenderRoutes(): Plugin {
       outDir = config.build.outDir;
       root = config.root;
     },
+    writeBundle(_, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type === "chunk") {
+          chunks.set(output.fileName, output);
+        }
+      }
+    },
     async closeBundle() {
       const distDir = resolve(root, outDir);
       const templatePath = join(distDir, "index.html");
-      const template = readFileSync(templatePath, "utf-8");
+      const template = withInlineCss(readFileSync(templatePath, "utf-8"), distDir);
       const routes = buildRoutes();
       const pages = new Map<string, string>();
 
       // Both URL forms: directory index and flat .html.
       for (const route of routes) {
         const relative = route.path.replace(/^\//, "");
-        const html = transformHtml(template, route);
+        const html = withPreloads(transformHtml(template, route), chunkFiles(route.path, root, chunks));
         pages.set(join(relative, "index.html"), html);
         pages.set(`${relative}.html`, html);
       }
 
-      // Content is an extra for crawlers, so a failure to render it must not
+      // The app works without this content, so a failure to render it must not
       // block a publish; the pages still ship with their head tags.
       try {
         await withContentRenderer(root, async (render) => {
           for (const route of routes) {
             const relative = route.path.replace(/^\//, "");
-            const html = withContent(pages.get(`${relative}.html`)!, await render(route));
+            const html = withContent(pages.get(`${relative}.html`)!, await render(route), route.path);
             pages.set(join(relative, "index.html"), html);
             pages.set(`${relative}.html`, html);
           }
-          pages.set("index.html", withContent(template, await render(homeSummary(template))));
+          pages.set("index.html", withContent(template, await render(homeSummary(template)), "/"));
         });
       } catch (error) {
         // In CI there is no publish to protect, so let the break show.

@@ -11,6 +11,29 @@
     src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
   }
 
+  /* The page paints before Space Grotesk arrives. These stand in for it at the
+     same width and line height, so text doesn't rewrap when it does. Overrides
+     are its metrics (98.4 / 29.2) divided by each size-adjust. */
+  @font-face {
+    font-family: "Space Grotesk Fallback";
+    font-weight: 400 500;
+    src: local("Arial"), local("ArialMT"), local("Roboto");
+    size-adjust: 108.7%;
+    ascent-override: 90.5%;
+    descent-override: 26.9%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "Space Grotesk Fallback";
+    font-weight: 600 700;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold");
+    size-adjust: 101.2%;
+    ascent-override: 97.2%;
+    descent-override: 28.9%;
+    line-gap-override: 0%;
+  }
+
   @font-face {
     font-family: "JetBrains Mono";
     font-style: normal;

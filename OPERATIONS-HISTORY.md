@@ -4,6 +4,17 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-21 (late, speed): real layout at first paint
+
+The site felt slow because the static HTML was hidden (`.js #prerendered{display:none}`) until the JavaScript had loaded, so visitors saw an empty dark page. Measured on a simulated mid-range phone (150 ms latency, 1.6 Mbps, 4x slower CPU), old and new builds on the same local server: first paint went from about 1.1 s to 0.4 s.
+
+- The build renders the real route tree (`src/AppRoutes.tsx`) into each HTML file. Articles are complete and readable before any JavaScript runs.
+- CSS is inlined; `data-href` keeps the hashed file name in the HTML for the publish check.
+- Each page preloads its own chunks, and `src/main.tsx` waits for them before React's first render. Other pages' code is fetched when the browser is idle.
+- `Space Grotesk Fallback` has the web font's widths, so text doesn't rewrap when the font arrives.
+- The database was not the cause. `pg_stat_statements` shows a 777 ms mean for `get_landing_vibes`, but its counters go back to 2026-09-21; the covering index from 2026-12-10 brought it to about 12 ms. Check `stats_since` before trusting a mean.
+- `renderShell` must call `client.clear()`: a query's cache timer otherwise keeps `vite build` alive for 15 minutes.
+
 ## 2026-12-21 (late): category-note wording tested, current wording kept
 
 GPT-6.1 Sol files some praise under `output_quality` when the reference models pick something more specific, so two longer replacements for `LEAN_CATEGORY_NOTES` were tried on 300 fresh posts (240 classified, 60 irrelevant; neither earlier eval set). Reference = majority of Opus 5.6, GPT-6.3 Astra and Gemini 4 Carbon.

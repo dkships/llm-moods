@@ -16,6 +16,7 @@ import {
   usePrefetchModelDetail,
 } from "@/hooks/useVibesData";
 import { getResearchPostsForModel } from "@/data/research-posts";
+import { TRACKED_MODELS } from "@/data/tracked-models";
 import { detectProductSurface } from "@/lib/product-surface";
 import StatusCard from "@/components/StatusCard";
 import BarList from "@/components/BarList";
@@ -34,6 +35,68 @@ import { ChartSkeleton, BarsSkeleton, ChatterSkeleton, Shimmer } from "@/compone
 const LazyVibesChart = lazy(() => import("@/components/VibesChart"));
 
 const TIME_RANGES = ["24h", "7d", "30d"] as const;
+
+interface ModelTabsProps {
+  models: { slug: string; name: string; id?: string }[];
+  current: string | undefined;
+  onHover?: (slug: string, id: string) => void;
+}
+
+const ModelTabs = ({ models, current, onHover }: ModelTabsProps) => (
+  <nav aria-label="Models" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mb-10 [&::-webkit-scrollbar]:hidden">
+    <ul className="flex min-w-max gap-1 border-b border-border">
+      {models.map((m) => (
+        <li key={m.slug}>
+          <Link
+            to={`/model/${m.slug}`}
+            onMouseEnter={() => m.id && onHover?.(m.slug, m.id)}
+            aria-current={m.slug === current ? "page" : undefined}
+            className={`relative inline-flex min-h-11 items-center px-3 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+              m.slug === current
+                ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-foreground"
+                : "text-text-secondary hover:text-foreground"
+            }`}
+          >
+            {m.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);
+
+const ModelHeading = ({ name, accent }: { name: string; accent: string }) => (
+  <h1 className="flex items-center gap-3 text-page text-foreground">
+    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />
+    {name}
+  </h1>
+);
+
+/** Everything known before the score arrives, in the boxes the score will fill. */
+const LoadingHeader = ({ slug }: { slug: string | undefined }) => {
+  const known = TRACKED_MODELS.find((m) => m.slug === slug);
+
+  return (
+    <section className="container page-intro min-h-[calc(100svh-3.5rem)] sm:min-h-[calc(100svh-4rem)]">
+      <ModelTabs models={TRACKED_MODELS} current={slug} />
+      <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="flex items-end justify-between gap-6">
+          <div className="min-w-0">
+            {known ? <ModelHeading name={known.name} accent={getModelAccent(known)} /> : <Shimmer className="h-10 w-48" />}
+            <Shimmer className="mt-2 h-12 w-40" />
+          </div>
+          <Shimmer className="h-16 w-24" />
+        </div>
+        <div>
+          <ScaleHeader />
+          <Shimmer className="h-10 w-full" />
+          <Shimmer className="mt-2 h-5 w-64" />
+        </div>
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">Loading model data</p>
+    </section>
+  );
+};
 
 const ModelDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -150,16 +213,7 @@ const ModelDetail = () => {
   const dailyEvents = useMemo(() => [...timelineEvents, ...incidentEvents], [timelineEvents, incidentEvents]);
 
   if ((!model && (modelLoading || landingLoading)) || (model && !enriched && landingLoading)) {
-    return (
-            <section className="container min-h-[calc(100svh-3.5rem)] pb-8 pt-10 sm:min-h-[calc(100svh-4rem)] sm:pt-12">
-              <div className="space-y-4" role="status" aria-live="polite">
-                <span className="sr-only">Loading model data</span>
-                <Shimmer className="h-4 w-32" />
-                <Shimmer className="h-10 w-48" />
-                <Shimmer className="h-16 w-32" />
-              </div>
-            </section>
-    );
+    return <LoadingHeader slug={slug} />;
   }
 
   if (!model && modelError) {
@@ -217,34 +271,12 @@ const ModelDetail = () => {
     <>
           {/* Model Header */}
           <section className="container page-intro">
-            <nav aria-label="Models" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mb-10 [&::-webkit-scrollbar]:hidden">
-              <ul className="flex min-w-max gap-1 border-b border-border">
-                {(allModels ?? []).map((m) => (
-                  <li key={m.slug}>
-                    <Link
-                      to={`/model/${m.slug}`}
-                      onMouseEnter={() => prefetch(m.slug, m.id)}
-                      aria-current={m.slug === slug ? "page" : undefined}
-                      className={`relative inline-flex min-h-11 items-center px-3 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-                        m.slug === slug
-                          ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-foreground"
-                          : "text-text-secondary hover:text-foreground"
-                      }`}
-                    >
-                      {m.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <ModelTabs models={allModels ?? TRACKED_MODELS} current={slug} onHover={prefetch} />
 
             <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <div className="flex items-end justify-between gap-6">
                 <div className="min-w-0">
-                  <h1 className="flex items-center gap-3 text-page text-foreground">
-                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />
-                    {model.name}
-                  </h1>
+                  <ModelHeading name={model.name} accent={accent} />
                   {enriched && (
                     <p className="mt-2 text-body text-text-secondary">
                       {vibe.label}

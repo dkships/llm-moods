@@ -50,8 +50,8 @@ const Index = () => {
           header={({ models, updated }) => (
             <div className="mb-10 sm:mb-14">
               <h1 className="max-w-[11ch] text-hero text-foreground sm:max-w-none">Is your AI having a bad day?</h1>
-              {/* Two lines are held while scores load so the board stays put. */}
-              <p className="mt-5 min-h-[2.9em] max-w-[46ch] text-pretty text-lead text-text-secondary sm:mt-6">
+              {/* Three lines on phones, two above, are held so the board stays put. */}
+              <p className="mt-5 min-h-[4.35em] sm:min-h-[2.9em] max-w-[46ch] text-pretty text-lead text-text-secondary sm:mt-6">
                 {answerBadDay(models) ?? "We read what people post about each model and score it from 0 to 100, every day."}
               </p>
               <p className="sr-only" role="status">{updated}</p>

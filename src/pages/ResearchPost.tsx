@@ -127,10 +127,10 @@ const ResearchPostPage = () => {
               <header className="mb-10 border-b border-border pb-10">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-tertiary">
                   <span>
-                    {post.author}, {formatDate(post.publishedAt)}
+                    {post.author}, <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
                   </span>
                   {post.updatedAt && post.updatedAt !== post.publishedAt && (
-                    <Tag shape="pill">Updated {formatDate(post.updatedAt)}</Tag>
+                    <Tag shape="pill">Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time></Tag>
                   )}
                 </div>
                 {/* text-page at every width: text-section (18px) rendered smaller

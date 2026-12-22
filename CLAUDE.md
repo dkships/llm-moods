@@ -103,6 +103,7 @@ Full pattern catalog (vendor events overlay, surface tagging, anomaly detection,
 - **Accent (primary) hue** is reserved for chart stroke and the NavBar. Severity/staleness read through `--destructive`/`--warning` *tints* with neutral text. The research-article surface is a deliberate editorial exception — don't neutralize it.
 - Aesthetic direction is **restraint**: flat cards, lists instead of card stacks, no glows or blurred backdrops, single calm border-color hover. The one entrance motion is the scale marker settling into place.
 - Data-quality warnings are **asymmetric** — shown only when something is off; silence implies the data is fine.
+- **First paint is the static HTML** (2026-12-21): the build renders each page's loading layout into `#root` with its CSS inline, and React replaces it with the same layout. So a page's first render must not read `window`, the URL query or the clock, and its loading state must fill the same boxes as the loaded one. A new page also goes in `src/pages/registry.ts` and `PAGE_SOURCES` in `scripts/prerender-routes.ts`.
 - New public routes must be added to the `scripts/prerender-routes.ts` route table AND `public/sitemap.xml` (static — also update it when tracked models change); social shares must use the literal `.html` path form (Lovable host quirk).
 
 ## Secrets
