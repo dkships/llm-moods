@@ -34,6 +34,9 @@ export const RESEARCH_BODIES: Record<string, LazyPage> = {
   "opus-5-5-vs-opus-5-launch-sentiment-2026": lazyPage(
     () => import("./research/opus-5-5-vs-opus-5-launch-sentiment-2026"),
   ),
+  "claude-codex-refusals-december-2026": lazyPage(
+    () => import("./research/claude-codex-refusals-december-2026"),
+  ),
   "google-gemini-4-comeback-2026": lazyPage(() => import("./research/google-gemini-4-comeback-2026")),
   "gpt-6-2-astra-launch-claims-vs-reception-2026": lazyPage(
     () => import("./research/gpt-6-2-astra-launch-claims-vs-reception-2026"),

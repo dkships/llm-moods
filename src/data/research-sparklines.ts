@@ -26,6 +26,20 @@ export interface ResearchSparkline {
 }
 
 export const RESEARCH_SPARKLINES: Record<string, ResearchSparkline> = {
+  "claude-codex-refusals-december-2026": {
+    startDate: "2026-11-23",
+    caption: "Claude daily score, Nov 23 – Dec 26, 2026",
+    subject: "Claude daily score",
+    series: [
+      {
+        label: "Claude",
+        emphasis: "primary",
+        scores:
+        [64, 62, 62, 67, 59, 54, 62, 59, 66, 64, 66, 64, 67, 65, 62, 58, 59, 58, 53, 57, 56, 57, 58, 61, 57, 54, 47, 45, 49, 50, 52, 53, 52, 55],
+      },
+    ],
+    markers: [{ eventId: "anthropic-opus-5-6-launch", label: "Opus 5.6" }],
+  },
   "google-gemini-4-comeback-2026": {
     startDate: "2026-09-28",
     caption: "Gemini daily score, Sep 28 – Dec 2, 2026",

@@ -20,6 +20,7 @@ LLM Vibes takes no user-submitted reports or votes. It collects posts from Reddi
 
 ## Research
 
+- [Claude flagged family trees as a biology risk. Codex flagged video games as hacking.](https://llmvibes.ai/research/claude-codex-refusals-december-2026): 5,473 posts graded for AI refusals, and why Claude got the outrage when Codex drew as many reports.
 - [In August SemiAnalysis put Google's odds of leading AI again at zero. The market now says 88%.](https://llmvibes.ai/research/google-gemini-4-comeback-2026): Gemini 4 against the frontier, betting odds, and public posts, which went from 39% positive to 61%.
 - [The first Astra opened at 69% positive. GPT-6.2 opened at 43%.](https://llmvibes.ai/research/gpt-6-2-astra-launch-claims-vs-reception-2026): What OpenAI claimed for GPT-6.2 Astra and Sol, and how public posts received them.
 - [Opus 5.5 got the warmest Claude launch we've measured. Opus 5 looked warm too, for three days.](https://llmvibes.ai/research/opus-5-5-vs-opus-5-launch-sentiment-2026): Six days of launch sentiment for Opus 5.5 vs Opus 5, and GPT-6 Sol/Luna vs GPT-5.6.

@@ -61,6 +61,27 @@ export interface ResearchPost {
  */
 export const RESEARCH_POSTS: ResearchPost[] = [
   {
+    slug: "claude-codex-refusals-december-2026",
+    title: "Claude flagged family trees as a biology risk. Codex flagged video games as hacking.",
+    publishedAt: "2026-12-27",
+    summary:
+      "I searched five sites for AI models refusing work and had 5,473 posts graded. In the week Opus 5.6 launched, 80 people filed GitHub reports that Claude Code had blocked them, and 84 did for OpenAI's Codex. Per mention, Hacker News argued about Claude's refusals six times as much.",
+    metaDescription:
+      "5,473 posts graded for AI refusals. 80 people reported Claude Code blocking their work in launch week, 84 reported Codex, and Claude got most of the outrage.",
+    author: "David Kelly",
+    tags: ["claude", "chatgpt", "cross-model", "case-study"],
+    relatedModelSlug: "claude",
+    ogImage: "/research/claude-codex-refusals-december-2026/og.png",
+    dataset: {
+      label: "Daily Claude and ChatGPT scores + first-hand refusal reports · Nov 23 – Dec 26, 2026 (CSV)",
+      path: "/research/claude-codex-refusals-december-2026/data.csv",
+      description:
+        "Daily Claude and ChatGPT sentiment scores with counts of first-hand refusal reports. Companion files hold 1,883 linked and labeled first-hand reports, counts by company, source and period, and weekly GitHub numbers since August.",
+      publishedAt: "2026-12-27",
+      license: "MIT",
+    },
+  },
+  {
     slug: "google-gemini-4-comeback-2026",
     title: "In August SemiAnalysis put Google's odds of leading AI again at zero. The market now says 88%.",
     publishedAt: "2026-12-03",
