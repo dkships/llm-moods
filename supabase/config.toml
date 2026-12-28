@@ -44,6 +44,3 @@ verify_jwt = false
 
 [functions.classifier-eval-batch]
 verify_jwt = false
-
-[functions.helper-apify-window]
-verify_jwt = false
