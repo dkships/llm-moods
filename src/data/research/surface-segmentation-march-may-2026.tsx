@@ -19,8 +19,8 @@ const SurfaceSegmentationBody = () => (
   <>
     <h2 id="the-19-point-split">The 19-point split</h2>
     <p>
-      On March 27, 2026, a day after Anthropic shipped a thinking-cache regression into Claude Sonnet 4.6 and
-      Opus 4.6, Theo Browne posted on X (a bot account mirrored it to Bluesky): “Claude Code is kind of like if
+      On the evening of March 26, 2026, the date Anthropic gives for a thinking-cache regression in Claude Sonnet
+      4.6 and Opus 4.6, Theo Browne posted on X (a bot account mirrored it to Bluesky): “Claude Code is kind of like if
       Codex was drunk. Fun, friendly, bit more creative, makes really dumb mistakes, probably shouldn't be
       trusted with prod.” The dashboard's daily Claude score moved that week. The scrapers captured the
       grumbling, but the score didn't say which Claude people were grumbling about.
@@ -183,6 +183,9 @@ const SurfaceSegmentationBody = () => (
     <p>
       The postmortem also lists an earlier Claude Code change, a lower default reasoning effort from March 4 to
       April 7, which overlapped this window. The data can't separate that change from the cache bug.
+      Anthropic also cut session limits at peak hours the same week, and the first npm release I found with the
+      bug's code is from March 27, so Theo's post probably came before it. The{" "}
+      <a href="/research/claude-april-2026#did-we-catch-the-forgetting">earlier piece</a> has the details.
     </p>
 
     <EmbeddedModelChart modelSlug="claude" startDate="2026-03-15" endDate="2026-05-14" caption="Claude · daily score · Mar 15 – May 14, 2026" />

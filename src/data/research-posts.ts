@@ -173,7 +173,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "surface-segmentation-march-may-2026",
     title: "Claude Code lost 19 points during the cache bug. The rest of Claude lost 4.",
     publishedAt: "2026-05-16",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-27",
     summary:
       "Aggregate model scores treat each frontier model as one product. Sliced by product surface across two months of public posts, Claude Code's score fell about 19 points during the cache-bug window while the rest of Claude fell about 4, and most of that gap opened in the last five days.",
     author: "David Kelly",
@@ -194,7 +194,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     publishedAt: "2026-04-25",
     updatedAt: "2026-12-27",
     summary:
-      "Independent sentiment data caught Claude grumbling on March 26, the day Anthropic shipped the cache bug. 28 days before the postmortem.",
+      "Claude's score fell 20 points in late March, four weeks before Anthropic's postmortem. A December recheck found the score caught the slide, but not the bug.",
     author: "David Kelly",
     tags: ["claude", "anthropic", "postmortem", "incident", "case-study"],
     relatedModelSlug: "claude",

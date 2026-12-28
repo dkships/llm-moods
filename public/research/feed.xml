@@ -6,7 +6,7 @@
     <atom:link href="https://llmvibes.ai/research/feed.xml" rel="self" type="application/rss+xml" />
     <description>Articles on AI model launches and regressions, built on LLM Vibes&apos; daily sentiment data.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 21 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 12:00:00 GMT</lastBuildDate>
     <item>
       <title>In August SemiAnalysis put Google&apos;s odds of leading AI again at zero. The market now says 88%.</title>
       <link>https://llmvibes.ai/research/google-gemini-4-comeback-2026</link>
@@ -78,7 +78,7 @@
       <title>We caught Claude&apos;s March slide 28 days before Anthropic confirmed it</title>
       <link>https://llmvibes.ai/research/claude-april-2026</link>
       <guid isPermaLink="true">https://llmvibes.ai/research/claude-april-2026</guid>
-      <description>Independent sentiment data caught Claude grumbling on March 26, the day Anthropic shipped the cache bug. 28 days before the postmortem.</description>
+      <description>Claude&apos;s score fell 20 points in late March, four weeks before Anthropic&apos;s postmortem. A December recheck found the score caught the slide, but not the bug.</description>
       <pubDate>Sat, 25 Apr 2026 12:00:00 GMT</pubDate>
       <category>claude</category>
       <category>anthropic</category>
