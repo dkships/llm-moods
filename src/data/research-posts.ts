@@ -192,7 +192,7 @@ export const RESEARCH_POSTS: ResearchPost[] = [
     slug: "claude-april-2026",
     title: "We caught Claude's March slide 28 days before Anthropic confirmed it",
     publishedAt: "2026-04-25",
-    updatedAt: "2026-11-21",
+    updatedAt: "2026-12-27",
     summary:
       "Independent sentiment data caught Claude grumbling on March 26, the day Anthropic shipped the cache bug. 28 days before the postmortem.",
     author: "David Kelly",

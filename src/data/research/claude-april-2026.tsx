@@ -25,18 +25,20 @@ const ClaudeApril2026Body = () => (
       <ExternalLink href="https://bsky.app/profile/tetrac-official.bsky.social/post/3mhxg72ka722t">
         That post
       </ExternalLink>{" "}
-      went up the same day Anthropic shipped a thinking-cache regression into Claude Sonnet 4.6 and Opus 4.6.
-      Anthropic{" "}
+      went up on the date Anthropic later gave for a thinking-cache regression in Claude Sonnet 4.6 and Opus
+      4.6. Anthropic{" "}
       <ExternalLink href="https://www.anthropic.com/engineering/april-23-postmortem">
         confirmed the bug 28 days later
       </ExternalLink>
-      , on April 23. LLM Vibes logged the grumbling on day zero. I just couldn't tell you so in real time.
+      , on April 23. Claude's score had already dropped 20 points by March 27. I read that as catching the bug
+      on day zero. When I <a href="#did-we-catch-the-forgetting">checked again in December</a>, the score drop
+      held up and the day-zero claim didn't.
     </p>
     
 
     <StatCallout
       stats={[
-        { value: "20 points", label: "Claude's daily score, six-day average before the bug shipped (58) → the day after (38)" },
+        { value: "20 points", label: "Claude's daily score, six-day average before March 26 (58) → March 27 (38)" },
         { value: "28 days", label: "Until Anthropic confirmed the bug" },
       ]}
     />
@@ -92,7 +94,7 @@ const ClaudeApril2026Body = () => (
               <code>context_window</code>, <code>lazy_responses</code>, <code>general_drop</code>
             </td>
             <td className="whitespace-nowrap">
-              <strong>Mar 26, same-day</strong>
+              None I can confirm
             </td>
           </tr>
           <tr>
@@ -108,11 +110,10 @@ const ClaudeApril2026Body = () => (
       </table>
     </ResearchTableFrame>
     <p>
-      For two of three bugs, the scrapers logged matching user-language complaints on the day the bug
-      shipped. Press coverage (VentureBeat, Fortune, Simon Willison, The Register, The Decoder) landed
-      between April 13 and April 24. The clearest match was the cache bug. Anthropic listed faster
-      usage-limit drain as a symptom, and in the second quote below a user describes it on March 27, one day
-      after deployment.
+      Press coverage (VentureBeat, Fortune, Simon Willison, The Register, The Decoder) landed
+      between April 13 and April 24. The cache bug looked like the clearest match. Anthropic listed faster
+      usage-limit drain as a symptom, and in the second quote below a user describes it on March 27. Anthropic
+      had also cut session limits at peak hours that week, so the drain has a second explanation.
     </p>
 
     <h2 id="the-receipts">Three posts from the first four days</h2>
@@ -143,23 +144,22 @@ const ClaudeApril2026Body = () => (
       archivedHref="https://web.archive.org/web/2026/https://x.com/mkalkere/status/2038404677000216624"
     />
     <p>
-      The first quote went up on March 26, the day the thinking-cache bug shipped, and compares Claude to a
-      model two generations old. The classifier tagged it <code>general_drop</code> and{" "}
+      The first quote went up at 3:42 a.m. Pacific on March 26 and compares Claude to a model two generations
+      old. It almost certainly came before the bug. The classifier tagged it <code>general_drop</code> and{" "}
       <code>lazy_responses</code>. Anthropic's postmortem later described the cache bug's symptoms as
       “forgetfulness, repetition, and odd tool choices.”
     </p>
     <p>
-      The second is the token-drain symptom from the postmortem, posted a day after deployment. A jump to
-      27% right at the window rollover is the kind of usage drain Anthropic later attributed to the cache
-      bug. I can't prove this user hit that bug. The third comes from a Max 20x subscriber three days in.
+      The second looks like the token-drain symptom from the postmortem. A jump to 27% right at the window
+      rollover is the kind of usage drain Anthropic later attributed to the cache bug. I can't show that this
+      user hit it. The third comes from a Max 20x subscriber three days in.
       It's one post, two weeks before the first press coverage on April 13.
     </p>
 
     <h2 id="what-we-got-right">What the data got right</h2>
     <p>
-      On March 26, the day Anthropic shipped the cache change, an LLM Vibes scraper logged
-      @tetrac-official's “feels like sonnet 3.5” post. The score moved with it. Over the six days before the
-      bug shipped (March 20–25), Claude's daily score averaged 58. On March 26 it was 48, and on March 27 it
+      The score moved. Over the six days before Anthropic's date for the bug (March 20–25), Claude's daily
+      score averaged 58. On March 26 it was 48, and on March 27 it
       was 38.
     </p>
     <p>
@@ -171,8 +171,9 @@ const ClaudeApril2026Body = () => (
       The other three models help here. During the cache-bug window (March 26 – April 10), Claude averaged
       47.6, down about 11 points from its six days before. ChatGPT went the other way, from 25.5 to 32.0.
       Grok was flat (33.5 to 34.6). Gemini slipped from 46.2 to 38.4, on about a third of Claude's post
-      volume. Claude was the only well-covered model that fell when the bug shipped. I think that's the
-      strongest evidence the problem was Claude's and not a bad news week for every model.
+      volume. Claude was the only well-covered model that fell. I think that's the strongest evidence
+      the problem was Claude's and not a bad news week for every model. It doesn't separate the cache bug from
+      the lower reasoning default or the limit cut, which were live in the same weeks.
     </p>
     <p>
       After the fix on April 10, Claude's score dropped again, to an average of 36 for April 11–15, while
@@ -212,12 +213,107 @@ const ClaudeApril2026Body = () => (
       The classifier could have favored Gemini.
     </p>
 
+    <h2 id="did-we-catch-the-forgetting">Did the data catch the forgetting?</h2>
+    <p>
+      On December 21, Boris Cherny, who started the Claude Code team,{" "}
+      <ExternalLink href="https://borischerny.com/ai/2026/12/21/software-singularity.html">
+        wrote about the cache bug
+      </ExternalLink>{" "}
+      from his side: “In March I shipped a bug that made Claude forgetful for two weeks, a change that made it
+      past every human and automated check we had. When we replayed the review afterward with all of the code
+      in view, Opus 4.6 still missed it, and Opus 4.7, released ten weeks later, caught it.”
+    </p>
+    <p>
+      Opus 4.7 came out on April 16, six days after the fix. While the bug was live, that left users. So on
+      December 27 I went back to see whether they had described it.
+    </p>
+    <p>
+      My own copy of the March posts is gone, because the database keeps 90 days. I searched public archives
+      instead, comparing the 16 days before March 26 with the 16 days from March 26 to April 10.
+    </p>
+    <ResearchTableFrame label="Complaints about Claude forgetting and usage limits, before and during the cache bug">
+      <table className="w-full">
+        <caption className="sr-only">
+          Posts about Claude forgetting and about usage limits in the 16 days before March 26, 2026 and the 16
+          days from March 26 to April 10.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">What I counted</th>
+            <th scope="col" className="whitespace-nowrap">Mar 10 – 25</th>
+            <th scope="col" className="whitespace-nowrap">Mar 26 – Apr 10</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Forgetting words, Hacker News comments mentioning Claude</td>
+            <td>7 of 3,728</td>
+            <td>9 of 4,524</td>
+          </tr>
+          <tr>
+            <td>Forgetting words, Bluesky posts naming Claude Code</td>
+            <td>4 of 6,741</td>
+            <td>3 of 9,022</td>
+          </tr>
+          <tr>
+            <td>First-hand complaints that Claude forgets, X search</td>
+            <td>10</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td>First-hand complaints that Claude forgets, r/ClaudeCode search</td>
+            <td>2</td>
+            <td>5</td>
+          </tr>
+          <tr>
+            <td>Usage-limit words, Hacker News</td>
+            <td>1.8%</td>
+            <td>2.5%</td>
+          </tr>
+          <tr>
+            <td>Usage-limit words, Bluesky</td>
+            <td>0.8%</td>
+            <td>1.4%</td>
+          </tr>
+        </tbody>
+      </table>
+    </ResearchTableFrame>
+    <p>
+      Complaints about forgetting didn't clearly rise. On X, most posts about Claude forgetting things were ads
+      for memory plugins, before the bug and during it. One{" "}
+      <ExternalLink href="https://www.reddit.com/r/ClaudeCode/comments/1sb224h/">
+        r/ClaudeCode post from April 2
+      </ExternalLink>{" "}
+      does sound like the bug: “Is anyone else's Claude Sonnet 4.6 (or similar) acting really forgetful?” I
+      wouldn't have picked it out at the time.
+    </p>
+    <p>
+      Complaints about usage limits did rise, and Anthropic says the bug drained limits faster. But Anthropic
+      also{" "}
+      <ExternalLink href="https://www.theregister.com/2026/03/26/anthropic_tweaks_usage_limits">
+        cut session limits during peak hours
+      </ExternalLink>{" "}
+      that same week, so I can't credit the rise to the bug.
+    </p>
+    <p>
+      The timing is off too. I looked inside the Claude Code packages published on npm. The one-hour idle check
+      and the setting that keeps only the last turn of thinking first appear in version 2.1.86, published March
+      27 at 1:30 p.m. Pacific. Neither is in 2.1.85, from March 26. Anthropic dates the change to March 26, and I
+      can't see everything it shipped that day. If the npm package is how users got the bug, the first quote in
+      this article came before it, and so did the score's fall to 48 on March 26.
+    </p>
+    <p>
+      So the score showed that something was wrong with Claude, and it stayed about 10 points down while the bug
+      was live. It couldn't say what was wrong. Anthropic had the same trouble from the inside: its postmortem
+      says the early reports were “challenging to distinguish from normal variation in user feedback at first.”
+    </p>
+
     <h2 id="what-this-changes">What this changes</h2>
     <p>
       Third-party status pages and monitoring tools (StatusGator, Downdetector, Datadog's third-party
       monitors) exist because vendor-published uptime numbers turned out to be a conflict of interest.
       Frontier-model quality is now in roughly the same position. Anthropic published its postmortem 28 days
-      after the bug shipped, and users were complaining in public the day it shipped.
+      after its date for the bug, and Claude's public score had been down for nearly all of that time.
     </p>
     <p>
       For a frontier-model team, an outside signal is useful even when the score is noisy, because it comes
@@ -251,6 +347,13 @@ const ClaudeApril2026Body = () => (
       <ExternalLink href="https://github.com/dkships/llm-moods">public repository</ExternalLink> under{" "}
       <code>docs/claude-april-2026-degradation-analysis.md</code>, and the internal retrospective is at{" "}
       <code>docs/llm-vibes-retrospective-april-2026.md</code>.
+    </p>
+    <p>
+      The December check used every Hacker News comment containing “Claude” and every Bluesky post containing
+      “Claude Code” that their search APIs returned, with mirror accounts and repeated posts removed, matched
+      against one list of phrases for forgetting and one for usage limits. The X and Reddit rows come from
+      keyword searches (“forgets,” “forgetting,” “forgetful” and “amnesia” on X, “forgetting” and “forgetful” on
+      Reddit). I read the matches and kept first-hand complaints. Those counts are small, and the searches may have missed posts.
     </p>
 
     <h2 id="what-you-can-do-next">What you can do next</h2>
