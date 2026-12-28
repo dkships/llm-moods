@@ -189,7 +189,10 @@ const RefusalsBody = () => (
       someone <ExternalLink href={`${CODEX_ISSUE}69416`}>testing a Unity game</ExternalLink>, a turn that had
       been running for over 46 hours ended with the warning and no answer. OpenAI said this could happen. Its{" "}
       <ExternalLink href={ASTRA_URL}>GPT-6.3 Astra launch post</ExternalLink> says its cybersecurity safeguards
-      “may still block legitimate work more often than we intend”.
+      “may still block legitimate work more often than we intend”. The same post says that in OpenAI's own
+      tests the model refuses unnecessarily less often than GPT-6.2 Astra did. Both companies also have a
+      program that security workers can apply to for fewer blocks, Daybreak at OpenAI and the Cyber
+      Verification Program at Anthropic.
     </p>
     <p>
       Sometimes the model itself balks. A developer testing whether Codex remembers things invented a vault,
