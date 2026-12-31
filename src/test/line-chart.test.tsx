@@ -50,14 +50,14 @@ describe("VibesChart drawing", () => {
     const chart = renderChart();
     const [settled, tail] = Array.from(chart.querySelectorAll('path[fill="none"]'));
     // Two drawable runs: Dec 1-2 and Dec 6-7. Dec 4 stands alone.
-    expect(settled.getAttribute("d").match(/M/g)).toHaveLength(2);
+    expect(settled.getAttribute("d")?.match(/M/g)).toHaveLength(2);
     expect(chart.querySelectorAll('circle[fill="orange"]')).toHaveLength(1);
     expect(tail.getAttribute("stroke-dasharray")).toBe("4 3");
   });
 
   it("draws launch labels, ranges and no NaN coordinates", () => {
     const chart = renderChart();
-    expect(chart.querySelector("svg").textContent).toContain("Opus");
+    expect(chart.querySelector("svg")?.textContent).toContain("Opus");
     expect(chart.querySelectorAll("rect")).toHaveLength(1);
     expect(chart.innerHTML).not.toContain("NaN");
   });

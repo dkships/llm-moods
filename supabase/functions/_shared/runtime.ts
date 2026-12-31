@@ -183,6 +183,8 @@ export function getConfigValues(config: ScraperConfigMap, key: string): string[]
   return config[key] ?? [];
 }
 
+export function getConfigValue(config: ScraperConfigMap, key: string, fallback: string): string;
+export function getConfigValue(config: ScraperConfigMap, key: string, fallback?: string): string | undefined;
 export function getConfigValue(
   config: ScraperConfigMap,
   key: string,

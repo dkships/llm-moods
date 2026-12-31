@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { RESEARCH_POSTS } from "@/data/research-posts";
 import { renderPageContent } from "../../scripts/prerender-content";
 import sitemap from "../../public/sitemap.xml?raw";
@@ -13,12 +13,29 @@ const page = (path: string, description = "About this page") => ({ path, title: 
 // Titles hold no-break spaces and hyphens so model names stay on one line.
 const plain = (text: string) => text.replace(/\u00a0/g, " ").replace(/\u2011/g, "-").replace(/\u2060/g, "");
 
+// React 18 prints this for every chart rendered to static HTML. It is expected
+// here, and dozens of copies hide real errors, so only this message is dropped.
+const LAYOUT_EFFECT_WARNING = "useLayoutEffect does nothing on the server";
+
+beforeAll(() => {
+  const printError = console.error;
+  vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    if (!String(args[0]).includes(LAYOUT_EFFECT_WARNING)) {
+      printError(...args);
+    }
+  });
+});
+
+afterAll(() => {
+  vi.restoreAllMocks();
+});
+
 describe("static page content", () => {
   it.each(RESEARCH_POSTS.map((post) => [post.slug, post] as const))("ships the full text of %s", async (slug, post) => {
     const doc = parse(await renderPageContent(page(`/research/${slug}`)));
     expect(Array.from(doc.querySelectorAll("h1"), (h) => plain(h.textContent))).toEqual([plain(post.title)]);
     expect(doc.body.textContent).toContain(post.summary);
-    expect(doc.querySelector("time").getAttribute("datetime")).toBe(post.publishedAt);
+    expect(doc.querySelector("time")?.getAttribute("datetime")).toBe(post.publishedAt);
     expect(doc.body.textContent.length).toBeGreaterThan(MIN_ARTICLE_LENGTH);
   });
 
@@ -39,7 +56,7 @@ describe("static page content", () => {
 
   it("names the model before its score loads", async () => {
     const doc = parse(await renderPageContent(page("/model/claude")));
-    expect(doc.querySelector("h1").textContent).toBe("Claude");
+    expect(doc.querySelector("h1")?.textContent).toBe("Claude");
     expect(doc.querySelector('[aria-current="page"][href="/model/claude"]')).not.toBeNull();
   });
 

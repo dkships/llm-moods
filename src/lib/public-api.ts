@@ -10,6 +10,10 @@ import { rpcUrl, supabaseConfig } from "@/lib/supabase-config";
 
 type PublicFunctions = Database["public"]["Functions"];
 type RpcName = keyof PublicFunctions;
+// null means "not set": rpcUrl leaves it out and the function's default applies.
+type RpcArgs<Name extends RpcName> = {
+  [Key in keyof PublicFunctions[Name]["Args"]]: PublicFunctions[Name]["Args"][Key] | null;
+};
 
 const HTTP_UNAUTHORIZED = 401;
 
@@ -45,7 +49,7 @@ function postRpc(fn: string, args: Record<string, unknown>): Promise<Response> {
 /** Call a read-only database function; arguments and rows are typed from the generated schema. */
 export async function callRpc<Name extends RpcName>(
   fn: Name,
-  args: PublicFunctions[Name]["Args"] = {},
+  args: RpcArgs<Name> = {} as RpcArgs<Name>,
 ): Promise<PublicFunctions[Name]["Returns"]> {
   let response = await fetch(rpcUrl(config, fn, args));
   if (response.status === HTTP_UNAUTHORIZED) {

@@ -28,8 +28,13 @@ export default tseslint.config(
     // and empty catch is the established swallow-and-continue pattern there.
     files: ["supabase/functions/**/*.ts"],
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "off",
       "no-empty": ["error", { allowEmptyCatch: true }],
     },
+  },
+  {
+    // Hot reload never touches these: a build script and shadcn's own files.
+    files: ["scripts/**", "src/components/ui/**"],
+    rules: { "react-refresh/only-export-components": "off" },
   },
 );

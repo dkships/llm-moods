@@ -157,6 +157,7 @@ const Marker = ({ marker, plot }: { marker: LineMarker; plot: Plot }) => {
 };
 
 const SeriesLine = ({ series, plot }: { series: LineSeries; plot: Plot }) => {
+  const { renderDot } = series;
   const runs = toRuns(series.values, plot);
   return (
     <>
@@ -173,8 +174,7 @@ const SeriesLine = ({ series, plot }: { series: LineSeries; plot: Plot }) => {
         .map(([point]) => (
           <circle key={point.x} cx={point.x} cy={point.y} r={LONE_DOT_RADIUS} fill={series.color} />
         ))}
-      {series.renderDot
-        && series.values.map((value, i) => value != null && series.renderDot(i, plot.x(i), plot.y(value)))}
+      {renderDot && series.values.map((value, i) => value != null && renderDot(i, plot.x(i), plot.y(value)))}
     </>
   );
 };
@@ -267,7 +267,7 @@ const LineChart = ({ renderTooltip, ariaLabel, yAxisWidth, ...drawing }: LineCha
   const activeIndex = active && active.index < count ? active.index : null;
 
   useLayoutEffect(() => {
-    if (!tooltip.current || activeIndex == null) {
+    if (!tooltip.current || !active || activeIndex == null) {
       return;
     }
     const { offsetWidth, offsetHeight } = tooltip.current;
@@ -292,6 +292,9 @@ const LineChart = ({ renderTooltip, ariaLabel, yAxisWidth, ...drawing }: LineCha
   }, [isActive]);
 
   const activateAt = (event: PointerEvent) => {
+    if (!container.current) {
+      return;
+    }
     const box = container.current.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;

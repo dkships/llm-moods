@@ -81,6 +81,7 @@ jobs:
       - name: Verify
         if: steps.change.outputs.changed == 'true'
         run: |
+          npm run typecheck
           npm run lint
           npm test
           npm run build

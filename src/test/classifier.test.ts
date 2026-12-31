@@ -791,15 +791,20 @@ describe("result_count_mismatch singleton fallback", () => {
   });
 
   it("does not retry a single-post batch, so the fallback cannot recurse", async () => {
+    // Skips the real 2 s pause between batches.
+    vi.useFakeTimers();
     const fetchMock = vi.fn(async () => reply([ok("negative"), ok("positive")]));
     vi.stubGlobal("fetch", fetchMock);
 
-    const results = await classifyTexts(
+    const pending = classifyTexts(
       ["Claude broke my build", "Gemini is solid"],
       "test-key",
       1,
       vi.fn(async () => {}),
     );
+    await vi.runAllTimersAsync();
+    const results = await pending;
+    vi.useRealTimers();
 
     expect(results).toHaveLength(2);
     // batchSize 1 -> two length-1 descriptors, each mismatching, neither retried.

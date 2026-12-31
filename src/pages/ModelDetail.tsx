@@ -116,7 +116,7 @@ const ModelDetail = () => {
     name: enriched.name,
     slug: enriched.slug,
     accent_color: enriched.accent_color,
-  } as typeof fetchedModel : null);
+  } : null);
 
   const period = timeRange === "24h" ? "hourly" : "daily";
   const { data: vibesHistory, isLoading: historyLoading, isError: historyError } = useVibesHistory(model?.id, period, timeRange);

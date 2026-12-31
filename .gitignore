@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+*.tsbuildinfo
+coverage
 
 # Editor directories and files
 .vscode/*
@@ -25,7 +27,6 @@ dist-ssr
 
 # Environment variables
 .env*
-!.env.example
 
 # Local agent / Claude Code session state
 .claude/
