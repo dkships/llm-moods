@@ -15,6 +15,21 @@ updates:
         update-types:
           - minor
           - patch
+    # Major versions held back on purpose. Security updates still come through.
+    # Tailwind 4 needs a config migration, and lovable-tagger still requires 3.
+    # React 19 adds about 23 KB of compressed JS for nothing the site uses yet;
+    # its four packages have to move together.
+    ignore:
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
