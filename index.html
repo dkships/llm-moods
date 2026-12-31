@@ -47,19 +47,23 @@
   }
   </script>
   <script>
-  // Early kick-off for the two RPCs behind every page that opens on model
-  // scores: the fetches start while the JS bundle is still downloading instead
-  // of after React mounts. Consumed exactly once by useModelsWithLatestVibes
-  // (src/hooks/useVibesData.ts). The build fills in both URLs, see
+  // Early kick-off for the data a page opens on: the fetches start while the JS
+  // bundle is still downloading instead of after React mounts. Each is consumed
+  // exactly once, by useModelsWithLatestVibes (src/hooks/useVibesData.ts) or
+  // useRumors (src/hooks/useRumors.ts). The build fills in the URLs, see
   // earlyFetchUrls in vite.config.ts.
   (function () {
     var path = location.pathname.replace(/\/?(index)?\.html$/, "").replace(/\/$/, "") || "/";
-    if (!/^\/($|dashboard$|compare$|model\/)/.test(path)) return;
     function get(url) {
       var p = fetch(url);
       p.catch(function () {}); // mark handled; the consumer awaits the original
       return p;
     }
+    if (path === "/rumors") {
+      window.__earlyRumors = get("__EARLY_RUMORS_URL__");
+      return;
+    }
+    if (!/^\/($|dashboard$|compare$|model\/)/.test(path)) return;
     window.__earlyVibes = {
       landing: get("__EARLY_LANDING_URL__"),
       spark: get("__EARLY_SPARKLINE_URL__"),

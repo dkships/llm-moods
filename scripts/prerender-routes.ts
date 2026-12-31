@@ -356,13 +356,14 @@ function withPreloads(html: string, files: string[]): string {
 }
 
 // The stylesheet is about 11 KB, so sending it inside the page is faster than
-// making first paint wait for a second download. data-href keeps the file name
-// visible to the publish check, which compares it with the local build.
+// making first paint wait for a second download. The disabled link downloads
+// nothing. It stops Vite from fetching the stylesheet (and then the font) again
+// when a lazy chart loads, and keeps the file name visible to the publish check.
 function withInlineCss(html: string, distDir: string): string {
   return replaceOnce(
     html,
     /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/,
-    ([, href]) => `<style data-href="${href}">${readFileSync(join(distDir, href), "utf-8")}</style>`,
+    ([, href]) => `<link rel="stylesheet" href="${href}" disabled><style>${readFileSync(join(distDir, href), "utf-8")}</style>`,
     "stylesheet",
   );
 }

@@ -19,6 +19,7 @@ function earlyFetchUrls(): Plugin {
       return html
         .replace("__SUPABASE_URL__", supabase.url)
         .replace("__EARLY_LANDING_URL__", rpcUrl(supabase, "get_landing_vibes"))
+        .replace("__EARLY_RUMORS_URL__", rpcUrl(supabase, "get_public_rumors"))
         .replace(
           "__EARLY_SPARKLINE_URL__",
           rpcUrl(supabase, "get_public_vibes_sparkline", { days_back: SPARKLINE_FETCH_DAYS }),

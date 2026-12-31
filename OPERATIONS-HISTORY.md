@@ -29,7 +29,7 @@ The live filters were run on six 8-hour windows of HN search results. Usable com
 The site felt slow because the static HTML was hidden (`.js #prerendered{display:none}`) until the JavaScript had loaded, so visitors saw an empty dark page. Measured on a simulated mid-range phone (150 ms latency, 1.6 Mbps, 4x slower CPU), old and new builds on the same local server: first paint went from about 1.1 s to 0.4 s.
 
 - The build renders the real route tree (`src/AppRoutes.tsx`) into each HTML file. Articles are complete and readable before any JavaScript runs.
-- CSS is inlined; `data-href` keeps the hashed file name in the HTML for the publish check.
+- CSS is inlined; A disabled stylesheet link keeps the hashed file name in the HTML for the publish check and stops Vite fetching the CSS again for lazy charts (2026-12-31; it was a `data-href` attribute before).
 - Each page preloads its own chunks, and `src/main.tsx` waits for them before React's first render. Other pages' code is fetched when the browser is idle.
 - `Space Grotesk Fallback` has the web font's widths, so text doesn't rewrap when the font arrives.
 - The database was not the cause. `pg_stat_statements` shows a 777 ms mean for `get_landing_vibes`, but its counters go back to 2026-09-21; the covering index from 2026-12-10 brought it to about 12 ms. Check `stats_since` before trusting a mean.

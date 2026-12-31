@@ -28,7 +28,7 @@ export async function preloadPage(pathname: string): Promise<void> {
   }
 }
 
-/** Warm every page's code (about 30 KB) so later clicks open without a wait. */
+/** Warm every page's code so later clicks open without a wait. */
 export function preloadAllPages(): void {
   for (const page of Object.values(PAGES)) {
     page.preload().catch(() => {}); // the click itself retries

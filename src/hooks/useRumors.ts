@@ -58,12 +58,34 @@ export interface PublicRumorRow {
 // dashboard and avoids refetch churn on revisit.
 const QUERY_STALE_TIME = 10 * 60_000;
 
+declare global {
+  interface Window {
+    /** Set by the inline early-fetch script in index.html; single-use. */
+    __earlyRumors?: Promise<Response>;
+  }
+}
+
+// The request index.html started before the JS arrived. Null when there is none
+// or it failed; refetches and retries go through callRpc.
+async function consumeEarlyRumors(): Promise<PublicRumorRow[] | null> {
+  const early = window.__earlyRumors;
+  window.__earlyRumors = undefined;
+  try {
+    const response = await early;
+    const rows: unknown = response?.ok ? await response.json() : null;
+    return Array.isArray(rows) ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useRumors() {
   return useQuery<PublicRumorRow[]>({
     queryKey: ["public-rumors"],
     staleTime: QUERY_STALE_TIME,
     queryFn: async () => {
-      const rows = (await callRpc("get_public_rumors")) as unknown as PublicRumorRow[];
+      const rows = await consumeEarlyRumors()
+        ?? (await callRpc("get_public_rumors")) as unknown as PublicRumorRow[];
       // Collapse alias-duplicate rows (Fable/Mythos/…) and drop non-frontier
       // labels at the display layer — see _shared/rumor-canon.ts. This cleans up
       // rows already persisted under the old keys; the backend adopts the same

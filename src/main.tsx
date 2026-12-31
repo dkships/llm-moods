@@ -3,14 +3,16 @@ import App from "./App.tsx";
 import { preloadAllPages, preloadPage } from "./pages/registry";
 import "./index.css";
 
-// Browsers without requestIdleCallback (Safari) wait this long instead.
-const IDLE_FALLBACK_MS = 2000;
+// Other pages' code waits this long, so it doesn't compete with this page's
+// data on a slow connection. A click before then loads its page on demand.
+const PRELOAD_DELAY_MS = 3000;
 
+// Safari has no requestIdleCallback, so there it runs straight away.
 function onIdle(run: () => void) {
   if ("requestIdleCallback" in window) {
     window.requestIdleCallback(run);
   } else {
-    setTimeout(run, IDLE_FALLBACK_MS);
+    run();
   }
 }
 
@@ -26,7 +28,7 @@ async function start() {
   createRoot(document.getElementById("root")!).render(<App />);
 
   if (!isSavingData()) {
-    onIdle(preloadAllPages);
+    setTimeout(() => onIdle(preloadAllPages), PRELOAD_DELAY_MS);
   }
 }
 
