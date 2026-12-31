@@ -34,14 +34,6 @@
     line-gap-override: 0%;
   }
 
-  @font-face {
-    font-family: "JetBrains Mono";
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
-  }
-
   :root {
     --background: 222 24% 6%;
     --foreground: 160 6% 90%;
@@ -111,10 +103,6 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
     text-wrap: balance;
-  }
-
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
   }
 }
 

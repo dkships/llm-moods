@@ -27,6 +27,13 @@ const OG_THEME = {
   borderFaint: "rgba(255,255,255,0.18)",
 } as const;
 
+// Only the share cards use this font, so the public site doesn't download it.
+const CARD_FONT_FACE = `@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400 700;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}`;
+
 const OgPreview = () => {
   const { slug } = useParams<{ slug: string }>();
   const post = slug ? getResearchPost(slug) : undefined;
@@ -62,6 +69,7 @@ const OgPreview = () => {
         overflow: "hidden",
       }}
     >
+      <style>{CARD_FONT_FACE}</style>
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
