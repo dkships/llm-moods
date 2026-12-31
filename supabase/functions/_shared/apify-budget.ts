@@ -232,6 +232,13 @@ export async function checkApifyBudget(supabase: any, plannedMaxChargeUsd = 0): 
 
 const APIFY_API_BASE = "https://api.apify.com/v2";
 
+// Without a limit, one stalled request holds a scraper until the platform kills
+// it at 400 s, and the paid run is never aborted or recorded. Starting a run
+// gets longer than a status check: giving up on it loses the run's id.
+export const APIFY_START_TIMEOUT_MS = 60_000;
+export const APIFY_DATASET_TIMEOUT_MS = 60_000;
+const APIFY_STATUS_TIMEOUT_MS = 15_000;
+
 // The token travels in a header, never in the URL: URLs end up in logs and in
 // fetch error messages, which this app writes to error_log.
 export function apifyHeaders(token: string): Record<string, string> {
@@ -272,12 +279,26 @@ export function apifyDatasetItemsUrl(
   return `${APIFY_API_BASE}/datasets/${datasetId}/items?${params.toString()}`;
 }
 
+/** The run's current state, or null when this check failed; the caller polls again. */
+export async function fetchApifyRun(token: string, runId: string): Promise<any | null> {
+  try {
+    const res = await fetch(apifyRunStatusUrl(runId), {
+      headers: apifyHeaders(token),
+      signal: AbortSignal.timeout(APIFY_STATUS_TIMEOUT_MS),
+    });
+    return res.ok ? (await res.json())?.data ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function abortApifyRun(token: string, runId: string): Promise<Record<string, unknown> | null> {
   const res = await fetch(`${apifyRunStatusUrl(runId)}/abort`, {
     method: "POST",
     headers: apifyHeaders(token),
-  });
-  if (!res.ok) return null;
+    signal: AbortSignal.timeout(APIFY_STATUS_TIMEOUT_MS),
+  }).catch(() => null);
+  if (!res?.ok) return null;
   const data = await res.json().catch(() => null);
   return scrubApifyRun(data?.data);
 }

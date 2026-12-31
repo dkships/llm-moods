@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { abortApifyRun, apifyDatasetItemsUrl, apifyHeaders, apifyRunStatusUrl, apifyRunUrl, checkApifyBudget, estimateRunCost } from "../_shared/apify-budget.ts";
+import { abortApifyRun, APIFY_DATASET_TIMEOUT_MS, APIFY_START_TIMEOUT_MS, apifyDatasetItemsUrl, apifyHeaders, apifyRunUrl, checkApifyBudget, estimateRunCost, fetchApifyRun } from "../_shared/apify-budget.ts";
 import {
   createRunRecord,
   deriveRunMetrics,
@@ -41,7 +41,8 @@ const SOURCE = "scrape-reddit-apify";
 // over two runs (`slot: "second"` in the scheduler body).
 // 2026-12-21.1 = a run that started stays in the cost ledger, and is aborted, when
 // a later Apify call fails; title dedup reads all 48 hours.
-const CODE_VERSION = "2026-12-21.1";
+// 2026-12-31.1 = Apify requests time out; comments stay off without a config row.
+const CODE_VERSION = "2026-12-31.1";
 // A one-off trial may name at most this many subreddits (gated callers only).
 const MAX_TRIAL_SUBREDDITS = 5;
 const SUBREDDIT_NAME = /^[A-Za-z0-9_]{2,30}$/;
@@ -226,7 +227,7 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
       : [];
 
     const actorId = getConfigValue(config, "actor_id", "harshmaur/reddit-scraper").replace("/", "~");
-    const includeComments = getConfigBoolean(config, "include_comments", true);
+    const includeComments = getConfigBoolean(config, "include_comments", false);
     const maxPostsPerSub = getConfigNumber(config, "max_posts_per_sub", 10);
     const maxCommentsPerPost = getConfigNumber(config, "max_comments_per_post", 4);
     const perRunMaxItems = getConfigNumber(config, "per_run_max_items", 90);
@@ -280,6 +281,7 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
           method: "POST",
           headers: apifyHeaders(apifyToken),
           body: JSON.stringify(input),
+          signal: AbortSignal.timeout(APIFY_START_TIMEOUT_MS),
         });
         if (!startRes.ok) {
           const t = await startRes.text().catch(() => "");
@@ -295,18 +297,20 @@ export async function handleScrapeRedditApify(req: Request): Promise<Response> {
         const deadline = Date.now() + pollTimeoutSecs * 1000;
         while (Date.now() < deadline) {
           await delay(Math.min(APIFY_POLL_INTERVAL_MS, Math.max(1000, deadline - Date.now())));
-          const sRes = await fetch(apifyRunStatusUrl(runId), { headers: apifyHeaders(apifyToken) }).catch(() => null);
-          if (!sRes?.ok) continue;
-          const sData = await sRes.json();
-          status = sData?.data?.status ?? "";
-          usageUsd = sData?.data?.usageTotalUsd ?? usageUsd;
+          const run = await fetchApifyRun(apifyToken, runId);
+          if (!run) continue;
+          status = run.status ?? "";
+          usageUsd = run.usageTotalUsd ?? usageUsd;
           if (["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(status)) break;
         }
         if (!["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(status)) {
           await abortApifyRun(apifyToken, runId);
           status = "TIMED-OUT";
         }
-        const dRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: runMaxItems }), { headers: apifyHeaders(apifyToken) });
+        const dRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: runMaxItems }), {
+          headers: apifyHeaders(apifyToken),
+          signal: AbortSignal.timeout(APIFY_DATASET_TIMEOUT_MS),
+        });
         const data = dRes.ok ? await dRes.json().catch(() => []) : [];
         const runItems = Array.isArray(data) ? data : [];
         const error = (status !== "SUCCEEDED" && runItems.length === 0) ? `${label}: ${status || "no-status"}, 0 items` : undefined;

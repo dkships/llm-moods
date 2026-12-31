@@ -1,11 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   abortApifyRun,
+  APIFY_DATASET_TIMEOUT_MS,
+  APIFY_START_TIMEOUT_MS,
   apifyDatasetItemsUrl,
   apifyHeaders,
-  apifyRunStatusUrl,
   apifyRunUrl,
   checkApifyBudget,
+  fetchApifyRun,
   scrubApifyRun,
   withLedgerCost,
 } from "../_shared/apify-budget.ts";
@@ -48,7 +50,7 @@ import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 const SOURCE = "scrape-threads";
 const POST_SOURCE = "threads";
 // Deploy-verification marker, written into scraper_runs.metadata. Bump on change.
-const CODE_VERSION = "2026-12-21.1";
+const CODE_VERSION = "2026-12-31.1";
 
 // lergassy/threads-scraper: $0.002/post, no start fee. Its logged-out
 // "recent" page is one page per query and was not recent: on 2026-11-17 the
@@ -61,7 +63,7 @@ const FUTURIZERUSH_MIN_POSTS = 10;
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.3;
 const RUN_TIMEOUT_SECS = 240;
 const POLL_INTERVAL_MS = 10000;
-const MAX_POLLS = 24;
+const POLL_BUDGET_MS = 250000;
 const TERMINAL_STATUSES = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"];
 const RECENT_HOURS = 48;
 const HOUR_MS = 3600000;
@@ -199,6 +201,7 @@ async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken
     method: "POST",
     headers: apifyHeaders(apifyToken),
     body: JSON.stringify(input),
+    signal: AbortSignal.timeout(APIFY_START_TIMEOUT_MS),
   });
 
   if (!startRes.ok) {
@@ -217,16 +220,16 @@ async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken
 
   let runStatus = "";
   let terminalRun: unknown = null;
-  for (let i = 0; i < MAX_POLLS; i++) {
+  const pollDeadline = Date.now() + POLL_BUDGET_MS;
+  while (Date.now() < pollDeadline) {
     await delay(POLL_INTERVAL_MS);
-    const statusRes = await fetch(apifyRunStatusUrl(runId), { headers: apifyHeaders(apifyToken) });
-    if (!statusRes.ok) {
+    const run = await fetchApifyRun(apifyToken, runId);
+    if (!run) {
       continue;
     }
-    const statusData = await statusRes.json();
-    runStatus = statusData.data?.status || "";
+    runStatus = run.status || "";
     if (TERMINAL_STATUSES.includes(runStatus)) {
-      terminalRun = statusData.data;
+      terminalRun = run;
       summary.apifyUsage = scrubApifyRun(terminalRun);
       break;
     }
@@ -243,7 +246,10 @@ async function fetchActorRows(summary: ThreadsSummary, supabase: any, apifyToken
     return null;
   }
 
-  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: input.maxItems }), { headers: apifyHeaders(apifyToken) });
+  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: input.maxItems }), {
+    headers: apifyHeaders(apifyToken),
+    signal: AbortSignal.timeout(APIFY_DATASET_TIMEOUT_MS),
+  });
   if (!datasetRes.ok) {
     throw new Error("Failed to fetch Apify dataset");
   }

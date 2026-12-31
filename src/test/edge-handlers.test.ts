@@ -353,3 +353,86 @@ describe("scrape-hackernews comment cap", () => {
     expect(knownUrls?.filters.some(([method, column]) => method === "gte" && column === "posted_at")).toBe(true);
   });
 });
+
+describe("scrapers when an upstream stops answering", () => {
+  const FUNCTION_BUDGET_MS = 400_000;
+
+  // Behaves like a real fetch that never gets an answer: only its own abort
+  // signal can end it.
+  function hang(init?: RequestInit): Promise<Response> {
+    return new Promise((_, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  }
+
+  // Runs the handler for a whole function budget and says whether it finished.
+  async function finishesInBudget(run: () => Promise<unknown>): Promise<boolean> {
+    let isDone = false;
+    const pending = run().then(() => {
+      isDone = true;
+    });
+    await vi.advanceTimersByTimeAsync(FUNCTION_BUDGET_MS);
+    if (isDone) {
+      await pending;
+    }
+    return isDone;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // The built-in uses real time, which fake timers can't advance.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("Signal timed out.", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    setClient((q) => (q.action === "insert" ? { data: { id: "run-row" } } : { data: [] }));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const APIFY_SCRAPERS: [string, () => Promise<(req: Request) => Promise<Response>>][] = [
+    ["scrape-reddit-apify", async () => (await import("../../supabase/functions/scrape-reddit-apify/index")).handleScrapeRedditApify],
+    ["scrape-twitter", async () => (await import("../../supabase/functions/scrape-twitter/index")).handleScrapeTwitter],
+    ["scrape-threads", async () => (await import("../../supabase/functions/scrape-threads/index")).handleScrapeThreads],
+  ];
+
+  it.each(APIFY_SCRAPERS)("%s aborts its paid run when status checks hang", async (_name, load) => {
+    const fetchMock = vi.fn(async (url: unknown, init?: RequestInit) => {
+      if (String(url).includes("/abort")) {
+        return json({ data: {} });
+      }
+      return init?.method === "POST" ? json({ data: { id: "apify-run", defaultDatasetId: "ds" } }) : hang(init);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const handle = await load();
+
+    expect(await finishesInBudget(() => handle(serviceRequest()))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/actor-runs/apify-run/abort"))).toBe(true);
+  });
+
+  it.each(APIFY_SCRAPERS)("%s gives up when Apify never starts the run", async (_name, load) => {
+    vi.stubGlobal("fetch", vi.fn((_url: unknown, init?: RequestInit) => hang(init)));
+    const handle = await load();
+    expect(await finishesInBudget(() => handle(serviceRequest()))).toBe(true);
+  });
+
+  it("scrape-hackernews finishes when the search API hangs", async () => {
+    vi.stubGlobal("fetch", vi.fn((_url: unknown, init?: RequestInit) => hang(init)));
+    const { handleScrapeHackerNews } = await import("../../supabase/functions/scrape-hackernews/index");
+    expect(await finishesInBudget(() => handleScrapeHackerNews(serviceRequest()))).toBe(true);
+  });
+
+  // CLAUDE.md: comment ingestion stays off, even if the config read comes back empty.
+  it("scrape-reddit-apify leaves comments off without a config row", async () => {
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => hang(init));
+    vi.stubGlobal("fetch", fetchMock);
+    const { handleScrapeRedditApify } = await import("../../supabase/functions/scrape-reddit-apify/index");
+    await finishesInBudget(() => handleScrapeRedditApify(serviceRequest()));
+    const inputs = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(String(init?.body)));
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.every((input) => input.crawlCommentsPerPost === false)).toBe(true);
+  });
+});

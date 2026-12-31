@@ -44,3 +44,16 @@ verify_jwt = false
 
 [functions.classifier-eval-batch]
 verify_jwt = false
+
+[functions.aggregate-rumors]
+verify_jwt = false
+
+[functions.scrape-github-issues]
+verify_jwt = false
+
+[functions.scrape-openrouter]
+verify_jwt = false
+
+# Public on purpose: returns the vendors' own status-page events.
+[functions.fetch-vendor-status]
+verify_jwt = false

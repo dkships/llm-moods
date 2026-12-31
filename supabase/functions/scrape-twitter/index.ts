@@ -1,11 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import {
   abortApifyRun,
+  APIFY_DATASET_TIMEOUT_MS,
+  APIFY_START_TIMEOUT_MS,
   apifyDatasetItemsUrl,
   apifyHeaders,
-  apifyRunStatusUrl,
   apifyRunUrl,
   checkApifyBudget,
+  fetchApifyRun,
   scrubApifyRun,
   withLedgerCost,
 } from "../_shared/apify-budget.ts";
@@ -52,14 +54,18 @@ const SOURCE = "scrape-twitter";
 // length and news-share checks and match a codename with no context word.
 // 2026-12-21.1 = a dropped status poll no longer loses the run it was polling;
 // title dedup reads all 48 hours.
-const CODE_VERSION = "2026-12-21.1";
+// 2026-12-31.1 = Apify requests time out and polling stops at a fixed time.
+const CODE_VERSION = "2026-12-31.1";
+const ACTOR_TIMEOUT_SECS = 180;
+const POLL_INTERVAL_MS = 10_000;
+// Outlasts the actor's own limit, so a run that hits it is still read.
+const POLL_BUDGET_MS = 200_000;
 const APIFY_MAX_TOTAL_CHARGE_USD = 0.15;
-// Actor is config-driven (`scraper_config.actor_id`); flip back to
-// apidojo/tweet-scraper with no redeploy. xquik ($0.00015/tweet, no run fee)
-// replaced apidojo ($0.0004/tweet) 2026-10-23 after a side-by-side on the live
-// 5 lanes: 50/lane, en-only, zero retweets, 13/13 leaker tweets recalled.
-const DEFAULT_ACTOR_ID = "xquik/x-tweet-scraper";
+// Actor is config-driven (`scraper_config.actor_id`), so it can be swapped with
+// no redeploy. xquik/x-tweet-scraper ran from 2026-10-23 to 2026-12-10, when it
+// fell from 250 tweets a run to about 40.
 const APIDOJO_ACTOR_ID = "apidojo/tweet-scraper";
+const DEFAULT_ACTOR_ID = APIDOJO_ACTOR_ID;
 const DEFAULT_SEARCH_TERMS = [
   `("claude" OR "claude ai" OR "claude code" OR anthropic OR "chatgpt" OR "chat gpt" OR "openai gpt" OR openai OR "gemini" OR "google gemini" OR "gemini ai" OR "grok" OR "grok ai" OR "xai grok") lang:en -filter:retweets`,
 ];
@@ -167,12 +173,13 @@ async function runApifyPath(
   }
 
   const startRes = await fetch(apifyRunUrl(actorId.replace("/", "~"), apifyInput.maxItems, {
-    timeoutSecs: 180,
+    timeoutSecs: ACTOR_TIMEOUT_SECS,
     maxTotalChargeUsd: APIFY_MAX_TOTAL_CHARGE_USD,
   }), {
     method: "POST",
     headers: apifyHeaders(apifyToken),
     body: JSON.stringify(apifyInput),
+    signal: AbortSignal.timeout(APIFY_START_TIMEOUT_MS),
   });
 
   if (!startRes.ok) {
@@ -201,14 +208,14 @@ async function runApifyPath(
 
   let runStatus = "";
   let terminalRunData: any = null;
-  for (let i = 0; i < 18; i++) {
-    await delay(10000);
-    const statusRes = await fetch(apifyRunStatusUrl(apifyRunId), { headers: apifyHeaders(apifyToken) }).catch(() => null);
-    if (!statusRes?.ok) continue;
-    const statusData = await statusRes.json();
-    runStatus = statusData.data?.status || "";
+  const pollDeadline = Date.now() + POLL_BUDGET_MS;
+  while (Date.now() < pollDeadline) {
+    await delay(POLL_INTERVAL_MS);
+    const run = await fetchApifyRun(apifyToken, apifyRunId);
+    if (!run) continue;
+    runStatus = run.status || "";
     if (["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(runStatus)) {
-      terminalRunData = statusData.data;
+      terminalRunData = run;
       (summary as any).apifyUsage = scrubApifyRun(terminalRunData);
       break;
     }
@@ -221,14 +228,11 @@ async function runApifyPath(
       (summary as any).apifyUsage = abortMetadata ?? (summary as any).apifyUsage;
       runStatus = "TIMED-OUT";
     }
-    try {
-      const detailRes = await fetch(apifyRunStatusUrl(apifyRunId), { headers: apifyHeaders(apifyToken) });
-      if (detailRes.ok) {
-        const detailData = await detailRes.json();
-        (summary as any).apifyUsage = scrubApifyRun(detailData.data);
-        errorDetail = detailData.data?.statusMessage || detailData.data?.exitCode || "";
-      }
-    } catch {}
+    const finalRun = await fetchApifyRun(apifyToken, apifyRunId);
+    if (finalRun) {
+      (summary as any).apifyUsage = scrubApifyRun(finalRun);
+      errorDetail = finalRun.statusMessage || finalRun.exitCode || "";
+    }
     await logToErrorLog(supabase, SOURCE, `Apify run status: ${runStatus || "TIMEOUT"} detail: ${errorDetail}`, "apify-error");
     return {
       ...summary,
@@ -236,7 +240,10 @@ async function runApifyPath(
     };
   }
 
-  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: apifyInput.maxItems }), { headers: apifyHeaders(apifyToken) });
+  const datasetRes = await fetch(apifyDatasetItemsUrl(datasetId, { limit: apifyInput.maxItems }), {
+    headers: apifyHeaders(apifyToken),
+    signal: AbortSignal.timeout(APIFY_DATASET_TIMEOUT_MS),
+  });
   if (!datasetRes.ok) throw new Error("Failed to fetch Apify dataset");
 
   const rawItems = await datasetRes.json();
@@ -512,7 +519,7 @@ export async function handleScrapeTwitter(req: Request): Promise<Response> {
       .select("source_url")
       .eq("source", "twitter")
       .limit(10000);
-    const existingUrls = new Set((existingData || []).map((entry: any) => entry.source_url).filter(Boolean));
+    const existingUrls = new Set<string>((existingData || []).map((entry: any) => entry.source_url).filter(Boolean));
     const titleKeys = await loadRecentTitleKeys(supabase);
 
     const summary = await runApifyPath(apifySummary, supabase, apifyToken, modelMap, keywords, existingUrls, titleKeys, config);

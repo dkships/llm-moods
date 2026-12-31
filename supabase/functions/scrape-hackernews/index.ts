@@ -27,8 +27,9 @@ import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 
 const SOURCE = "scrape-hackernews";
 // Recorded on every run, so a deploy can be confirmed from scraper_runs.
-const CODE_VERSION = "2026-12-31.1-quiet-terms-first";
+const CODE_VERSION = "2026-12-31.2-search-timeout";
 const ALGOLIA_BASE = "https://hn.algolia.com/api/v1/search_by_date";
+const SEARCH_TIMEOUT_MS = 15_000;
 // Neutral model/brand terms only. The negative-leaning queries ("Claude
 // hallucinates", "ChatGPT dumber", "Gemini fails") were removed: with no
 // positive counterpart they oversampled negativity (and HN skews news/benchmark
@@ -159,7 +160,7 @@ export async function handleScrapeHackerNews(req: Request): Promise<Response> {
     for (const term of STORY_SEARCH_TERMS) {
       try {
         const url = `${ALGOLIA_BASE}?query=${encodeURIComponent(term)}&tags=story&numericFilters=created_at_i>${oneDayAgo}&hitsPerPage=50`;
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
         if (!res.ok) {
           summary.errors.push(`Story ${term}: ${res.status}`);
           await delay(1000);
@@ -285,7 +286,7 @@ export async function handleScrapeHackerNews(req: Request): Promise<Response> {
       if (commentCandidates.length >= MAX_COMMENTS_PER_RUN) break;
       try {
         const url = `${ALGOLIA_BASE}?query=${encodeURIComponent(term)}&tags=comment&numericFilters=created_at_i>${oneDayAgo}&hitsPerPage=50&typoTolerance=false`;
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
         if (!res.ok) {
           summary.errors.push(`Comment ${term}: ${res.status}`);
           await delay(1000);

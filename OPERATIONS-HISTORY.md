@@ -4,6 +4,16 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-31 (later): time limits on scraper requests
+
+The Apify and Hacker News requests had no time limit. A stalled one would hold the scraper until the platform killed it at 400 s, and a paid Apify run would be neither aborted nor recorded in the ledger. No run is known to have failed this way.
+
+- Limits: 60 s to start an Apify run or read its results, 15 s for a status check or abort, 15 s for an HN search.
+- A failed status check now means "ask again" in all three Apify scrapers (`fetchApifyRun`). In Threads it used to end the run.
+- Twitter and Threads stop polling at a fixed time instead of after a number of checks, so slow checks can't push them past 400 s.
+- Code defaults now match production: Reddit comments off, Twitter on `apidojo/tweet-scraper`. They apply only when a config row is missing.
+- `config.toml` now lists `verify_jwt = false` for the four functions that already ran that way. `aggregate-rumors`, `scrape-github-issues` and `scrape-openrouter` returned 403 to a request with no key; `fetch-vendor-status` is public on purpose.
+
 ## 2026-12-31: Hacker News never searched Gemini or Grok comments
 
 `scrape-hackernews` stopped at 60 comments a run and searched Claude and ChatGPT first. In 17 of the last 24 runs those two filled the cap, so Gemini, Grok and OpenAI were never searched. Over 14 days HN gave 1,687 Claude comments, 822 ChatGPT, 174 Gemini and 6 Grok.
