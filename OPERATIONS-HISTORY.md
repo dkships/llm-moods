@@ -4,6 +4,26 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2026-12-31: Hacker News never searched Gemini or Grok comments
+
+`scrape-hackernews` stopped at 60 comments a run and searched Claude and ChatGPT first. In 17 of the last 24 runs those two filled the cap, so Gemini, Grok and OpenAI were never searched. Over 14 days HN gave 1,687 Claude comments, 822 ChatGPT, 174 Gemini and 6 Grok.
+
+The live filters were run on six 8-hour windows of HN search results. Usable comments per run, exact-word search:
+
+| Term | Usable and new |
+|---|---|
+| Claude | 35.5 |
+| OpenAI | 27.0 |
+| ChatGPT | 14.3 |
+| Gemini | 9.8 |
+| Grok | 3.3 (1.2 of them about Grok) |
+
+- Quiet terms now go first, under the same 60 cap, so classifier cost doesn't change.
+- Fuzzy matching is off. It returned 50 hits for "Grok", mostly words like "grow".
+- The known-URL read is limited to the last 24 hours. It asked for 10,000 rows, but PostgREST returns 1,000 of the 20,311 stored, so repeats used up the cap.
+- Expect about 10 more Gemini comments a run. Grok stays thin on HN; that is real, not a bug.
+- The run metadata now has `code_version`, to confirm a deploy.
+
 ## 2026-12-21 (late, speed): real layout at first paint
 
 The site felt slow because the static HTML was hidden (`.js #prerendered{display:none}`) until the JavaScript had loaded, so visitors saw an empty dark page. Measured on a simulated mid-range phone (150 ms latency, 1.6 Mbps, 4x slower CPU), old and new builds on the same local server: first paint went from about 1.1 s to 0.4 s.

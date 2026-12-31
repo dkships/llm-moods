@@ -26,6 +26,8 @@ import {
 import { isRumorOrReleaseCandidate } from "../_shared/rumor-detect.ts";
 
 const SOURCE = "scrape-hackernews";
+// Recorded on every run, so a deploy can be confirmed from scraper_runs.
+const CODE_VERSION = "2026-12-31.1-quiet-terms-first";
 const ALGOLIA_BASE = "https://hn.algolia.com/api/v1/search_by_date";
 // Neutral model/brand terms only. The negative-leaning queries ("Claude
 // hallucinates", "ChatGPT dumber", "Gemini fails") were removed: with no
@@ -45,7 +47,11 @@ const STORY_SEARCH_TERMS = [
 // the comment text itself — a comment must name the model to be ingested.
 // The cap bounds classification cost (~60 comments × 3 runs/day ≈ $1-2/mo Haiku).
 const MAX_COMMENTS_PER_RUN = 60;
+// Quietest first: the cap used to fill up on Claude and ChatGPT, so Gemini and
+// Grok comments were never searched. Grok and Gemini add about 11 a run.
+const COMMENT_SEARCH_TERMS = ["Grok", "Gemini", "ChatGPT", "Claude", "OpenAI"];
 const MIN_COMMENT_CHARS = 40;
+const LOOKBACK_MS = 24 * 3600000;
 
 function stripHtmlTags(html: string): string {
   return html
@@ -113,11 +119,11 @@ export async function handleScrapeHackerNews(req: Request): Promise<Response> {
       .from("scraped_posts")
       .select("source_url")
       .eq("source", "hackernews")
-      .limit(10000);
+      .gte("posted_at", new Date(Date.now() - LOOKBACK_MS).toISOString());
     const existingUrls = new Set((existing || []).map((entry: any) => entry.source_url).filter(Boolean));
     const titleKeys = await loadRecentTitleKeys(supabase);
 
-    const oneDayAgo = Math.floor((Date.now() - 24 * 3600000) / 1000);
+    const oneDayAgo = Math.floor((Date.now() - LOOKBACK_MS) / 1000);
     const summary = {
       source: SOURCE,
       posts_found: 0,
@@ -275,10 +281,10 @@ export async function handleScrapeHackerNews(req: Request): Promise<Response> {
       authorHandle: string | null;
     }[] = [];
 
-    for (const term of STORY_SEARCH_TERMS) {
+    for (const term of COMMENT_SEARCH_TERMS) {
       if (commentCandidates.length >= MAX_COMMENTS_PER_RUN) break;
       try {
-        const url = `${ALGOLIA_BASE}?query=${encodeURIComponent(term)}&tags=comment&numericFilters=created_at_i>${oneDayAgo}&hitsPerPage=50`;
+        const url = `${ALGOLIA_BASE}?query=${encodeURIComponent(term)}&tags=comment&numericFilters=created_at_i>${oneDayAgo}&hitsPerPage=50&typoTolerance=false`;
         const res = await fetch(url);
         if (!res.ok) {
           summary.errors.push(`Comment ${term}: ${res.status}`);
@@ -387,6 +393,7 @@ export async function handleScrapeHackerNews(req: Request): Promise<Response> {
         classification_queued: summary.classificationQueued,
         dedup_skipped: summary.dedupSkipped,
         content_skipped: summary.contentSkipped,
+        code_version: CODE_VERSION,
       },
       completed_at: new Date().toISOString(),
     });

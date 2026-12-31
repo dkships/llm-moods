@@ -297,3 +297,59 @@ describe("scrape-reddit-apify cost ledger", () => {
     expect(usage.ledger_usd).toBeGreaterThan(0);
   });
 });
+
+describe("scrape-hackernews comment cap", () => {
+  const MODELS = ["claude", "chatgpt", "gemini", "grok"].map((slug) => ({ id: slug, slug }));
+  const KEYWORDS = MODELS.map(({ id }) => ({ keyword: id, tier: "high", context_words: null, model_id: id }));
+  const HITS_PER_TERM = 50;
+
+  // Every search term returns a full page of usable comments that name it.
+  function commentPage(term: string) {
+    const hits = Array.from({ length: HITS_PER_TERM }, (_, i) => ({
+      objectID: `${term}-${i}`,
+      created_at: new Date().toISOString(),
+      comment_text: `I used ${term} all week and it kept losing track of my project, number ${i}`,
+    }));
+    return json({ hits });
+  }
+
+  async function runScraper() {
+    vi.useFakeTimers();
+    setClient((q) => {
+      const rows: Record<string, FakeResult> = {
+        models: { data: MODELS },
+        model_keywords: { data: KEYWORDS },
+      };
+      return rows[q.table] ?? (q.action === "select" ? { data: [] } : { data: { id: "row" } });
+    });
+    const fetchMock = vi.fn(async (url: unknown) => {
+      const params = new URL(String(url)).searchParams;
+      return params.get("tags") === "comment" ? commentPage(params.get("query")!) : json({ hits: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { handleScrapeHackerNews } = await import("../../supabase/functions/scrape-hackernews/index");
+    const pending = handleScrapeHackerNews(serviceRequest());
+    await vi.runAllTimersAsync();
+    await pending;
+    return fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams).filter((p) => p.get("tags") === "comment");
+  }
+
+  // 2026-12-31: Claude and ChatGPT filled the cap in 17 of 24 runs, so Gemini
+  // and Grok comments were never searched.
+  it("searches the quieter models before the busy ones can fill the cap", async () => {
+    const searched = (await runScraper()).map((params) => params.get("query"));
+    expect(searched.slice(0, 2)).toEqual(["Grok", "Gemini"]);
+  });
+
+  it("searches exact words, since fuzzy matching turns Grok into grow", async () => {
+    const searches = await runScraper();
+    expect(searches.every((params) => params.get("typoTolerance") === "false")).toBe(true);
+  });
+
+  it("bounds the known-URL read by date, so it fits in one PostgREST page", async () => {
+    await runScraper();
+    const knownUrls = client.queries.find((q) => q.table === "scraped_posts" && q.action === "select"
+      && q.filters.some(([method, column]) => method === "eq" && column === "source"));
+    expect(knownUrls?.filters.some(([method, column]) => method === "gte" && column === "posted_at")).toBe(true);
+  });
+});
