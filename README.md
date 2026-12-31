@@ -61,12 +61,11 @@ LLM Vibes collects posts from those five sources, labels the sentiment of each o
    git clone https://github.com/dkships/llm-moods.git
    cd llm-moods
    ```
-2. Copy `.env.example` to `.env` and fill in your Supabase credentials
-3. Install dependencies
+2. Install dependencies
    ```bash
    npm install
    ```
-4. Start the dev server
+3. Start the dev server
    ```bash
    npm run dev
    ```

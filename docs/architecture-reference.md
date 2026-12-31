@@ -7,15 +7,14 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 | Layer | Technology |
 |-------|-----------|
 | Framework | React 18.3 + TypeScript 5.8 |
-| Build | Vite 5.4 (SWC plugin) |
-| Routing | React Router 6.30 (lazy-loaded pages) |
+| Build | Vite 6 (SWC plugin) |
+| Routing | React Router 7 (lazy-loaded pages) |
 | UI | shadcn/ui (Radix + Tailwind 3.4) |
 | Charts | In-house SVG (`src/components/LineChart.tsx`) |
-| State | TanStack React Query 5.83 |
-| Animations | Framer Motion 12.35 |
+| State | TanStack React Query 5 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
-| Edge Functions | 17 Deno functions (5 active scrapers + utilities) |
-| Sentiment AI | GPT-6 Sol via OpenAI Chat Completions; provider pluggable via `CLASSIFIER_MODEL` (claude-*/gpt-*/else Gemini) |
+| Edge Functions | 19 Deno functions (6 active scrapers + utilities) |
+| Sentiment AI | GPT-6.1 Sol via OpenAI Chat Completions; provider pluggable via `CLASSIFIER_MODEL` (claude-*/gpt-*/else Gemini) |
 
 ## Key Routes
 
@@ -93,12 +92,12 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 
 **Frontend (VITE_ prefix):**
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` — public anon credentials, hardcoded as fallbacks in `src/integrations/supabase/client.ts`. Safe to expose (RLS enforces security).
-- `.env` is gitignored; `.env.example` has placeholder structure for local overrides.
+- No setup needed locally. To point at another project, set both in a gitignored `.env`.
 
 **Edge Functions (Supabase secrets — never commit these):**
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-- `OPENAI_API_KEY` — production sentiment classifier (GPT-6 Sol); added 2026-08-08 for the GPT-5.6 cutover
-- `CLASSIFIER_MODEL` — active classifier model id (`gpt-6-sol`); the cutover/rollback switch
+- `OPENAI_API_KEY` — production sentiment classifier (GPT-6.1 Sol); added 2026-08-08 for the GPT-5.6 cutover
+- `CLASSIFIER_MODEL` — active classifier model id (`gpt-6.1-sol`); the cutover/rollback switch
 - `ANTHROPIC_API_KEY` — Claude provider key for `CLASSIFIER_MODEL` rollback (e.g. `claude-haiku-4-5-20251001`, the pre-2026-08-08 production model); dedicated `llm-moods-classifier` key
 - `GEMINI_API_KEY` — the **paid spillover / second-opinion grader**, not the primary classifier (the only Gemini key; billing must stay active on its Google project — pacing details in `AGENT-REFERENCE.md`).
 - `LOVABLE_API_KEY` — Lovable AI gateway key (no longer used by scrapers, kept for Lovable platform)
@@ -106,7 +105,7 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 - Actual secret store (verified 2026-06-20) is exactly: `CLASSIFIER_MODEL`, `ANTHROPIC_API_KEY`, `RUN_PIPELINE_TRIGGER_SECRET`, `GEMINI_API_KEY`, `APIFY_API_TOKEN`, `BLUESKY_APP_PASSWORD`, `BLUESKY_HANDLE`, `LOVABLE_API_KEY`, plus `OPENAI_API_KEY` (added 2026-08-08 for the GPT-5.6 classifier). Earlier-documented `MASTODON_URL/TOKEN`, `DISCOURSE_*`, `GITHUB_TOKEN`, `LEMMY_*` are **not** present — Mastodon runs on public endpoints (no token); those integrations are inert.
 
 **Security notes:**
-- `.gitignore` uses `.env*` glob with `!.env.example` whitelist
+- `.gitignore` excludes every `.env*` file
 - All tables have RLS enabled. As of PR #38 (2026-05-24) there are **no anon read policies** on `models` / `scraped_posts` / `vibes_scores` / `model_keywords` — a direct anon read gets "permission denied" (table grants revoked 2026-12-21). Public reads go through `SECURITY DEFINER` `get_public_*` RPCs (defined in `20260523120000_public_rpc_security_hardening.sql`); any new public data needs a new such RPC, not a direct table read.
 - All edge functions use service role key via `Deno.env.get()`, never hardcoded
 
@@ -115,7 +114,7 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 - **Memoization:** `memo()` on model cards and list items
 - **Lazy loading:** Routes, charts, Sparkline components
 - **Prefetching:** Hover on model cards prefetches detail data
-- **React Query:** 60s stale time for most queries, 30s for scraper monitor
+- **React Query:** 10 min stale time for public queries, 30s for scraper monitor
 - **Infinite scroll:** Chatter posts (25/page cursor-based on `posted_at`)
 - **Sentiment scale:** 0-40 bad (red), 41-65 mixed (amber), 66-100 good (green) — colors flow through `SENTIMENT_HSL` in `src/lib/vibes.ts`
 - **Muted text convention:** `text-foreground` for primary statements / scores / headings, `text-text-secondary` for body, `text-text-tertiary` for meta / captions / labels. Avoid arbitrary `text-foreground/{60..90}` opacities in new code (Tailwind aliases live in `tailwind.config.ts`).
@@ -124,7 +123,6 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 
 ## Known Limitations
 
-- TypeScript config is loose (`strictNullChecks: false`, `noImplicitAny: false`)
 - All Edge Functions have `verify_jwt = false` (application-layer gates instead — see CLAUDE.md)
 - Sentiment classification prompt is centralized in `_shared/classifier.ts` (batch + single)
 - Error handling in scrapers silently logs to `error_log` table

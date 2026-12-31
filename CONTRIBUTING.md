@@ -9,12 +9,11 @@ Thanks for your interest in contributing! LLM Vibes is an open-source AI sentime
    git clone https://github.com/YOUR_USERNAME/llm-moods.git
    cd llm-moods
    ```
-2. Copy `.env.example` to `.env` and fill in your Supabase credentials
-3. Install dependencies
+2. Install dependencies
    ```bash
    npm install
    ```
-4. Start the dev server
+3. Start the dev server
    ```bash
    npm run dev
    ```
@@ -36,7 +35,7 @@ Look at any existing scraper in `supabase/functions/scrape-*` as a template. Eac
 3. Upserts results into `scraped_posts` with `classification_status='pending'`
 4. Logs the run to `scraper_runs`
 
-The separate `drain-classification-queue` function picks up pending posts on a 30-min cron and runs them through the Gemini classifier. `aggregate-vibes` computes daily/hourly scores into `vibes_scores` on its own 30-min cron. Each scraper has its own pg_cron row firing 3x daily — there is no orchestrator.
+The separate `drain-classification-queue` function picks up pending posts every 2 minutes and runs them through the classifier set by `CLASSIFIER_MODEL` (GPT-6.1 Sol in production). `aggregate-vibes` computes daily/hourly scores into `vibes_scores` on its own 30-min cron. Each active scraper has its own pg_cron rows, running once to three times a day — there is no orchestrator.
 
 ## How to Add a New Model
 
