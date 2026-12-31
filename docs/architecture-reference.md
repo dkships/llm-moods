@@ -7,7 +7,7 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 | Layer | Technology |
 |-------|-----------|
 | Framework | React 18.3 + TypeScript 5.8 |
-| Build | Vite 6 (SWC plugin) |
+| Build | Vite 8 (SWC plugin) |
 | Routing | React Router 7 (lazy-loaded pages) |
 | UI | shadcn/ui (Radix + Tailwind 3.4) |
 | Charts | In-house SVG (`src/components/LineChart.tsx`) |

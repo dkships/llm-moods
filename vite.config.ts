@@ -43,11 +43,13 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom"],
-          "vendor-query": ["@tanstack/react-query"],
+        codeSplitting: {
+          groups: [
+            { name: "vendor-react", test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\// },
+            { name: "vendor-query", test: /node_modules\/@tanstack\// },
+          ],
         },
       },
     },
