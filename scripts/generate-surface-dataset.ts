@@ -9,7 +9,9 @@
  * Also prints a stderr coverage report so the author can spot-check whether
  * any (model, surface) cell is under-resourced before publishing.
  *
- * Run: npx tsx scripts/generate-surface-dataset.ts
+ * Kept as a record of the method; it can't be run again. The site deletes old
+ * posts, so this window's are gone and data.csv is the only copy. The public key
+ * also lost direct table access on 2026-12-21.
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -194,6 +196,9 @@ async function main() {
   process.stderr.write(`[generate-surface-dataset] fetching scraped_posts...\n`);
   const [posts, models] = await Promise.all([fetchPostsWindow(supabase), fetchModels(supabase)]);
   process.stderr.write(`[generate-surface-dataset] ${posts.length} posts, ${models.length} models\n`);
+  if (posts.length === 0) {
+    throw new Error(`No posts left in this window; keeping the published ${OUTPUT_PATH}`);
+  }
 
   const slugById = new Map<string, string>();
   for (const model of models) slugById.set(model.id, model.slug);
