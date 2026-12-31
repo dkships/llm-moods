@@ -1,0 +1,13 @@
+# Topic list (used for BOTH launch posts and public reactions)
+- coding: writing, reviewing or fixing code; software engineering quality
+- smarts: general intelligence, reasoning, maths, science, knowledge work, factual knowledge
+- agents: long-running or unattended work, tool use, computer use, multi-agent, orchestration
+- cost: price, tokens used, usage limits, what a plan includes, value for money
+- speed: latency, output speed
+- manner: writing style, tone, verbosity, personality, sycophancy, how it feels to work with
+- trust: hallucination, honesty, following instructions, finishing the job, consistency, getting worse over time
+- blocks: refusals, safeguards, safety testing, misuse prevention, alignment, privacy
+- media: images, audio, video, vision, documents as input
+- access: rollout, availability, regions, integrations, API features, context window, old models being retired
+- company: the lab itself, its leaders, politics, business, competition between labs
+- other

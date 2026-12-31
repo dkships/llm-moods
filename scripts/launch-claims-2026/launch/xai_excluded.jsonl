@@ -1,0 +1,8 @@
+{"lab": "xai", "model": "Grok 5 (beta)", "date": "2026-12-30", "reason": "Opened only to a select number of users; no public access, API or price", "url": "https://x.com/elonmusk/status/2138440381725319215"}
+{"lab": "xai", "model": "Grok 4.8 (beta / Bot soft rollout)", "date": "2026-11", "reason": "Soft rollout to some Bot users, then testing within SpaceX, Tesla and trusted partners; never generally available", "url": "https://x.com/elonmusk/status/2137710054447194571"}
+{"lab": "xai", "model": "Grok 4.4", "date": "", "reason": "Announced for early May; no release found", "url": "https://x.com/elonmusk/status/2045590599206875216"}
+{"lab": "xai", "model": "Composer 2.5 in Grok Build", "date": "2026-06-01", "reason": "Cursor's model offered inside Grok Build, not an xAI model launch (ownership at that date not verified)", "url": "https://x.ai/news/composer-2-5"}
+{"lab": "xai", "model": "Grok 4.20 Beta 2", "date": "2026-03-03", "reason": "Update to Grok 4.20 beta, not a separate model", "url": "https://www.kucoin.com/news/flash/xai-releases-grok-4-20-beta-2-with-enhanced-instruction-following-and-reduced-hallucinations"}
+{"lab": "xai", "model": "Grok 4.20 multi-agent / Grok 4.5 to apps / 4.6 and 4.7 Fast", "date": "", "reason": "Variants or surface rollouts of listed models", "url": "https://docs.x.ai/developers/release-notes"}
+{"lab": "xai", "model": "Grok Voice 1.0/2.0/3.0, STT, TTS, Imagine image/video", "date": "", "reason": "Audio/image/video models", "url": "https://docs.x.ai/developers/release-notes"}
+{"lab": "xai", "model": "Grok Bot, Build Mode, Office add-ins", "date": "", "reason": "Products, not models", "url": "https://docs.x.ai/developers/release-notes"}

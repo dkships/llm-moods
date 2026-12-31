@@ -1,0 +1,14 @@
+# Collected posts, comments and grader files: other people's text, so it stays local.
+*.html
+*_raw/
+*_blocks*.jsonl
+hn/*.json
+launch/google_work/ocr.json
+grade/*.json
+!grade/trust_sub.json
+grade/in/
+grade/out/
+grade/regrade/
+grade/codex*/
+grade/full_*/
+__pycache__/

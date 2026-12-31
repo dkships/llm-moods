@@ -1,0 +1,4 @@
+{"lab": "anthropic", "model": "Claude Mythos Preview", "launch_date": "2026-04-07", "reason": "Gated, invitation-only research preview (Project Glasswing)", "source": "https://platform.claude.com/docs/en/release-notes/overview"}
+{"lab": "anthropic", "model": "Claude Mythos 5", "launch_date": "2026-06-09", "reason": "Project Glasswing participants only; shares the Fable 5 post", "source": "https://platform.claude.com/docs/en/release-notes/overview"}
+{"lab": "anthropic", "model": "Claude Mythos 5.1", "launch_date": "2026-09-01", "reason": "Vetted/trusted-access participants only; shares the Fable 5.1 post", "source": "https://platform.claude.com/docs/en/release-notes/overview"}
+{"lab": "anthropic", "model": "Claude Mythos 5.2", "launch_date": "2026-11-09", "reason": "Verification-program organizations only; shares the Fable 5.2 post", "source": "https://platform.claude.com/docs/en/release-notes/overview"}

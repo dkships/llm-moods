@@ -1,0 +1,11 @@
+{"model": "GPT-5.2-Codex", "reason": "Public in Codex 2025-12-18, outside window; only API access (2026-01-14) fell in 2026."}
+{"model": "GPT-5.6 preview (2026-06-26)", "reason": "Vetted partners only; GA counted 2026-07-09."}
+{"model": "GPT-6 in Chat (2026-10-07)", "reason": "Rollout of existing GPT-6 Sol/Luna to Chat with Intelligent UI; no new model name. Page saved in openai_raw."}
+{"model": "GPT-5.3 Instant Mini (04-09), GPT-5.5 Instant Mini (07-06)", "reason": "Rate-limit fallbacks, release-note only, no launch post, not selectable, not in API. JUDGMENT CALL."}
+{"model": "GPT-5.2 Instant / GPT-5.3 Instant / GPT-5.5 Instant updates; chat-latest snapshots; GPT-6 Chat tone update; Ultrafast; GPT-6 Pro updates", "reason": "Updates or speed tiers of already-counted models."}
+{"model": "GPT-5.5-Cyber, GPT-5.6-Cyber, GPT-6 Cyber, GPT-6.2 Cyber", "reason": "Vetted/approved organizations only."}
+{"model": "GPT-Rosalind, GPT-6 Rosalind", "reason": "Trusted-access life-sciences only."}
+{"model": "GPT-Ada (Voyager)", "reason": "Voyager program only."}
+{"model": "Healthcare and Law model configurations", "reason": "Eligible-customer configurations of counted models."}
+{"model": "GPT Image 2/2.5/2.6, GPT-Live 1/1.1/1.2, GPT-Realtime-2/2.1, Transcribe, audio models, Sora", "reason": "Image/audio/voice/video."}
+{"model": "gpt-oss-safeguard items", "reason": "Open-weight only."}

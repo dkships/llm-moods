@@ -1,0 +1,10 @@
+{"lab": "Google", "item": "Gemini 3.5 Flash Cyber / 3.8 Flash Cyber / Argon, Carbon, Neon, Helium cyber variants", "reason": "vetted partners only"}
+{"lab": "Google", "item": "Gemini Titanium (2026-12-16)", "reason": "vetted partners only (Fairwind Beacon)"}
+{"lab": "Google", "item": "Gemini Decision 1 (2026-11-11), Gemini Decision 2 (2026-12-15)", "reason": "judgement call: decision/classification models that return probabilities with zero output tokens, not chat/coding/reasoning generation"}
+{"lab": "Google", "item": "Gemini 3.5 Pro", "reason": "announced 2026-05-19, still partner testing 2026-07-21; no public launch found"}
+{"lab": "Google", "item": "Gemma 4 family, DiffusionGemma and other Gemma variants", "reason": "open-weight"}
+{"lab": "Google", "item": "Gemini Live / Live Duplex / Live Translate / TTS / Transcribe models", "reason": "audio"}
+{"lab": "Google", "item": "Nano Banana image models, Omni video, Genie 4, Veo, Lyria", "reason": "image/video/world/music"}
+{"lab": "Google", "item": "Gemini Embedding 2", "reason": "embedding"}
+{"lab": "Google", "item": "Gemini Robotics ER 1.6 / 2", "reason": "robotics"}
+{"lab": "Google", "item": "Deep Research, Antigravity agent, Gemini Spark, Gemini agent", "reason": "agent products, not models"}
