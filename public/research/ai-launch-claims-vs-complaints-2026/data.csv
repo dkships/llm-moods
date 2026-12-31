@@ -1,0 +1,31 @@
+launch,company,launch_date,positive_days_1_3_claude,negative_days_1_3_claude,positive_days_1_3_openai,negative_days_1_3_openai,positive_days_8_14_claude,negative_days_8_14_claude,positive_days_8_14_openai,negative_days_8_14_openai,top_complaint_both_graders,daily_mentions_week_two_vs_first_three_days
+Opus 4.6,Anthropic,2026-02-05,17,23,19,26,58,38,50,40,No clear one,0.88
+Sonnet 4.6,Anthropic,2026-02-17,18,11,17,10,,,,,Too few to say,
+Opus 4.7,Anthropic,2026-04-16,15,55,13,56,26,60,28,63,Trust,0.48
+Opus 4.8,Anthropic,2026-05-28,15,19,17,20,34,50,36,47,No clear one,1.16
+Fable 5,Anthropic,2026-06-09,32,58,31,55,41,30,36,33,Safeguards and refusals,0.27
+Sonnet 5,Anthropic,2026-06-30,13,37,15,35,,,,,Price and limits,
+Opus 5,Anthropic,2026-07-24,40,42,37,40,29,40,22,41,No clear one,0.28
+Fable 5.1,Anthropic,2026-09-01,22,33,25,29,18,11,22,11,Price and limits,0.2
+Opus 5.5,Anthropic,2026-09-22,61,32,59,35,94,16,86,20,Safeguards and refusals,0.71
+Sonnet 5.5,Anthropic,2026-09-28,21,13,20,16,,,,,Too few to say,
+Fable 5.2,Anthropic,2026-11-09,39,34,42,33,28,26,23,26,Price and limits,0.3
+Opus 5.6,Anthropic,2026-12-21,45,62,34,52,,,,,Safeguards and refusals,
+Sonnet 5.6,Anthropic,2026-12-21,8,7,9,8,,,,,Too few to say,
+GPT-5.3-Codex,OpenAI,2026-02-05,17,3,16,2,25,8,23,9,Too few to say,0.85
+GPT-5.4,OpenAI,2026-03-05,7,7,9,7,10,8,13,9,Coding,0.42
+GPT-5.5,OpenAI,2026-04-23,28,23,24,24,34,22,31,19,Price and limits,0.38
+GPT-5.6,OpenAI,2026-07-09,27,18,26,15,60,25,57,30,No clear one,0.78
+GPT-6 Astra,OpenAI,2026-09-03,37,23,38,25,46,44,44,41,No clear one,0.66
+GPT-6 Sol + Luna,OpenAI,2026-09-22,25,13,25,12,8,21,9,22,No clear one,0.31
+GPT-6.1 Sol,OpenAI,2026-09-29,15,4,15,5,17,7,15,8,Too few to say,0.33
+GPT-6.2 Astra + Sol,OpenAI,2026-11-17,22,21,22,21,19,26,16,26,No clear one,0.52
+GPT-6.3 Astra,OpenAI,2026-12-11,48,13,46,12,78,24,69,29,No clear one,1.09
+Gemini 3.1 Pro,Google,2026-02-19,18,11,17,10,,,,,Too few to say,
+Gemini 3.5 Flash,Google,2026-05-19,7,20,6,19,,,,,Price and limits,
+Gemini 3.6 Flash,Google,2026-07-21,8,7,6,6,,,,,Too few to say,
+Gemini 3.7 Flash,Google,2026-08-13,8,7,7,8,,,,,Too few to say,
+Gemini 3.8 Flash,Google,2026-09-02,19,10,16,12,18,8,17,12,Intelligence,0.37
+Gemini 4 Argon,Google,2026-10-13,30,23,27,23,8,7,9,5,Availability and features,0.14
+Grok 4.5,xAI,2026-07-08,13,7,13,7,,,,,Too few to say,
+Grok 4.6,xAI,2026-08-12,12,7,14,8,,,,,Too few to say,

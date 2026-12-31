@@ -6,7 +6,19 @@
     <atom:link href="https://llmvibes.ai/research/feed.xml" rel="self" type="application/rss+xml" />
     <description>Articles on AI model launches and regressions, built on LLM Vibes&apos; daily sentiment data.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 27 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>AI labs made 1,400 launch claims in 2026. Just 2% were about trust, a top user complaint.</title>
+      <link>https://llmvibes.ai/research/ai-launch-claims-vs-complaints-2026</link>
+      <guid isPermaLink="true">https://llmvibes.ai/research/ai-launch-claims-vs-complaints-2026</guid>
+      <description>I compared 42 launch posts with 3,977 Hacker News comments. The labs sold coding and intelligence. People who had used the models complained most about trust: models that ignored instructions, cut corners or made things up.</description>
+      <pubDate>Thu, 31 Dec 2026 12:00:00 GMT</pubDate>
+      <category>cross-model</category>
+      <category>claude</category>
+      <category>chatgpt</category>
+      <category>gemini</category>
+      <category>grok</category>
+    </item>
     <item>
       <title>Claude flagged family trees as a biology risk. Codex flagged video games as hacking.</title>
       <link>https://llmvibes.ai/research/claude-codex-refusals-december-2026</link>

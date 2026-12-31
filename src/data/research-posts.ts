@@ -61,6 +61,26 @@ export interface ResearchPost {
  */
 export const RESEARCH_POSTS: ResearchPost[] = [
   {
+    slug: "ai-launch-claims-vs-complaints-2026",
+    title: "AI labs made 1,400 launch claims in 2026. Just 2% were about trust, a top user complaint.",
+    publishedAt: "2026-12-31",
+    summary:
+      "I compared 42 launch posts with 3,977 Hacker News comments. The labs sold coding and intelligence. People who had used the models complained most about trust: models that ignored instructions, cut corners or made things up.",
+    metaDescription:
+      "42 AI launch posts from 2026 against 3,977 Hacker News comments. Trust was 2% of launch claims and 21% of complaints from people who had used the models.",
+    author: "David Kelly",
+    tags: ["cross-model", "claude", "chatgpt", "gemini", "grok"],
+    ogImage: "/research/ai-launch-claims-vs-complaints-2026/og.png",
+    dataset: {
+      label: "Public reaction to 30 AI launches in 2026, first three days and week two (CSV)",
+      path: "/research/ai-launch-claims-vs-complaints-2026/data.csv",
+      description:
+        "Positive and negative Hacker News comments for 30 model launches in 2026, in the first three days and in days 8 to 14. Two AI graders labeled every comment, and both counts are included. Companion files hold topic counts, 2,621 labeled launch-post passages, 4,136 labeled comment links, 127 trust complaints and counts from other sites.",
+      publishedAt: "2026-12-31",
+      license: "MIT",
+    },
+  },
+  {
     slug: "claude-codex-refusals-december-2026",
     title: "Claude flagged family trees as a biology risk. Codex flagged video games as hacking.",
     publishedAt: "2026-12-27",

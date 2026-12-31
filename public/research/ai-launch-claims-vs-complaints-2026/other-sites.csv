@@ -1,0 +1,12 @@
+launch,launch_date,positive_days_1_3,negative_days_1_3,positive_days_8_14,negative_days_8_14
+Claude Sonnet 5.5,2026-09-28,17,1,9,0
+GPT-6.1 Sol,2026-09-29,8,6,3,5
+Claude Haiku 5.5,2026-10-07,1,0,3,0
+Gemini 4 Argon,2026-10-13,45,27,32,17
+GPT-6.1 Terra,2026-10-26,7,8,2,0
+Claude Fable 5.2,2026-11-09,20,17,63,21
+Gemini 4 Carbon,2026-11-10,18,6,11,1
+Gemini 4 Hydrogen,2026-11-12,24,6,4,3
+GPT-6.2 Astra and Sol,2026-11-17,29,44,37,28
+Gemini 4 Neon,2026-11-18,15,2,70,10
+GPT-6.3 Astra,2026-12-11,127,37,65,39

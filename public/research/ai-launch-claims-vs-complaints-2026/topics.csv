@@ -1,0 +1,14 @@
+topic,launch_claims_claude,launch_claims_openai,customer_quote_claims_claude,customer_quote_claims_openai,praise_claude,praise_openai,complaints_claude,complaints_openai,complaints_from_users_claude,complaints_from_users_openai,complaints_days_1_3_19_launches_claude,complaints_days_1_3_19_launches_openai,complaints_days_8_14_19_launches_claude,complaints_days_8_14_19_launches_openai,user_complaints_days_1_3_19_launches_claude,user_complaints_days_1_3_19_launches_openai,user_complaints_days_8_14_19_launches_claude,user_complaints_days_8_14_19_launches_openai
+Coding,303,255,104,115,301,275,111,151,78,99,45,57,61,81,27,33,48,61
+Intelligence,238,296,111,120,383,289,208,152,101,65,82,53,95,76,33,13,48,38
+Safeguards and refusals,230,211,12,1,30,24,180,149,99,75,75,69,60,47,36,27,39,28
+Availability and features,199,179,0,0,24,37,38,50,19,8,27,24,6,22,15,3,3,3
+Agents and long tasks,171,166,77,72,69,87,20,28,13,13,9,11,10,16,4,5,9,8
+Price and limits,131,126,39,27,230,205,228,225,84,67,91,92,82,77,39,34,32,23
+"Images, audio and video",56,69,19,25,101,94,35,34,12,8,19,17,10,13,5,2,4,5
+Speed,44,39,19,19,34,49,16,16,13,14,9,10,4,4,8,9,4,4
+Writing and personality,36,36,11,10,64,73,71,62,54,46,23,22,37,29,14,15,31,22
+Trust,32,36,16,19,35,40,152,178,120,119,46,63,90,99,36,41,72,68
+Other,2,7,0,0,48,91,28,54,5,11,12,24,9,21,2,3,3,5
+The company,2,1,0,0,19,7,27,23,2,1,16,10,7,6,2,1,0,0
+Total,1444,1421,408,408,1338,1271,1114,1122,600,526,454,452,471,491,221,186,293,265
