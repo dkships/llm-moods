@@ -10,15 +10,8 @@ import { RESEARCH_SPARKLINES } from "@/data/research-sparklines";
 import ResearchSparkline from "@/components/research/ResearchSparkline";
 import NotFound from "@/pages/NotFound";
 import type { ResearchPost } from "@/data/research-posts";
+import { formatDate } from "@/lib/format-date";
 import { keepModelNamesWhole } from "@/lib/title-format";
-
-const formatDate = (iso: string, month: "long" | "short" = "long") =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    month,
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 // Static data → module-level so the JSON-LD object identity is stable and
 // useHead's effect doesn't re-run every render.

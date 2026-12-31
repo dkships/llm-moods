@@ -9,7 +9,7 @@
  * `rounded-lg`, the only 8px radius among 6px siblings.
  *
  * Neutral surface, small label, no accent tint: the accent hue stays
- * reserved for chart stroke, the hero glow, and NavBar.
+ * reserved for chart stroke and NavBar.
  */
 export const CONTROL_PILL_CLASS =
   "inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 py-2 text-label text-text-secondary transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";

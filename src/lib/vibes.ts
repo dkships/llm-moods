@@ -1,24 +1,16 @@
-import {
-  PUBLIC_COMPLAINT_LABELS,
-  getPublicComplaintLabel,
-} from "@/shared/public-taxonomy";
+import { getPublicComplaintLabel } from "@/shared/public-taxonomy";
 import { BAD_VIBES_MAX, MIXED_VIBES_MAX } from "@/lib/vibe-scale";
 
-// Single source of truth for sentiment colors. Per the UX polish rules,
-// sentiment hue may appear in exactly three places site-wide: the score
-// number text, the 6px top accent bar on a ModelCard, and the single chart
-// line stroke on VibesChart. Anywhere else (vibe label, trend caption,
-// sparkline, complaint percent, etc.) routes through the neutral
-// `text-foreground` / `text-text-secondary` / `text-text-tertiary` scale.
+// Single source of truth for sentiment colors: score numbers, the marker on
+// the 0-100 scale and the research charts. Everything else (labels, trend
+// captions, sparklines) uses the neutral text colors.
 const SENTIMENT_HSL = {
   good: "hsl(142 72% 50%)",
   mixed: "hsl(38 92% 50%)",
   bad: "hsl(0 70% 55%)",
 } as const;
 
-export const COMPLAINT_LABELS = PUBLIC_COMPLAINT_LABELS;
-
-export const SOURCE_LABELS: Record<string, string> = {
+const SOURCE_LABELS: Record<string, string> = {
   reddit: "Reddit",
   hackernews: "Hacker News",
   bluesky: "Bluesky",
@@ -40,15 +32,6 @@ export function getVibeStatus(score: number) {
   if (score <= BAD_VIBES_MAX) return { label: "Bad vibes", color: SENTIMENT_HSL.bad };
   if (score <= MIXED_VIBES_MAX) return { label: "Mixed signals", color: SENTIMENT_HSL.mixed };
   return { label: "Good vibes", color: SENTIMENT_HSL.good };
-}
-
-// Applies alpha to one of the SENTIMENT_HSL colors, e.g. "hsl(142 72% 50%)"
-// + 0.25 -> "hsl(142 72% 50% / 0.25)". Plain string concatenation like
-// `${color}40` (treating the hsl() string as a hex color) produces invalid
-// CSS and silently no-ops — this is the safe way to build a translucent
-// variant for glow/shadow layers.
-export function sentimentAlpha(color: string, alpha: number): string {
-  return color.replace(/\)\s*$/, ` / ${alpha})`);
 }
 
 // Neutral grey for a model with no brand color on file (or not loaded yet).
@@ -109,23 +92,9 @@ export function formatTimeAgo(dateStr: string): string {
   return `${days}d ago`;
 }
 
-export function formatSourceDisplay(source: string): { emoji: string; label: string } {
-  if (source === "reddit") return { emoji: "🟠", label: "Reddit" };
-  if (source === "hackernews") return { emoji: "🟡", label: "Hacker News" };
-  if (source === "mastodon") return { emoji: "🟣", label: "Mastodon" };
-  if (source === "lobsters") return { emoji: "🦞", label: "Lobsters" };
-  if (source === "bluesky") return { emoji: "🔵", label: "Bluesky" };
-  if (source === "lemmy") return { emoji: "🟢", label: "Lemmy" };
-  if (source === "devto") return { emoji: "📝", label: "Dev.to" };
-  if (source === "stackoverflow") return { emoji: "📚", label: "Stack Overflow" };
-  if (source === "medium") return { emoji: "✍️", label: "Medium" };
-  if (source === "discourse") return { emoji: "💬", label: "Discourse" };
-  if (source === "github") return { emoji: "🐙", label: "GitHub" };
-  if (source === "twitter") return { emoji: "⚪", label: "𝕏" };
-  if (source === "appstore") return { emoji: "🍎", label: "App Store" };
-  if (source === "openrouter") return { emoji: "🔀", label: "OpenRouter" };
-  if (source === "threads") return { emoji: "🧵", label: "Threads" };
-  return { emoji: "⚪", label: source };
+// Unknown sources show their raw name.
+export function sourceLabel(source: string): string {
+  return SOURCE_LABELS[source] ?? source;
 }
 
 export function formatComplaintLabel(category: string | null | undefined): string {

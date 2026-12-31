@@ -26,7 +26,7 @@ import { useVendorStatus } from "@/hooks/useVendorStatus";
 import { VENDOR_BY_MODEL, type ModelSlug } from "@/data/vendor-events";
 import { eventGlyph } from "@/lib/chart-events";
 import {
-  getVibeStatus, formatComplaintLabel, SOURCE_LABELS,
+  getVibeStatus, formatComplaintLabel, sourceLabel,
   getModelAccent, toWholePercents,
 } from "@/lib/vibes";
 import { ChartSkeleton, BarsSkeleton, ChatterSkeleton, Shimmer } from "@/components/Skeletons";
@@ -477,7 +477,7 @@ const ModelDetail = () => {
                     <BarList
                       max={100}
                       accent={accent}
-                      items={sources.filter((s) => s.pct > 0).map((s) => ({ label: SOURCE_LABELS[s.source] || s.source, value: s.pct }))}
+                      items={sources.filter((s) => s.pct > 0).map((s) => ({ label: sourceLabel(s.source), value: s.pct }))}
                     />
                   ) : (
                     <p className="text-body text-text-tertiary">No posts in the last 30 days.</p>

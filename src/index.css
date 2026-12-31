@@ -47,10 +47,6 @@
     --foreground: 160 6% 90%;
 
     --card: 220 20% 9%;
-    --card-foreground: 160 6% 90%;
-
-    --popover: 220 20% 9%;
-    --popover-foreground: 160 6% 90%;
 
     --primary: 142 70% 52%;
     --primary-foreground: 222 24% 6%;
@@ -82,19 +78,7 @@
 
     --radius: 0.5rem;
 
-    --sidebar-background: 220 18% 8%;
-    --sidebar-foreground: 160 5% 88%;
-    --sidebar-primary: 142 72% 50%;
-    --sidebar-primary-foreground: 220 20% 7%;
-    --sidebar-accent: 220 14% 14%;
-    --sidebar-accent-foreground: 160 5% 78%;
-    --sidebar-border: 220 14% 18%;
-    --sidebar-ring: 142 72% 50%;
-
     /* Custom tokens */
-    --glow: 142 70% 52%;
-    --surface: 220 17% 12%;
-    --surface-hover: 220 16% 14%;
     --warning: 38 92% 50%;
     /* Unfilled portion of a proportional bar (BarList, TrendingComplaints
        volume, RumorCard corroboration). This is data-bearing — it's the scale
@@ -256,9 +240,6 @@
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background rounded-sm;
   }
 
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

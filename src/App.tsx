@@ -13,9 +13,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// No TooltipProvider: nothing in the public route tree renders a <Tooltip>
-// (the only Radix tooltip consumers are the unused ui/chart and ui/sidebar
-// scaffolds), so it only pulled @radix-ui/react-tooltip into the entry chunk.
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>

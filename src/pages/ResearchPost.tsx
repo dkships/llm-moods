@@ -11,15 +11,8 @@ import { PROSE_CLASS_NAME } from "@/lib/prose-styles";
 import NotFound from "@/pages/NotFound";
 import { AUTHOR_NAME, AUTHOR_SAMEAS } from "@/components/research/AuthorBio";
 import ShareLinks from "@/components/research/ShareLinks";
+import { formatDate } from "@/lib/format-date";
 import { keepModelNamesWhole } from "@/lib/title-format";
-
-const formatDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const ResearchPostPage = () => {
   const { slug } = useParams<{ slug: string }>();

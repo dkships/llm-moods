@@ -1,13 +1,6 @@
 import { useParams } from "react-router-dom";
 import { getResearchPost } from "@/data/research-posts";
-
-const formatDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+import { formatDate } from "@/lib/format-date";
 
 /**
  * Dev-only preview surface that renders a 1200x630 OG card for a research post.

@@ -2,10 +2,11 @@
 // can compute one shared domain for several charts (Compare) without pulling
 // the lazily loaded chart bundle into its own chunk.
 
+import { SCORE_MAX } from "@/lib/vibe-scale";
+
 export type YDomain = [number, number];
 
 const SCORE_MIN = 0;
-const SCORE_MAX = 100;
 const DOMAIN_PAD = 5;
 const DOMAIN_SNAP = 5;
 const MIN_DOMAIN_SPAN = 30;

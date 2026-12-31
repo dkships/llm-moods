@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Tag from "@/components/Tag";
-import { formatTimeAgo, formatSourceDisplay, decodeHTMLEntities } from "@/lib/vibes";
+import { formatTimeAgo, sourceLabel, decodeHTMLEntities } from "@/lib/vibes";
 import { getSafeExternalUrl } from "@/lib/safe-url";
 
 /** Wrapper for a run of posts: one ruled list, not a stack of cards. */
@@ -38,7 +38,7 @@ interface ChatterPostProps {
 }
 
 const ChatterPost = memo(({ post, extraMeta, hideModel = false, layout = "wide" }: ChatterPostProps) => {
-  const src = formatSourceDisplay(post.source);
+  const source = sourceLabel(post.source);
   const sourceUrl = getSafeExternalUrl(post.source_url);
 
   const model = hideModel ? null : post.models?.name;
@@ -48,8 +48,8 @@ const ChatterPost = memo(({ post, extraMeta, hideModel = false, layout = "wide" 
   const content = (
     <>
       <p className={`flex flex-wrap gap-x-3 text-meta text-text-tertiary ${metaClass}`}>
-        <span className={`font-medium text-text-secondary ${metaClass}`}>{model ?? src.label}</span>
-        {model && <span className={metaClass}>{src.label}</span>}
+        <span className={`font-medium text-text-secondary ${metaClass}`}>{model ?? source}</span>
+        {model && <span className={metaClass}>{source}</span>}
         {extraMeta && <span className={metaClass}>{extraMeta}</span>}
         {when && <span className={metaClass}>{when}</span>}
       </p>

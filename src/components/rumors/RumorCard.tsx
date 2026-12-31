@@ -1,5 +1,5 @@
 import Tag from "@/components/Tag";
-import { formatTimeAgo, formatSourceDisplay } from "@/lib/vibes";
+import { formatTimeAgo, sourceLabel } from "@/lib/vibes";
 import { getSafeExternalUrl } from "@/lib/safe-url";
 import { formatRumorEta, isRumorEtaPast } from "@/lib/rumor-eta";
 import type { PublicRumorRow, RumorClaimType, RumorSourceRef } from "@/hooks/useRumors";
@@ -75,7 +75,7 @@ const RumorCard = ({ rumor, accent, modelName }: RumorCardProps) => {
   const nameNotes = rumorNameNotes(rumor.model_slug, rumor.version_label, rumor.codename);
 
   const platforms = Array.from(
-    new Set((rumor.representative_sources ?? []).map((s) => formatSourceDisplay(s.platform).label)),
+    new Set((rumor.representative_sources ?? []).map((s) => sourceLabel(s.platform))),
   );
   const platformCount = Math.max(rumor.platform_count ?? 0, platforms.length);
 
@@ -151,7 +151,7 @@ const RumorCard = ({ rumor, accent, modelName }: RumorCardProps) => {
           <ul className="mt-2 flex flex-wrap gap-2">
             {sources.map((s) => {
               const href = getSafeExternalUrl(s.url);
-              const platform = formatSourceDisplay(s.platform).label;
+              const platform = sourceLabel(s.platform);
               const handle = s.handle ? `@${s.handle}` : platform;
               const when = s.posted_at ? formatTimeAgo(s.posted_at) : null;
               const title = [
