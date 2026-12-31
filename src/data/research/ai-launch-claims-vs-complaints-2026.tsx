@@ -29,6 +29,7 @@ const GPT_6_SOL_URL = "https://openai.com/index/introducing-gpt-6-sol-and-luna/"
 const GPT_62_URL = "https://openai.com/index/introducing-gpt-6-2-astra-sol/";
 const GPT_55_INSTANT_URL = "https://openai.com/index/gpt-5-5-instant/";
 const REDDIT_STUDY_URL = "https://arxiv.org/abs/2608.24654";
+const SCRIPTS_URL = "https://github.com/dkships/llm-moods/tree/main/scripts/launch-claims-2026";
 const TRACK_HN_URL = "https://track-hacker-news.com/reports/llm-launches";
 
 const MUTED = "hsl(var(--muted-foreground) / 0.55)";
@@ -458,7 +459,7 @@ const LaunchClaimsBody = () => (
       <a href={`${DATA_DIR}/reactions.csv`}>comment links</a> with both graders' labels, the{" "}
       <a href={`${DATA_DIR}/trust-complaints.csv`}>127 trust complaints</a> and the{" "}
       <a href={`${DATA_DIR}/other-sites.csv`}>counts from other sites</a>, or{" "}
-      <ExternalLink href="https://github.com/dkships/llm-moods">see the site's code on GitHub</ExternalLink>.
+      <ExternalLink href={SCRIPTS_URL}>see the analysis scripts on GitHub</ExternalLink>.
     </p>
 
     <AuthorBio />
