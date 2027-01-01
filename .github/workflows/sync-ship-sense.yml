@@ -53,7 +53,10 @@ jobs:
       - run: npm ci
 
       - name: Sync snapshot from ship-sense
-        run: npm run sync:shipsense -- --summary "$RUNNER_TEMP/summary.json"
+        run: |
+          npm run sync:shipsense -- --summary "$RUNNER_TEMP/summary.json"
+          # Product judgment is one of Home's Top models rows.
+          npx tsx scripts/sync-rankings-snapshot.ts --teaser-only
 
       - name: Classify the change
         id: change
@@ -94,6 +97,7 @@ jobs:
           path: |
             src/data/ship-sense-snapshot.ts
             src/data/ship-sense-teaser.ts
+            src/data/rankings-teaser.ts
             public/benchmark/og.png
           if-no-files-found: error
           retention-days: 7
@@ -122,12 +126,12 @@ jobs:
         run: |
           set -euo pipefail
           # Copy by name, so nothing else in the artifact can reach the commit.
-          for file in src/data/ship-sense-snapshot.ts src/data/ship-sense-teaser.ts public/benchmark/og.png; do
+          for file in src/data/ship-sense-snapshot.ts src/data/ship-sense-teaser.ts src/data/rankings-teaser.ts public/benchmark/og.png; do
             cp "$RUNNER_TEMP/snapshot/$file" "$file"
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A src/data/ship-sense-snapshot.ts src/data/ship-sense-teaser.ts public/benchmark/og.png
+          git add -A src/data/ship-sense-snapshot.ts src/data/ship-sense-teaser.ts src/data/rankings-teaser.ts public/benchmark/og.png
           if git diff --cached --quiet; then
             echo "main already has this snapshot"
             exit 0
