@@ -13,7 +13,7 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 | Charts | In-house SVG (`src/components/LineChart.tsx`) |
 | State | TanStack React Query 5 |
 | Backend | Supabase (PostgreSQL + Edge Functions) |
-| Edge Functions | 19 Deno functions (6 active scrapers + utilities) |
+| Edge Functions | 21 Deno functions (6 active scrapers + utilities) |
 | Sentiment AI | GPT-6.1 Sol via OpenAI Chat Completions; provider pluggable via `CLASSIFIER_MODEL` (claude-*/gpt-*/else Gemini) |
 
 ## Key Routes
@@ -22,6 +22,7 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 - `/dashboard` — All models with scores against their usual level, chatter feed
 - `/model/:slug` — Model detail (history chart, complaint/source breakdown, posts, vendor events overlay, recent-incident card, official status card with anomaly correlation, surface-tagged recent posts)
 - `/compare` — Side-by-side two-model comparison (score, 30-day trend, complaints, sentiment mix, recent chatter)
+- `/rankings` — "Top models" in the nav (2027-01-01): which model to pick for five jobs, a table of current models, and score against price. Live data through `get_public_ranking_boards()`, with a committed snapshot behind it
 - `/research` — Research index (long-form articles index)
 - `/research/:slug` — Research article (live embedded charts via `chart-model` markdown sentinel; first article ships with CSV download + Dataset JSON-LD)
 - `/benchmark` — Ship Sense benchmark leaderboard (static snapshot from github.com/dkships/ship-sense; regenerate via `npm run sync:shipsense` after each official run)
@@ -37,6 +38,8 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 | `models` | Tracked LLM models (slug, name, accent_color) |
 | `scraped_posts` | Raw posts with sentiment + complaint classification + translation |
 | `vibes_scores` | Aggregated daily/hourly scores (0-100) |
+| `ranking_boards` | One row per benchmark source or price list for Top models, rewritten daily by `sync-model-rankings` (2027-01-01) |
+| `model_versions` / `version_sentiment` | Release names to look for in posts; the daily count of sentiment per version (2027-01-01) |
 | `model_keywords` | Keyword → model matching for scrapers (incl. upcoming-version + codename rows for the rumors radar) |
 | `scraper_config` | Runtime scraper settings (subreddits, etc.) |
 | `scraper_runs` | Audit log per scraper execution |
@@ -48,9 +51,9 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 
 `classification_queue` and `api_quota_usage` (+ `claim_api_quota`) were dropped 2026-08-22 — dead since May.
 
-`scraped_posts` also carries `rumor_checked_at` / `rumor_data` (rumor-extraction state).
+`scraped_posts` also carries `rumor_checked_at` / `rumor_data` (rumor-extraction state) and `topic` / `topic_version` / `topic_attempts` (written by `label-topics`, 2027-01-01).
 
-**RPC Functions:** `get_landing_vibes()` (headline skips a thin current day since 2026-09-20), `get_complaint_breakdown()`, `get_source_breakdown()`, `get_trending_complaints()`, `get_public_rumors()`, `get_public_vendor_incidents()` (public read), `get_rumor_candidates()` (service-role only)
+**RPC Functions:** `get_landing_vibes()` (headline skips a thin current day since 2026-09-20), `get_complaint_breakdown()`, `get_source_breakdown()`, `get_trending_complaints()`, `get_public_rumors()`, `get_public_vendor_incidents()`, `get_public_ranking_boards()`, `get_public_topic_breakdown()`, `get_public_version_sentiment()` (public read), `get_rumor_candidates()` (service-role only)
 
 ## Cron architecture (May 2026)
 
@@ -70,6 +73,9 @@ The pipeline runs as independent pg_cron rows, each within its own 400 s edge-fu
 | `drain-classification-queue-2min` | `*/2 * * * *` | every 2 min | `drain-classification-queue` (body: `limit=200`, `batch_size=20` → 10 classifier calls/pass) |
 | `aggregate-vibes-q30` | `20,50 * * * *` | every 30 min, offset | `aggregate-vibes` (refreshes last 7 days; `queued_posts` heals as drain catches up, `failed_posts` only via `reclassify-posts?mode=reset_failed`) |
 | `pipeline-watchdog-1h` | `17 * * * *` | hourly at :17 | `pipeline-watchdog` |
+| `label-topics-10min` | `7-59/10 * * * *` | every 10 min | `label-topics` (one topic per positive or negative post; never touches sentiment or scores) |
+| `sync-model-rankings-daily` | `40 9 * * *` | 01:40 PT | `sync-model-rankings` (Epoch, Arena, LiveBench and models.dev into `ranking_boards`) |
+| `refresh-version-sentiment-daily` | `25 13 * * *` | 05:25 PT | SQL only: `refresh_version_sentiment()` |
 | `cleanup-stuck-scraper-runs` | `*/30 * * * *` | every 30 min | (SQL only — marks runs >30 min as failed) |
 | `cleanup-old-posts-weekly` | `0 8 * * 0` | Sun 01:00 PT | `cleanup-old-posts` |
 | `aggregate-rumors-hourly` | `40 * * * *` | hourly at :40 | `aggregate-rumors` (rumors radar; hourly fast lane since `20260711210000_rumor_discovery_fast_lane.sql` — replaced the 2×/day `aggregate-rumors-2x` row) |

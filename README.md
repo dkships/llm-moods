@@ -20,10 +20,11 @@ LLM Vibes collects posts from those five sources, labels the sentiment of each o
 
 ## Features
 
-- Dashboard with the latest score, trend, and top complaint for each of the 4 models
-- Model pages with a 30-day chart that marks launches and incidents, plus official status and a source breakdown
-- Side-by-side comparison of any two models
-- 12 complaint categories: lazy responses, hallucinations, refusals, coding quality, speed, general drop, pricing/value, censorship, context window, API reliability, multimodal quality, reasoning
+- Dashboard with the latest score, top complaint, and most common topics for each of the 4 models
+- Top models page: which model leads each of five jobs in public tests, which ones are too close to call, and the score you get at each price
+- Model pages that compare the past week with the four before it and show what people like and dislike, sentiment by version, and official incidents
+- Side-by-side comparison of any two models on sentiment, tests and price
+- One plain topic for each positive or negative post: 14 complaints, such as refused requests, bad code and usage limits, and 10 kinds of praise
 - Rumors page for unreleased models, with sources and unconfirmed community launch estimates
 - Research articles with charts, many with a CSV download
 - Keyword matching and an LLM relevance check to filter out off-topic posts
@@ -83,7 +84,7 @@ src/
 └── integrations/   # Supabase client config (auto-generated types)
 
 supabase/
-├── functions/      # 19 Deno edge functions (6 active scrapers + utilities)
+├── functions/      # 21 Deno edge functions (6 active scrapers + utilities)
 └── migrations/     # Database schema migrations
 ```
 

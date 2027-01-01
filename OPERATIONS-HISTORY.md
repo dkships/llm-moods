@@ -4,6 +4,49 @@ Historical audit records and one-time investigations. Not operating instructions
 the live rules live in `CLAUDE.md`. Read this when you need the provenance of a number
 or a past decision.
 
+## 2027-01-01: Top models, topics, sentiment by version, and a source check
+
+What changed for readers: a Top models page (`/rankings`), one plain topic per post in place of the old complaint categories, sentiment by model version, and a weekly comparison next to the daily score.
+
+### Topics: the first wording failed its check, the second passed a different one
+
+An audit of 700 posts found 30% of the last 30 days' complaints filed under `other`, which the site dropped without saying so. Five reasons people give had no category at all: tone, a better rival, privacy and company trust, acting without permission, and ignoring the request. Refusals and censorship were one complaint split in two (43 of 45 sampled posts). So topics are now a second, separate question, asked after sentiment.
+
+The bar was set beforehand: 78% agreement with 590 hand labels, and 70% for each topic with ten or more posts. The labels were made by an Opus agent, not by a person.
+
+| | Agreement with the hand labels |
+|---|---|
+| First wording, all 590 | 75.9% (448), seven topics under 70%. **Failed** |
+| First wording, tuning half (294) | 77.2% |
+| New wording, tuning half | 81.3% (81.6% at medium effort, so low was kept) |
+| First wording, other half (296) | 74.7% |
+| New wording, other half | 75.3% |
+
+The gain on the tuning half did not carry over, so 78% was out of reach by rewording. Two more agents then read the 296 posts blind. The three readers agreed with each other on 78.4%, 74.0% and 79.4% of them, 77.3% on average: the bar had been about as high as the readers themselves reach. A second rule was written down before their labels came back: within 3 points of the readers' own agreement, and no topic's share off by more than 5 points against their majority.
+
+| | Mean agreement with the three readers | Largest share error |
+|---|---|---|
+| First wording | 74.3% | 9.3 points ("Helps with life and work" too low). Failed |
+| New wording | 74.5% | 4.7 points. Passed |
+
+Read it as: good for which topics are common, not for a one-point difference between two of them. The pairs that blur most are "Doesn't do what you ask" with "Acts without permission", and "Another AI is better" with no reason. All readers were AI models; human labels would be a better check.
+
+### Sentiment labels: no change
+
+A blind audit of 320 labels held up at 94% after a full read (95% interval 92 to 97), and one positive or negative label in 273 pointed the wrong way. GPT-6.1 Sol stays.
+
+### Sources
+
+- r/OpenAI dropped. Since the 2026-12-21 classifier change 52 of 203 posts were relevant (25.6%, 95% range 20 to 32), under its 30% rule.
+- Four Gemini keywords added for the current model names, estimated to move Gemini's usual score by about +1.4. Grok keywords wait for a re-measure around January 10, so they don't blur the Grok 5 launch.
+- Relevance fell on four of five sources when GPT-6.1 Sol replaced 6.2, because 6.2 kept 14 to 16 wrong posts per 300 and 6.1 keeps 4 to 7. Judge a source only on posts since 2026-12-21.
+- Apify store survey: no actor is proven better than the two in use. None was run.
+- Not changed: every tweet counts at 0.6 weight because `scrape-twitter` marks it `title_only`, a factor meant for headlines without a body. Full weight would move the usual score by +0.3 ChatGPT, +0.5 Claude, +1.6 Gemini and +2.6 Grok.
+
+### Top models
+
+Six boards are read once a day: Epoch Capabilities Index, three Arena boards, LiveBench's coding suite and models.dev prices. Ship Sense joins from its own snapshot. Nothing is blended into one number. A lead is called only when it is larger than the two margins of error combined; for Ship Sense, when its paired tests rule the other model out as number 1. LiveBench gives no margin, so it never names a leader. Artificial Analysis, Terminal-Bench, ARC Prize, Vals and Scale are linked, not copied: their terms don't allow it, or no data licence was found. Terminal-Bench has an openly licensed folder, but it held 39 of the live board's 76 rows.
+
 ## 2026-12-31 (later): time limits on scraper requests
 
 The Apify and Hacker News requests had no time limit. A stalled one would hold the scraper until the platform killed it at 400 s, and a paid Apify run would be neither aborted nor recorded in the ledger. No run is known to have failed this way.
