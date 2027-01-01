@@ -61,6 +61,10 @@ A tweet's stored text is the whole post: 315 characters on average, against 190 
 
 The source was reviewed and kept: about 12 requests a day, no replacement was found, and dropping it would break comparison with every earlier score. Without it the average daily score over the 28 days to December 31 is 19.6 points lower for Grok, 12.6 for Gemini, 7.5 for ChatGPT and 4.4 for Claude. The rebuilt scores match the published 28-day averages to one decimal for all four models. The method article now gives these figures.
 
+### Scheduler token
+
+Thirteen cron rows held the scheduler token as text, so any query that read `cron.job` printed it. They now read `public.scheduler_tokens` when they run (`20270101220000`), and after a scheduled call had answered 200 that way, the token was replaced (`20270101221000`). The drain was refused once, two minutes later, while it still had the old token in memory; the next call worked.
+
 ### Top models
 
 Six boards are read once a day: Epoch Capabilities Index, three Arena boards, LiveBench's coding suite and models.dev prices. Ship Sense joins from its own snapshot. Nothing is blended into one number. A lead is called only when it is larger than the two margins of error combined; for Ship Sense, when its paired tests rule the other model out as number 1. LiveBench gives no margin, so it never names a leader. Artificial Analysis, Terminal-Bench, ARC Prize, Vals and Scale are linked, not copied: their terms don't allow it, or no data licence was found. Terminal-Bench has an openly licensed folder, but it held 39 of the live board's 76 rows.
