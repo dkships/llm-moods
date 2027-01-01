@@ -22,6 +22,12 @@ const BoardHeader = () => (
   </div>
 );
 
+const BoardNote = () => (
+  <p className="mt-3 text-meta text-text-tertiary">
+    Usual is a model's average over the previous {USUAL_SCORE_DAYS} days. The grey bar runs from there to its latest score.
+  </p>
+);
+
 interface BoardRowProps {
   model: ModelWithVibes;
   onHover: (slug: string, id: string) => void;
@@ -94,9 +100,7 @@ const ScoreBoard = ({ models, onHover }: ScoreBoardProps) => {
           <BoardRow key={model.id} model={model} onHover={onHover} />
         ))}
       </ol>
-      <p className="mt-3 text-meta text-text-tertiary">
-        Usual is a model's average over the previous {USUAL_SCORE_DAYS} days. The grey bar runs from there to its latest score.
-      </p>
+      <BoardNote />
     </div>
   );
 };
@@ -123,7 +127,7 @@ export const ScoreBoardSkeleton = () => (
         </div>
       ))}
     </div>
-    <Shimmer className="mt-3 h-5 w-72 max-w-full" />
+    <BoardNote />
   </div>
 );
 
