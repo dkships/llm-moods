@@ -9,7 +9,7 @@ import {
 } from "../_shared/score-refresh.ts";
 import { getPacificDayWindow } from "../_shared/vibes-scoring.ts";
 
-const CODE_VERSION = "2026-12-21.1";
+const CODE_VERSION = "2027-01-01.1";
 
 // Cron currently calls this function with the public anon JWT. Keep handler
 // auth compatible with pg_cron and use service-role credentials only from env.
