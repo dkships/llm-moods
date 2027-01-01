@@ -55,7 +55,7 @@ export const TOPICS_BY_SENTIMENT: Record<TopicSentiment, readonly string[]> = {
 export const TOPIC_MODEL = "gpt-6.1-sol";
 
 // Stored on every labelled row. Change the date with the prompt or the keys.
-const TOPIC_PROMPT_DATE = "2027-01-01";
+const TOPIC_PROMPT_DATE = "2027-01-01.2";
 export const TOPIC_VERSION = `topics-${TOPIC_MODEL}-${TOPIC_PROMPT_DATE}`;
 
 const MODEL_NAMES = `Names: Claude = Opus, Sonnet, Haiku, Fable, Claude Code, Anthropic. ChatGPT = GPT, Astra, Sol, Luna, Codex, OpenAI. Gemini = Neon, Flash, Helium, Antigravity, Google. Grok = Imagine, Grok Bot, Grok Build, xAI. Any AI that is not the target is a rival.`;
@@ -69,29 +69,31 @@ ${MODEL_NAMES}
 
 Topics and their test:
 - refuses: it declines, filters, warns, moderates or bans. Any safety block, on text, code or images.
-- bad_code: code, an app or a site it made is buggy, bloated, ugly or hard to maintain.
-- images_voice: the fault is in a picture, video, song or voice that it made, edited or heard.
+- bad_code: any fault in coding work. Code, an app or a site it made is buggy, bloated, ugly or hard to maintain, or it is weak at debugging, reviewing or finishing a coding job.
+- images_voice: anything wrong with pictures, video, songs or voice: bad results, fewer of them, or a voice chat that breaks.
 - tone: how it writes or talks. Flattery, lecturing, coldness, bias, clichés, wordiness, "sounds like AI".
-- rival_better: the author prefers or moves to a rival and names no fault of the target.
-- acts_alone: it changed, deleted, ran, sent, opened or sabotaged something that nobody approved.
-- weak_thinking: bad logic, no common sense, or it cannot solve the task. Not code.
-- got_worse: it was better before, or was secretly downgraded, and no other fault is named.
-- wrong_answers: it states something false, invents facts or sources, or claims work that it did not do.
+- rival_better: the author names a rival that is better or that they moved to, and names no fault of the target.
+- acts_alone: it changed, deleted, ran, sent or opened something that nobody approved, or worked against its user: sabotage, hidden motives, misaligned.
+- weak_thinking: bad logic, no common sense or poor understanding, shown in a task or an answer outside coding.
+- got_worse: it was better before, has gone bad lately, or was secretly downgraded, and no exact fault is named. "Stupid right now" and "sucks again" belong here.
+- wrong_answers: it gets facts, numbers or instructions wrong, invents sources, or claims work that it did not do.
 - ignores_request: the request was clear, and it did something else, added extras or left parts out.
-- privacy_company: about data, spying, or what the company did or decided, not about an answer.
+- privacy_company: about data, spying, trust, or a fault in what the company did, decided or stands for, not about an answer.
 - limits_price: usage runs out too soon, or it costs too much.
-- forgets: it loses the thread, hits the chat length, or mixes in old chats.
+- forgets: it loses the thread, drifts from earlier instructions in a long chat, hits the chat length, or mixes in old content.
 - slow_broken: lag, hangs, loops, errors, garbled or repeated output.
-- no_reason: the author dislikes or distrusts it and does not say why.
-- not_about_model: the complaint is about something else, or the target is only mentioned.
+- no_reason: the author dislikes, distrusts or quits it, or says that it "sucks", and gives no exact fault.
+- not_about_model: the author holds nothing against the target itself. The anger is at people, another product or AI in general, or the target is only part of a story, a joke or a link.
 
 Tie-breaks:
 1. A named fault beats got_worse, rival_better and no_reason. "It went downhill, now it blocks everything" is refuses.
 2. Several faults: take the one the post is mostly about. If equal, the first one named.
 3. An action nobody approved is acts_alone. A wrong response to what was asked is ignores_request.
 4. A picture it will not make is refuses. A picture it made badly is images_voice.
-5. A false statement is wrong_answers. Bad reasoning is weak_thinking. Bad code is bad_code.
+5. A false statement is wrong_answers. Bad reasoning is weak_thinking. Anything about code is bad_code, even when the author calls it dumb.
 6. A rival's strength is not a fault of the target, and a rival's fault never counts against the target.
+7. Wanting to leave, or asking for an alternative, without naming a better one is no_reason.
+8. A block or a ban is refuses, even when the author blames the company for it.
 
 ${OUTPUT_RULES}`;
 
@@ -100,14 +102,14 @@ const PRAISE_PROMPT = `Every post below is POSITIVE about its target AI model. T
 ${MODEL_NAMES}
 
 Topics and their test:
-- builds: it made or fixed something that runs (an app, a game, a site, a script), or it is praised for coding.
-- daily_help: a real task at home, school or work that it helped with, or the time and effort it saves.
-- clear_answers: praise for its facts, research, explanations, or for what the author learned.
+- builds: it made, designed or fixed something (an app, a game, a site, a script, a part), or it is praised for coding.
+- daily_help: a real task at home, school or work that it helped with, or it saves time or effort or makes life easier, even with no task named.
+- clear_answers: praise for its facts, accuracy, research or explanations, or for what the author learned.
 - creative: praise for its writing style, stories, lyrics, jokes, taste or ideas.
 - good_company: praise for its personality, warmth, honesty or fairness, or because it knows the author.
 - images_voice: praise for pictures, video, music or voice that it made or heard.
-- beats_rivals: the author prefers it or moves to it over a rival and gives no other reason.
-- works_alone: it finishes long jobs, or stays careful, without being watched.
+- beats_rivals: the author prefers it or moves to it over a named rival and praises nothing else about it.
+- works_alone: the point of the post is that it finishes long jobs, or stays careful, without being watched.
 - fast_value: praise for its speed, price, limits or free use.
 - got_better: the point of the post is that it improved on its own past.
 - no_reason: the author likes it and does not say why.
@@ -116,9 +118,9 @@ Topics and their test:
 Tie-breaks:
 1. A named reason beats beats_rivals and no_reason. "Dropped the other one, this finds better sources" is clear_answers.
 2. Several reasons: take the one the post is mostly about. If equal, the first one named.
-3. Praise of a rival is not praise of the target. If only a rival is praised, answer not_about_model.
-4. General words such as "great", "helpful" or "best app" are no_reason unless the post names a task or a strength.
-5. Something that runs is builds. A long run without supervision is works_alone, whatever it built.
+3. Praise of a rival is not praise of the target. If only a rival is praised, answer not_about_model. A rival's fault, such as its price, is not praise of the target's.
+4. General words such as "great", "helpful", "works for me" or "best app" are no_reason unless the post names a task or a strength.
+5. Something that was built is builds. It is works_alone only when the post is about how long or how safely it ran unwatched.
 6. Words and ideas are creative. Pictures and sound are images_voice.
 
 ${OUTPUT_RULES}`;

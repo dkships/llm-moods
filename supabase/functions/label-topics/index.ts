@@ -39,7 +39,7 @@ import { corsHeaders, logToErrorLog } from "../_shared/utils.ts";
 const SOURCE = "label-topics";
 // Deploy check: bump with this file or a _shared import, then read it back from
 // a dry_run call after the redeploy.
-const CODE_VERSION = "2027-01-01.4";
+const CODE_VERSION = "2027-01-01.5";
 
 // The panels read 28 days; older posts are never labelled.
 const LABEL_WINDOW_DAYS = 30;
