@@ -94,6 +94,33 @@ export type FlexFallback = "auto" | "defer";
 export const FLEX_UNAVAILABLE = "flex_unavailable";
 const FLEX_DEFER_RETRY_MS = 4 * 60 * 1000;
 
+// Why OpenAI turned a flex request away.
+//
+//   capacity  429, unbilled, worth another flex try later. OpenAI's guide calls
+//             it flex_unavailable; the API still sent resource_unavailable on
+//             2026-12-31
+//   rejected  400 on the tier itself, so only another tier helps. gpt-6.2-sol
+//             answers this way, and OpenAI is winding flex down for the rest
+export type FlexRefusal = "capacity" | "rejected";
+const FLEX_CAPACITY_CODE = /resource_unavailable|flex_unavailable/i;
+const FLEX_REJECTED_HINT = /service_tier|\bflex\b|completion_window/i;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_TOO_MANY_REQUESTS = 429;
+
+export async function flexRefusal(res: Response): Promise<FlexRefusal | null> {
+  if (res.status !== HTTP_TOO_MANY_REQUESTS && res.status !== HTTP_BAD_REQUEST) {
+    return null;
+  }
+
+  // A copy, so the caller can still read the error it logs. A body that drops
+  // halfway says nothing about flex, so the caller's usual path handles it.
+  const body = await res.clone().text().catch(() => "");
+  if (res.status === HTTP_TOO_MANY_REQUESTS) {
+    return FLEX_CAPACITY_CODE.test(body) ? "capacity" : null;
+  }
+  return FLEX_REJECTED_HINT.test(body) ? "rejected" : null;
+}
+
 export interface ClassifyOptions {
   model?: string;
   onUsage?: (sample: UsageSample) => void | Promise<void>;
@@ -845,12 +872,19 @@ async function fetchOpenAi(
 
     if (res.ok) return res;
 
+    const refusal = tier === "flex" ? await flexRefusal(res) : null;
+    if (refusal === "rejected") {
+      const details = await readGeminiFailure(res);
+      if (logError) await logError(`OpenAI rejected the flex tier (${details.reason}); retrying with service_tier=auto`, "classify-flex-rejected");
+      tier = "auto";
+      continue;
+    }
+
     if (res.status === 429) {
       const details = await readGeminiFailure(res);
-      // Flex capacity exhaustion is a 429 with type/code "resource_unavailable"
-      // (not billed). Fall back to standard priority for this request instead
-      // of deferring the batch on the quota path.
-      if (tier === "flex" && /resource_unavailable/i.test(details.reason)) {
+      // Flex capacity exhaustion is not billed. Fall back to standard priority
+      // for this request instead of deferring the batch on the quota path.
+      if (refusal === "capacity") {
         if (options.flexFallback === "defer") {
           if (logError) await logError(`OpenAI flex capacity unavailable; deferring batch for a later flex retry`, "classify-flex-deferred");
           return makeSkippedResult("quota_deferred", FLEX_UNAVAILABLE, {

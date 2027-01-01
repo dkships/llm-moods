@@ -136,6 +136,11 @@ function retryAt(result: ClassifyResult, attempts: number, now: Date): string {
   return new Date(now.getTime() + retryAfterMs).toISOString();
 }
 
+// A topic is the reason behind one sentiment, so a new sentiment clears it and
+// label-topics asks again. Needs the columns of 20270101211000_post_topics.sql:
+// without them PostgREST rejects the whole update.
+const NO_TOPIC = { topic: null, topic_version: null, topic_attempts: null };
+
 export function buildClassificationStateUpdate(
   row: Pick<PendingModelMentionRow, "classification_attempts">,
   result: ClassifyResult,
@@ -175,6 +180,7 @@ export function buildClassificationStateUpdate(
       confidence: 0,
       original_language: result.language ?? null,
       translated_content: result.english_translation ?? null,
+      ...NO_TOPIC,
     };
   }
 
@@ -191,6 +197,7 @@ export function buildClassificationStateUpdate(
     confidence: result.confidence,
     original_language: result.language ?? null,
     translated_content: result.english_translation ?? null,
+    ...NO_TOPIC,
   };
 }
 

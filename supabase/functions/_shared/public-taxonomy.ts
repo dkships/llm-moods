@@ -8,7 +8,6 @@ export const PUBLIC_COMPLAINT_CATEGORIES = [
   "speed",
   "general_drop",
   "pricing_value",
-  "censorship",
   "context_window",
   "api_reliability",
   "multimodal_quality",
@@ -35,12 +34,11 @@ export type PraiseCategory = (typeof PRAISE_CATEGORIES)[number];
 export const PUBLIC_COMPLAINT_LABELS: Record<PublicComplaintCategory, string> = {
   lazy_responses: "Lazy responses",
   hallucinations: "Hallucinations",
-  refusals: "Refusals",
+  refusals: "Refuses or blocks requests",
   coding_quality: "Coding quality",
   speed: "Speed",
-  general_drop: "General drop",
+  general_drop: "Got worse lately",
   pricing_value: "Pricing / value",
-  censorship: "Censorship",
   context_window: "Context window",
   api_reliability: "API reliability",
   multimodal_quality: "Multimodal quality",
@@ -49,6 +47,9 @@ export const PUBLIC_COMPLAINT_LABELS: Record<PublicComplaintCategory, string> = 
 
 const PUBLIC_COMPLAINT_ALIASES: Record<string, PublicComplaintCategory> = {
   reliability: "api_reliability",
+  // The classifier's word for a refusal by a safety filter. To a reader it is
+  // the same complaint, so both count as one.
+  censorship: "refusals",
 };
 
 const sentimentSet = new Set<string>(VALID_SENTIMENTS);

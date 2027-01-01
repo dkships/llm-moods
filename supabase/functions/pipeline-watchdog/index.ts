@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { RANKING_SOURCES } from "../_shared/model-rankings.ts";
 import {
   internalOnlyResponse,
   isInternalServiceRequest,
@@ -9,12 +10,13 @@ import {
 import { corsHeaders, logToErrorLog } from "../_shared/utils.ts";
 import { findVolumeCollapses, type VolumeRun } from "../_shared/volume-check.ts";
 
-// Hourly watchdog. Reports queue backlog, scraper staleness, and aggregation
-// lag to error_log so operators see alerts without polling dashboards.
+// Hourly watchdog. Reports queue backlog, scraper staleness, aggregation lag,
+// stale ranking boards and missing topic labels to error_log so operators see
+// alerts without polling dashboards.
 
 // Returned in the response summary: the only external check that a deploy
 // shipped this file and not a stale bundle.
-const CODE_VERSION = "2026-12-10.1";
+const CODE_VERSION = "2027-01-01.1";
 const SOURCE = "pipeline-watchdog";
 
 const QUEUE_BACKLOG_WARN = 500;
@@ -53,7 +55,74 @@ const RUNS_LOOKBACK_HOURS = 72;
 const VOLUME_LOOKBACK_DAYS = 14;
 const VOLUME_RUNS_LIMIT = 1000;
 
+// sync-model-rankings runs once a day: 48 h is one missed day, past 50 h is two.
+const BOARD_STALE_HOURS = 50;
+// label-topics reads the queue every ten minutes, so a post that waits a day
+// means the labeller has stopped or is falling behind.
+const TOPIC_GRACE_HOURS = 24;
+const TOPIC_BACKLOG_WARN = 300;
+// What the topic panels show, and the posts label-topics takes.
+const TOPIC_WINDOW_DAYS = 28;
+
+const HOUR_MS = 60 * 60 * 1000;
+
 interface Alert { level: "warn" | "error"; message: string; context: Record<string, unknown>; }
+
+// The next two checks report a failed read as an alert instead of throwing:
+// alerts are written at the end, so a throw here would lose the earlier ones.
+
+// Ranking boards that stopped refreshing. The site keeps showing the old row.
+async function checkRankingBoards(supabase: any, now: number): Promise<Alert[]> {
+  const { data, error } = await supabase.from("ranking_boards").select("board, fetched_at");
+  if (error) {
+    return [{ level: "error", message: `ranking_boards read failed: ${error.message}`, context: {} }];
+  }
+
+  const fetchedAt = new Map<string, string | null>(
+    (data ?? []).map((row: { board: string; fetched_at: string | null }) => [row.board, row.fetched_at]),
+  );
+  const stale = RANKING_SOURCES.flatMap((board) => {
+    const last = fetchedAt.get(board);
+    if (!last) {
+      return [`${board} (never)`];
+    }
+    const ageHours = (now - new Date(last).getTime()) / HOUR_MS;
+    return ageHours > BOARD_STALE_HOURS ? [`${board} (${Math.round(ageHours)} h)`] : [];
+  });
+  if (stale.length === 0) {
+    return [];
+  }
+  return [{
+    level: "warn",
+    message: `Ranking boards not refreshed in ${BOARD_STALE_HOURS} h: ${stale.join(", ")}`,
+    context: { stale, reason: "see ranking_boards.last_error" },
+  }];
+}
+
+// Positive and negative posts that still have no topic a day later.
+async function checkTopicBacklog(supabase: any, now: number): Promise<Alert[]> {
+  const { count, error } = await supabase
+    .from("scraped_posts")
+    .select("id", { count: "exact", head: true })
+    .is("topic", null)
+    .eq("classification_status", "classified")
+    .in("sentiment", ["positive", "negative"])
+    .gte("posted_at", new Date(now - TOPIC_WINDOW_DAYS * 24 * HOUR_MS).toISOString())
+    .lt("posted_at", new Date(now - TOPIC_GRACE_HOURS * HOUR_MS).toISOString());
+  if (error) {
+    return [{ level: "error", message: `Topic backlog read failed: ${error.message}`, context: {} }];
+  }
+
+  const unlabelled = count ?? 0;
+  if (unlabelled <= TOPIC_BACKLOG_WARN) {
+    return [];
+  }
+  return [{
+    level: "warn",
+    message: `Topic labels are behind: ${unlabelled} posts older than ${TOPIC_GRACE_HOURS} h have none`,
+    context: { unlabelled, threshold: TOPIC_BACKLOG_WARN },
+  }];
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -201,6 +270,9 @@ Deno.serve(async (req) => {
         context: { last_score_computed_at: lastScore?.score_computed_at ?? null },
       });
     }
+
+    // 4. Top models page and topic panels
+    alerts.push(...await checkRankingBoards(supabase, now), ...await checkTopicBacklog(supabase, now));
 
     const summary = {
       code_version: CODE_VERSION,

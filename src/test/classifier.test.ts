@@ -226,6 +226,28 @@ describe("model mention classification state", () => {
       last_classification_error: "minute_limit",
     });
     expect(update.next_classification_at).toBe("2026-05-08T16:00:30.000Z");
+    // Nothing was decided, so the old labels stay until something is.
+    expect(update).not.toHaveProperty("topic");
+  });
+
+  // The topic belongs to the old sentiment. Left in place it would show a
+  // complaint topic under praise, and label-topics skips rows that have one.
+  it.each(["classified", "irrelevant"] as const)("clears the topic when a mention becomes %s", (status) => {
+    const update = buildClassificationStateUpdate(
+      { classification_attempts: 1 },
+      {
+        relevant: status === "classified",
+        sentiment: status === "classified" ? "positive" : null,
+        complaint_category: null,
+        praise_category: null,
+        confidence: 0.9,
+        status,
+        error: null,
+      },
+      { now },
+    );
+
+    expect(update).toMatchObject({ classification_status: status, topic: null, topic_version: null, topic_attempts: null });
   });
 });
 
@@ -617,6 +639,88 @@ describe("free-Gemini spillover", () => {
 
       expect(bodies.map((b) => b.service_tier)).toEqual(["flex", "auto"]);
       expect(summary.classified).toBe(2);
+    });
+
+    // OpenAI's flex guide now names the capacity error flex_unavailable; the API
+    // still sent resource_unavailable on 2026-12-31. Both must be recognised.
+    it.each(["resource_unavailable", "flex_unavailable"])("treats a 429 coded %s as missing flex capacity", async (code) => {
+      stubOpenAiEnv();
+      const bodies: Record<string, unknown>[] = [];
+      vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return bodies.length === 1
+          ? new Response(JSON.stringify({ error: { type: code, code, message: "Try again later." } }), { status: 429 })
+          : okReply();
+      }));
+
+      const results = await classifyTexts(["a", "b"], "ok", 20, vi.fn(async () => {}), { model: "gpt-6.1-sol" });
+
+      expect(bodies.map((b) => b.service_tier)).toEqual(["flex", "auto"]);
+      expect(results.every((r) => r.status === "classified")).toBe(true);
+    });
+
+    // Reading the error must not throw: the batch would count as a classifier
+    // error and go to the weaker spillover model.
+    it("still defers a 429 whose body drops halfway", async () => {
+      stubOpenAiEnv();
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(
+        new ReadableStream({ start: (stream) => stream.error(new Error("connection reset")) }),
+        { status: 429 },
+      )));
+
+      const [result] = await classifyTexts(["a"], "ok", 20, vi.fn(async () => {}), { model: "gpt-6.1-sol", flexFallback: "defer" });
+
+      expect(result.status).toBe("quota_deferred");
+    });
+  });
+
+  // OpenAI is winding flex down. Without a fallback a 400 on the tier sends
+  // every post to the weaker spillover model until someone sets an env var.
+  describe("flex tier rejected", () => {
+    const badRequest = (error: Record<string, unknown>) => new Response(JSON.stringify({ error }), { status: 400 });
+    const okReply = () => new Response(JSON.stringify({
+      service_tier: "default",
+      choices: [{ message: { content: JSON.stringify({ results: [{ post: 1, relevant: false }] }) } }],
+    }), { status: 200 });
+
+    async function classifyAgainst(replies: (() => Response)[]) {
+      const tiers: unknown[] = [];
+      vi.stubGlobal("fetch", vi.fn(async (_url: unknown, init?: RequestInit) => {
+        tiers.push(JSON.parse(String(init?.body)).service_tier);
+        return replies[tiers.length - 1]();
+      }));
+      const logError = vi.fn(async (_msg: string, _ctx?: string) => {});
+      const results = await classifyTexts(["a"], "ok", 20, logError, { model: "gpt-6.1-sol", flexFallback: "defer" });
+      return { tiers, results, contexts: logError.mock.calls.map((call) => call[1]) };
+    }
+
+    it.each([
+      ["names the parameter only", { type: "invalid_request_error", param: "service_tier", message: "Invalid value." }],
+      ["names the tier", { type: "invalid_request_error", message: "Flex processing is no longer available for this model." }],
+      // What gpt-6.2-sol answered on 2026-11-17.
+      ["points to completion windows", { type: "invalid_request_error", message: "use background=true with background_options.completion_window" }],
+    ])("retries once at standard priority and logs it when the 400 %s", async (_label, error) => {
+      const { tiers, results, contexts } = await classifyAgainst([() => badRequest(error), okReply]);
+
+      expect(tiers).toEqual(["flex", "auto"]);
+      expect(results[0].status).toBe("irrelevant");
+      expect(contexts).toContain("classify-flex-rejected");
+    });
+
+    it("gives up when the standard request is rejected too", async () => {
+      const rejected = () => badRequest({ param: "service_tier", message: "Invalid value." });
+      const { tiers, results } = await classifyAgainst([rejected, rejected]);
+
+      expect(tiers).toEqual(["flex", "auto"]);
+      expect(results[0].status).toBe("classifier_error");
+    });
+
+    it("does not repeat a 400 that is about something else", async () => {
+      const { tiers, results } = await classifyAgainst([() => badRequest({ message: "Invalid schema for response_format." })]);
+
+      expect(tiers).toEqual(["flex"]);
+      expect(results[0].status).toBe("classifier_error");
+      expect(results[0].error).toContain("Invalid schema");
     });
   });
 });

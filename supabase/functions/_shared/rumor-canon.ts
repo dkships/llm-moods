@@ -952,7 +952,19 @@ const FAMILY_ALIASES: Record<TrackedFamily, AliasEntry[]> = {
       codename: null,
       aliases: ["grok47"],
       released: true,
-      releasePrompt: "Grok 4.7 and earlier",
+    },
+    {
+      // Launched in beta 2026-12-31; people apply to get in, and there is no
+      // date for general access. Retired because xAI has announced it, as with
+      // Gemini 4 Carbon's preview. It took the place of the rumored Grok 4.8 and
+      // 4.9, whose lower numbers retire them too.
+      key: "grok5",
+      label: "Grok 5",
+      codename: null,
+      aliases: ["grok5", "grok5beta"],
+      released: true,
+      releasePrompt: "Grok 5 (beta) and earlier",
+      releasedOn: "2026-12-31",
     },
   ],
 };

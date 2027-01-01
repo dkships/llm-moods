@@ -22,6 +22,28 @@ export interface VendorEvent {
   title: string;
   url?: string;
   notes?: string;
+  /**
+   * model_launch only: the models that came out, spelled as in
+   * rankings-snapshot.ts ("GPT-6.3 Astra"). Every launch since 2026-09-01 has
+   * them, and each model also needs a row in the model_versions table, added in
+   * a migration (version-sentiment.test.ts checks).
+   */
+  models?: string[];
+  /** model_launch only: who can use them. Needed wherever `models` is set. */
+  access?: ModelAccess;
+}
+
+/** "limited": a closed beta or vetted customers, with no date for anyone else. */
+export type ModelAccess = "open" | "limited";
+
+/** One model's newest launch entry. */
+export interface ModelLaunch {
+  model: string;
+  vendor: Vendor;
+  modelSlug: ModelSlug;
+  /** ISO date YYYY-MM-DD. */
+  launchedOn: string;
+  access: ModelAccess;
 }
 
 export const VENDOR_BY_MODEL: Record<ModelSlug, Vendor> = {
@@ -222,6 +244,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Fable 5.1 launch",
     url: "https://www.macrumors.com/2026/09/01/anthropic-claude-fable-5-1/",
     notes: "API id claude-fable-5-1 went live the same day, alongside the restricted-access Claude Mythos 5.1 sibling.",
+    models: ["Claude Fable 5.1"],
+    access: "open",
   },
   {
     id: "google-gemini-3-8-flash-launch",
@@ -232,6 +256,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 3.8 Flash launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/3-8-flash-and-3-8-flash-cyber/",
     notes: "Third Flash release in six weeks, with a 3.8 Flash Cyber variant. Introductory pricing $0.75 / $3.75 per million tokens.",
+    models: ["Gemini 3.8 Flash"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-astra-launch",
@@ -242,6 +268,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6 Astra launch",
     url: "https://www.cnbc.com/2026/09/03/open-ai-astra-gpt-6-cyber.html",
     notes: "Approved-user rollout September 3, general availability the next day. Computer-use headline feature; API priced at 2.5x GPT-5.6 Sol.",
+    models: ["GPT-6 Astra"],
+    access: "open",
   },
   {
     id: "xai-grok-4-7-launch",
@@ -252,6 +280,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Grok 4.7 launch",
     url: "https://x.ai/news/grok-4-7",
     notes: "Announced on x.ai September 21 as xAI's most capable model for coding and knowledge work; 500k context, same token rates as 4.6. Shipped the same day as an API/Grok.com/Grok Build outage.",
+    models: ["Grok 4.7"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-sol-launch",
@@ -262,6 +292,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6 Sol launch",
     url: "https://siliconangle.com/2026/09/22/anthropic-releases-claude-opus-5-5-and-openai-counters-with-two-cheaper-gpt-6-models/",
     notes: "Shipped alongside GPT-6 Luna, the same day as Opus 5.5. Sol $2/$10 and Luna $0.10/$0.50 per million tokens, half their GPT-5.6 namesakes.",
+    models: ["GPT-6 Sol", "GPT-6 Luna"],
+    access: "open",
   },
   {
     id: "anthropic-opus-5-5-launch",
@@ -272,6 +304,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Opus 5.5 launch",
     url: "https://www.anthropic.com/news/claude-opus-5-5",
     notes: "$4/$20 per million tokens, higher five-hour limits on paid plans, and a saved rate-limit reset. Ships with Fable 5.1-style safeguards; flagged tasks fall back to an older model.",
+    models: ["Claude Opus 5.5"],
+    access: "open",
   },
   {
     id: "anthropic-sonnet-5-5-launch",
@@ -282,6 +316,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Sonnet 5.5 launch",
     url: "https://techcrunch.com/2026/09/28/anthropic-releases-sonnet-5-5-which-it-calls-a-significantly-cheaper-faster-work-partner/",
     notes: "Same $2/$10 per million tokens as Sonnet 5, over 30% faster output and up to 30% less per task. First Sonnet to ship with frontier-style cyber safeguards.",
+    models: ["Claude Sonnet 5.5"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-1-sol-launch",
@@ -292,6 +328,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6.1 Sol launch",
     url: "https://techcrunch.com/2026/09/29/openai-launches-gpt-6-1-sol-says-it-nearly-matches-gpt-6-astra-and-costs-less/",
     notes: "Announced at DevDay a week after GPT-6 Sol. Same $2/$10 per million tokens; OpenAI says it nearly matches GPT-6 Astra at one-fifth of Astra's price.",
+    models: ["GPT-6.1 Sol"],
+    access: "open",
   },
   {
     id: "anthropic-haiku-5-5-launch",
@@ -302,6 +340,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Haiku 5.5 launch",
     url: "https://www.anthropic.com/claude-haiku-5-5",
     notes: "Third Claude 5.5 model in about a month. $0.10/$0.50 per million tokens up to 100k context, about 75% cheaper to run than Haiku 4.5; first Haiku with effort controls.",
+    models: ["Claude Haiku 5.5"],
+    access: "open",
   },
   {
     id: "google-gemini-4-argon-launch",
@@ -312,6 +352,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 4 Argon launch",
     url: "https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud",
     notes: "Google's new flagship, Stable as gemini-4-argon; takes over from the Gemini 3.1 Pro preview. Introductory $2/$10 per million tokens through November 30, then $4/$20.",
+    models: ["Gemini 4 Argon"],
+    access: "open",
   },
   {
     id: "google-gemini-4-carbon-launch",
@@ -322,6 +364,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 4 Carbon launch",
     url: "https://9to5google.com/2026/10/28/gemini-4-carbon-announcement/",
     notes: "Google's strongest model, pitched at autonomous coding and cyber defense. Available first to trusted cyber defenders in the Fairwind program; developer and consumer access has no date yet.",
+    models: ["Gemini 4 Carbon"],
+    access: "limited",
   },
   {
     id: "google-gemini-4-carbon-ga",
@@ -332,6 +376,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 4 Carbon launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/",
     notes: "Now generally available through the API in Google AI Studio and Gemini for business for paying developers and enterprises; rolling out to Google AI Ultra subscribers in other Google products.",
+    models: ["Gemini 4 Carbon"],
+    access: "open",
   },
   {
     id: "google-gemini-4-hydrogen-launch",
@@ -342,6 +388,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 4 Hydrogen launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/",
     notes: "Google's fast Gemini 4 model, generally available as gemini-4-hydrogen and its recommended upgrade from Gemini 3.8 Flash. $1.50/$7.50 per million tokens; thinking level high by default, with a new xhigh level.",
+    models: ["Gemini 4 Hydrogen"],
+    access: "open",
   },
   {
     id: "google-gemini-4-neon-launch",
@@ -352,6 +400,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini 4 Neon launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/",
     notes: "A new Gemini 4 tier between Hydrogen and Carbon, generally available as gemini-4-neon on the paid API tier. $3/$15 per million tokens; thinking level high by default, with xhigh above it.",
+    models: ["Gemini 4 Neon"],
+    access: "open",
   },
   {
     id: "google-gemini-helium-launch",
@@ -362,6 +412,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini Helium launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
     notes: "Succeeds Gemini 4 Hydrogen as Google's fast model, generally available as gemini-helium on the free and paid API tiers. $1.50/$7.50 per million tokens, the same as Hydrogen; Google names it without a \"4\".",
+    models: ["Gemini Helium"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-1-terra-launch",
@@ -372,6 +424,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6.1 Terra launch",
     url: "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
     notes: "Brings back the mid tier GPT-6 skipped, between Sol and Luna. $1/$5 per million tokens, half of GPT-6.1 Sol's price; pitched at visual reasoning, computer use and writing.",
+    models: ["GPT-6.1 Terra"],
+    access: "open",
   },
   {
     id: "anthropic-fable-5-2-launch",
@@ -382,6 +436,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Fable 5.2 launch",
     url: "https://www.anthropic.com/news/claude-fable-and-mythos-5-2",
     notes: "API id claude-fable-5-2, generally available the same day; the Mythos 5.2 sibling is limited to verified programs. $8/$40 per million tokens, 20% below Fable 5.1.",
+    models: ["Claude Fable 5.2"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-2-astra-sol-launch",
@@ -392,6 +448,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6.2 Astra and Sol launch",
     url: "https://openai.com/index/introducing-gpt-6-2-astra-sol",
     notes: "Two models at once, in ChatGPT, Codex and the API the same day. Astra is $8/$40 per million tokens, 20% below GPT-6 Astra; Sol keeps GPT-6.1 Sol's $2/$10. OpenAI says both give better results with fewer output tokens.",
+    models: ["GPT-6.2 Astra", "GPT-6.2 Sol"],
+    access: "open",
   },
   {
     id: "openai-gpt-6-3-astra-launch",
@@ -402,6 +460,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "GPT-6.3 Astra launch",
     url: "https://openai.com/index/introducing-gpt-6-3-astra",
     notes: "Astra alone, with no new Sol, Terra or Luna. Rolling out in ChatGPT and Codex on paid plans and in the API the same day. $8/$40 per million tokens, unchanged from GPT-6.2 Astra.",
+    models: ["GPT-6.3 Astra"],
+    access: "open",
   },
   {
     id: "google-gemini-titanium-launch",
@@ -412,6 +472,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Gemini Titanium launch",
     url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
     notes: "Google's cyber-defense model, open only to vetted partners through the new Fairwind Beacon tier. $6/$30 per million tokens; no date for general access.",
+    models: ["Gemini Titanium"],
+    access: "limited",
   },
   {
     id: "anthropic-opus-5-6-launch",
@@ -422,6 +484,8 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Opus 5.6 launch",
     url: "https://www.anthropic.com/news/claude-opus-5-6",
     notes: "$4/$20 per million tokens, same as Opus 5.5. Paid plans get up to double usage limits until January 3.",
+    models: ["Claude Opus 5.6"],
+    access: "open",
   },
   {
     id: "anthropic-sonnet-5-6-launch",
@@ -432,6 +496,20 @@ export const VENDOR_EVENTS: VendorEvent[] = [
     title: "Claude Sonnet 5.6 launch",
     url: "https://www.anthropic.com/news/claude-opus-5-6",
     notes: "Launched with Opus 5.6 at Sonnet 5.5's $2/$10 per million tokens. The new default on Claude's free plan.",
+    models: ["Claude Sonnet 5.6"],
+    access: "open",
+  },
+  {
+    id: "xai-grok-5-launch",
+    vendor: "xai",
+    modelSlug: "grok",
+    eventDate: "2026-12-31",
+    eventType: "model_launch",
+    title: "Grok 5 launch",
+    url: "https://x.ai/news/grok-5",
+    notes: "Launched in beta for coding, engineering and knowledge work. People apply to join, and the API is open to selected enterprise teams; no date for general access. $2/$6 per million tokens, half off during the beta.",
+    models: ["Grok 5"],
+    access: "limited",
   },
 ];
 
@@ -443,6 +521,27 @@ export function getEventsForModel(slug: string | undefined): VendorEvent[] {
     if (event.modelSlug) return event.modelSlug === normalizedSlug;
     return event.vendor === vendor;
   });
+}
+
+/**
+ * Every named model with its newest launch entry, newest first. A general
+ * release replaces the preview before it, so Gemini 4 Carbon is open since
+ * Nov 10 and no longer limited.
+ */
+export function getModelLaunches(): ModelLaunch[] {
+  const byModel = new Map<string, ModelLaunch>();
+  const byDate = [...VENDOR_EVENTS].sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+
+  for (const { vendor, modelSlug, eventDate, models, access } of byDate) {
+    if (!modelSlug || !models || !access) {
+      continue;
+    }
+    for (const model of models) {
+      byModel.set(model, { model, vendor, modelSlug, launchedOn: eventDate, access });
+    }
+  }
+
+  return [...byModel.values()].sort((a, b) => b.launchedOn.localeCompare(a.launchedOn));
 }
 
 const EVENT_TYPE_COLORS: Record<VendorEventType, string> = {

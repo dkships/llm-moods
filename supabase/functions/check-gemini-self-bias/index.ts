@@ -7,6 +7,7 @@ import {
   type UsageSample,
 } from "../_shared/classifier.ts";
 import { internalOnlyResponse, isInternalServiceRequest, readJsonBody } from "../_shared/runtime.ts";
+import { normalizeComplaintCategory } from "../_shared/taxonomy.ts";
 
 // Cross-vendor classifier canary for sentiment model upgrades. Compares candidate
 // models (Gemini, Claude, or GPT) against either a senior oracle model or the
@@ -197,7 +198,9 @@ function annotatePost(post: PoolPost): SamplePost | null {
     text,
     posted_at: post.posted_at,
     stored_sentiment: post.sentiment,
-    stored_complaint: post.complaint_category,
+    // Old rows keep names that were merged since ("censorship" is now
+    // "refusals"), while a candidate's answer always comes back under the new one.
+    stored_complaint: normalizeComplaintCategory(post.complaint_category),
     stored_praise: post.praise_category,
     stored_confidence: confidence,
     original_language: post.original_language,

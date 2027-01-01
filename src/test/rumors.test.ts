@@ -874,6 +874,8 @@ describe("isSupersededVersion", () => {
     expect(isSupersededVersion("claude", "Fable 5 Extra", null)).toBe(true);
     expect(isSupersededVersion("chatgpt", "GPT-6.1 Astra Max", null)).toBe(true); // GPT-6.2 shipped 2026-11-17
     expect(isSupersededVersion("chatgpt", "GPT-6.2 Astra Max", null)).toBe(true); // GPT-6.3 shipped 2026-12-11
+    expect(isSupersededVersion("grok", "Grok 4.8", null)).toBe(true); // Grok 5 launched 2026-12-31 in its place
+    expect(isSupersededVersion("grok", "Grok 4.9", "Grok 1.8T")).toBe(true);
   });
 
   it("keeps newer versions, other lines, and variants of the current generation", () => {
@@ -881,7 +883,7 @@ describe("isSupersededVersion", () => {
     expect(isSupersededVersion("claude", "Sonnet 6", null)).toBe(false);
     expect(isSupersededVersion("claude", "Fable 5.5", null)).toBe(false);
     expect(isSupersededVersion("chatgpt", "GPT-6.3 Astra Max", null)).toBe(false);
-    expect(isSupersededVersion("grok", "Grok 4.8", null)).toBe(false);
+    expect(isSupersededVersion("grok", "Grok 5.1", null)).toBe(false);
     // Tiers compare only within the tier: 3.8 Flash shipping says nothing about 3.5 Pro.
     expect(isSupersededVersion("gemini", "Gemini 3.5 Pro", null)).toBe(false);
     expect(isSupersededVersion("gemini", "Gemini 3.5", null)).toBe(false);
@@ -920,6 +922,7 @@ describe("isReleasedVersion", () => {
     expect(isReleasedVersion("chatgpt", "GPT-Live-1", null)).toBe(true);
     expect(isReleasedVersion("grok", "Grok 4.5", null)).toBe(true);
     expect(isReleasedVersion("grok", "Grok 4.6", null)).toBe(true);
+    expect(isReleasedVersion("grok", "Grok 5", null)).toBe(true); // launched in beta 2026-12-31
     expect(isReleasedVersion("grok", "Fable 5", null)).toBe(true); // family-agnostic
     expect(isReleasedVersion("gemini", "Gemini 3.5 Flash Cyber", null)).toBe(true);
     expect(isReleasedVersion("gemini", "Flash Cyber", null)).toBe(true);
@@ -958,8 +961,8 @@ describe("isReleasedVersion", () => {
     expect(isReleasedVersion("chatgpt", "GPT-6.4", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini 4.5 Pro", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Gemini 4.5 Flash", null)).toBe(false);
-    expect(isReleasedVersion("grok", "Grok 5", null)).toBe(false);
-    expect(isReleasedVersion("grok", "Grok 4.8", null)).toBe(false);
+    expect(isReleasedVersion("grok", "Grok 5.1", null)).toBe(false);
+    expect(isReleasedVersion("grok", "Grok 6", null)).toBe(false);
     // The shipped 3.5 Flash-Lite must not retire the next one by bare-name match.
     expect(isReleasedVersion("gemini", "Gemini 3.6 Flash-Lite", null)).toBe(false);
     expect(isReleasedVersion("gemini", "Flash-Lite", null)).toBe(false);
@@ -1025,7 +1028,7 @@ describe("isReleasedVersion", () => {
     const grokLaunches = VENDOR_EVENTS
       .filter((item) => item.eventType === "model_launch" && item.modelSlug === "grok")
       .map((item) => item.title.replace(/\s+launch$/i, ""));
-    expect(grokLaunches).toEqual(expect.arrayContaining(["Grok 4.5", "Grok 4.6", "Grok 4.7"]));
+    expect(grokLaunches).toEqual(expect.arrayContaining(["Grok 4.5", "Grok 4.6", "Grok 4.7", "Grok 5"]));
   });
 
   it("covers every model launch recorded in the vendor event timeline", () => {
@@ -1042,10 +1045,10 @@ describe("released model catalog", () => {
     expect(prompt).toContain("GPT-5.6 (Sol, Terra, Luna) and earlier");
     expect(prompt).toContain("GPT-6 (Astra) and earlier");
     expect(prompt).toContain("GPT-Live 1 / Bidi");
-    expect(prompt).toContain("Grok 4.7 and earlier");
+    expect(prompt).toContain("Grok 5 (beta) and earlier");
     expect(prompt).toContain("Gemini 3.6 Flash");
     // Superseded snapshots drop their prompt wording; the token still retires.
-    expect(prompt).not.toContain("Grok 4.6 and earlier");
+    expect(prompt).not.toContain("Grok 4.7 and earlier");
     expect(prompt).toContain("Gemini 4 Argon");
     // Overtaken models never shipped, so the extractor is never told they did.
     expect(prompt).not.toContain("3.5 Pro");
