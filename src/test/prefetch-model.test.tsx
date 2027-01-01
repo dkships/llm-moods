@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -227,5 +227,20 @@ describe("posts", () => {
     for (const loaded of await loadPosts(post)) {
       expect(loaded).toMatchObject({ id: "1", sentiment: null, topic: null });
     }
+  });
+
+  // One post about two models is stored twice with one time. A page can end between the copies.
+  it("ask for the next page from just after the last post's time", async () => {
+    const fullPage = Array.from({ length: 25 }, (_, n) => ({
+      ...post, id: String(n), posted_at: "2027-01-01T16:06:01.143456+00:00",
+    }));
+    answerWith({ get_public_recent_chatter: fullPage });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useRecentChatter(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    const next = await act(() => result.current.fetchNextPage());
+
+    expect(next.data?.pageParams).toEqual([null, "2027-01-01T16:06:01.144Z"]);
   });
 });

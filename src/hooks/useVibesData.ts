@@ -182,6 +182,13 @@ export function useModelsWithLatestVibes() {
 
 const CHATTER_PAGE_SIZE = 25;
 
+// The next page holds posts older than its cursor. A post about two models is
+// stored twice with one time, so a cursor at that exact time would skip a copy
+// cut off by the page's end. One ms later asks for both; the feed merges them.
+function justAfter(time: string): string {
+  return new Date(Date.parse(time) + 1).toISOString();
+}
+
 export function useRecentChatter(enabled = true) {
   return useInfiniteQuery<RecentChatterPost[]>({
     queryKey: ["recent-chatter"],
@@ -214,7 +221,7 @@ export function useRecentChatter(enabled = true) {
     getNextPageParam: (lastPage) => {
       if (lastPage.length < CHATTER_PAGE_SIZE) return undefined;
       const last = lastPage[lastPage.length - 1];
-      return last?.posted_at ?? undefined;
+      return last?.posted_at ? justAfter(last.posted_at) : undefined;
     },
   });
 }
