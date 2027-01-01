@@ -2,12 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useModelPosts, usePrefetchModelDetail, useVibesHistory } from "@/hooks/useVibesData";
+import {
+  useModelPosts, useModelsWithLatestVibes, usePrefetchModelDetail, useRecentChatter, useTopicBreakdown,
+  useVersionSentiment, useVibesHistory,
+} from "@/hooks/useVibesData";
 
 const rpc = vi.fn();
 vi.stubGlobal("fetch", rpc);
 
-const PREFETCHED_QUERIES = 4;
+const PREFETCHED_QUERIES = 6;
+const HTTP_NOT_FOUND = 404;
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -18,18 +22,37 @@ function setup() {
   return { wrapper, hover: () => result.current("claude-id") };
 }
 
-describe("model hover prefetch", () => {
-  beforeEach(() => rpc.mockReset());
-  afterEach(cleanup);
+// Answers each database function by name; one that isn't listed is missing.
+function answerWith(rows: Record<string, unknown[]>) {
+  rpc.mockImplementation(async (url: string) => {
+    const name = new URL(url).pathname.split("/").pop() ?? "";
+    return name in rows
+      ? new Response(JSON.stringify(rows[name]))
+      : new Response(JSON.stringify({ message: "not found", code: "PGRST202" }), { status: HTTP_NOT_FOUND });
+  });
+}
 
+// Braces matter: Vitest runs a function returned from beforeEach after the test.
+beforeEach(() => {
+  rpc.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("model hover prefetch", () => {
   it("warms the exact queries the model page reads", async () => {
     rpc.mockImplementation(async () => new Response("[]"));
     const { wrapper, hover } = setup();
     hover();
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(PREFETCHED_QUERIES));
 
-    const { result } = renderHook(() => useVibesHistory("claude-id", "daily", "30d"), { wrapper });
-    expect(result.current.isSuccess).toBe(true);
+    const { result } = renderHook(
+      () => [useVibesHistory("claude-id", "daily", "30d"), useTopicBreakdown(28), useVersionSentiment("claude")],
+      { wrapper },
+    );
+    expect(result.current.map(({ isSuccess }) => isSuccess)).toEqual([true, true, true]);
     expect(rpc).toHaveBeenCalledTimes(PREFETCHED_QUERIES);
   });
 
@@ -42,5 +65,164 @@ describe("model hover prefetch", () => {
     const { result } = renderHook(() => useModelPosts("claude-id"), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe("useModelsWithLatestVibes", () => {
+  const TODAY = "2027-01-01";
+  const dayBefore = (daysBack: number) =>
+    new Date(Date.parse(TODAY) - daysBack * 86_400_000).toISOString().slice(0, 10);
+
+  const landing = (day: string, rest = {}) => ({
+    model_id: "claude-id", model_name: "Claude", model_slug: "claude", accent_color: null, latest_score: 54,
+    latest_score_eligible_posts: 34, score_period_start: `${day}T08:00:00+00:00`, score_basis_status: "measured",
+    is_stale: false, ...rest,
+  });
+  const daily = (daysBack: number, score: number, basis = "measured") => ({
+    model_id: "claude-id", period_start: `${dayBefore(daysBack)}T08:00:00+00:00`, score, score_basis_status: basis,
+  });
+  // 41 finished days, oldest first: 13 old ones at 90, 21 at 60, then a week at 50.
+  const finishedDays = Array.from({ length: 41 }, (_, i) => 41 - i)
+    .map((daysBack) => daily(daysBack, daysBack > 28 ? 90 : daysBack > 7 ? 60 : 50));
+
+  async function loadClaude(spark: unknown[], landingRow: unknown) {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T18:00:00Z`) });
+    answerWith({ get_landing_vibes: [landingRow], get_public_vibes_sparkline: spark });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useModelsWithLatestVibes(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    return result.current.data![0];
+  }
+
+  it("asks for 42 days", async () => {
+    await loadClaude(finishedDays, landing(TODAY));
+
+    const asked = rpc.mock.calls.map(([url]) => new URL(url)).find((url) => url.pathname.endsWith("sparkline"));
+    expect(asked?.searchParams.get("days_back")).toBe("42");
+  });
+
+  it("keeps usual at the 28 days before the latest score, and adds the week", async () => {
+    const claude = await loadClaude([...finishedDays, daily(0, 54)], landing(TODAY));
+
+    // (21 x 60 + 7 x 50) / 28 = 57.5; the days at 90 are too old to count.
+    expect(claude.usualScore).toBe(58);
+    expect(claude).toMatchObject({ isScoreToday: true, scoreDay: TODAY });
+    // The 28 days before the week: 7 x 90 and 21 x 60.
+    expect(claude.week).toEqual({ average: 50, before: 67.5, direction: "lower" });
+  });
+
+  it("doesn't count the latest score in its own usual when today is carried forward", async () => {
+    const spark = [...finishedDays.slice(0, -1), daily(1, 10), daily(0, 10, "carried_forward")];
+
+    const claude = await loadClaude(spark, landing(dayBefore(1), { latest_score: 10 }));
+
+    // Days 2 to 29 back: 1 x 90, 21 x 60 and 6 x 50.
+    expect(claude.usualScore).toBe(59);
+    expect(claude.isScoreToday).toBe(false);
+  });
+
+  it("leaves carried-forward days out of the week", async () => {
+    const copied = finishedDays.map((row, i) => (i >= 39 ? { ...row, score: 0, score_basis_status: "carried_forward" } : row));
+
+    expect((await loadClaude(copied, landing(dayBefore(3)))).week).toMatchObject({ average: 50 });
+  });
+
+  it("makes no weekly statement without enough history", async () => {
+    const claude = await loadClaude(finishedDays.slice(-10), landing(dayBefore(1)));
+
+    expect(claude.week).toBeNull();
+  });
+});
+
+describe("topics and versions", () => {
+  const version = (label: string, releasedOn: string, posts: number, positive: number | null) => ({
+    model_slug: "claude", version_label: label, released_on: releasedOn, posts, positive,
+    negative: positive === null ? null : posts - positive, since: releasedOn,
+  });
+
+  async function loadVersions(rows: unknown[]) {
+    answerWith({ get_public_version_sentiment: rows });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useVersionSentiment("claude"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    return result.current.data;
+  }
+
+  it("has nothing to show while the database functions are missing", async () => {
+    answerWith({});
+    const { wrapper } = setup();
+    const topics = renderHook(() => useTopicBreakdown(7), { wrapper }).result;
+    const versions = renderHook(() => useVersionSentiment("claude"), { wrapper }).result;
+
+    await waitFor(() => expect(topics.current.isSuccess && versions.current.isSuccess).toBe(true));
+    expect(topics.current.data).toBeNull();
+    expect(versions.current.data).toEqual([]);
+  });
+
+  it("arranges topics by model", async () => {
+    answerWith({
+      get_public_topic_breakdown: [
+        { model_slug: "claude", sentiment: "negative", topic: "refuses", posts: 30, total_posts: 40, untagged_posts: 0 },
+      ],
+    });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTopicBreakdown(7), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.claude?.negative).toMatchObject({ state: "ready", unclearPercent: 25 });
+    expect(new URL(rpc.mock.calls[0][0]).searchParams.get("p_days")).toBe("7");
+  });
+
+  it("lists the versions with a share, in the order they came", async () => {
+    const versions = await loadVersions([
+      { ...version("GPT-6.3 Astra", "2026-12-28", 415, 289), model_slug: "chatgpt" },
+      version("Claude Opus 5.6", "2026-12-21", 272, 148),
+      version("Claude Sonnet 5.5", "2026-11-20", 40, null),
+      version("Claude Fable 5.2", "2026-11-09", 114, 64),
+    ]);
+
+    expect(versions).toEqual([
+      { label: "Claude Opus 5.6", releasedOn: "2026-12-21", since: "2026-12-21", posts: 272, positivePct: 54 },
+      { label: "Claude Fable 5.2", releasedOn: "2026-11-09", since: "2026-11-09", posts: 114, positivePct: 56 },
+    ]);
+  });
+
+  it("always lists the newest release, without a share on few posts", async () => {
+    const versions = await loadVersions([
+      version("Claude Opus 5.6", "2026-12-21", 30, null),
+      version("Claude Sonnet 5.6", "2026-12-21", 12, null),
+      version("Claude Fable 5.2", "2026-11-09", 114, 64),
+    ]);
+
+    expect(versions?.map(({ label, positivePct }) => [label, positivePct])).toEqual([
+      ["Claude Opus 5.6", null],
+      ["Claude Sonnet 5.6", null],
+      ["Claude Fable 5.2", 56],
+    ]);
+  });
+});
+
+describe("posts", () => {
+  const post = { id: "1", model_id: "claude-id", model_name: "Claude", model_slug: "claude", source: "reddit" };
+
+  async function loadPosts(row: Record<string, unknown>) {
+    answerWith({ get_public_model_posts: [row], get_public_recent_chatter: [row] });
+    const { wrapper } = setup();
+    const model = renderHook(() => useModelPosts("claude-id"), { wrapper }).result;
+    const chatter = renderHook(() => useRecentChatter(), { wrapper }).result;
+    await waitFor(() => expect(model.current.isSuccess && chatter.current.isSuccess).toBe(true));
+    return [model.current.data?.[0], chatter.current.data?.pages[0][0]];
+  }
+
+  it("carry their sentiment and topic", async () => {
+    for (const loaded of await loadPosts({ ...post, sentiment: "negative", topic: "refuses" })) {
+      expect(loaded).toMatchObject({ id: "1", sentiment: "negative", topic: "refuses" });
+    }
+  });
+
+  it("have neither when the database does not send them yet", async () => {
+    for (const loaded of await loadPosts(post)) {
+      expect(loaded).toMatchObject({ id: "1", sentiment: null, topic: null });
+    }
   });
 });

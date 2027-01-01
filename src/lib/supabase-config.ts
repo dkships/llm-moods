@@ -14,10 +14,10 @@ export interface SupabaseConfig {
   anonKey: string;
 }
 
-// Today plus the 28 days behind a model's usual score, with a spare day. The
-// function caps this at 30. Used by both the data hook and the early fetch in
-// index.html.
-export const SCORE_HISTORY_DAYS = 30;
+// Today plus 41 days: the weekly change compares 7 days with the 28 before
+// them, replayed for the last 7 days (week-shift.ts). The function caps this
+// at 42. Used by both the data hook and the early fetch in index.html.
+export const SCORE_HISTORY_DAYS = 42;
 
 /** Vite env values win; the hardcoded project is the fallback. */
 export function supabaseConfig(env: Record<string, unknown> = {}): SupabaseConfig {

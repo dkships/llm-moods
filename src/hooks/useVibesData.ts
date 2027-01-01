@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef } from "react";
 import type { Database } from "@/integrations/supabase/types";
 import { normalizePublicComplaintCategory } from "@/shared/public-taxonomy";
 import { getPacificDateLabel, getPacificDayWindowSince } from "@/lib/pacific-day";
-import { callRpc } from "@/lib/public-api";
+import { callRpc, callRpcIfPresent, type RpcRow } from "@/lib/public-api";
 import { SCORE_HISTORY_DAYS } from "@/lib/supabase-config";
+import { topicsByModel } from "@/lib/topic-shares";
 import { averageScore, USUAL_SCORE_DAYS } from "@/lib/vibe-scale";
+import { weekShift, type WeekShift } from "@/lib/week-shift";
 
-type PublicFunctions = Database["public"]["Functions"];
-type LandingVibesRow = PublicFunctions["get_landing_vibes"]["Returns"][number];
-type SparklineRow = PublicFunctions["get_public_vibes_sparkline"]["Returns"][number];
+type LandingVibesRow = RpcRow<"get_landing_vibes">;
+type SparklineRow = RpcRow<"get_public_vibes_sparkline">;
 type ScrapedPostRow = Database["public"]["Tables"]["scraped_posts"]["Row"];
 type ModelRow = Database["public"]["Tables"]["models"]["Row"];
 
@@ -18,6 +19,12 @@ type ModelRow = Database["public"]["Tables"]["models"]["Row"];
 // without re-querying on every brief revisit.
 const QUERY_STALE_TIME = 10 * 60_000;
 
+// A daily row starts at Pacific midnight, 07:00 or 08:00 UTC, so its UTC date
+// is the Pacific day. Skips getPacificDateLabel, which took 30 ms of page load
+// for a month of rows.
+function dayOfScore(periodStart: string): string {
+  return new Date(periodStart).toISOString().slice(0, "2026-12-31".length);
+}
 
 declare global {
   interface Window {
@@ -59,7 +66,16 @@ export interface SourceBreakdownItem {
   pct: number;
 }
 
-export interface RecentChatterPost extends ScrapedPostRow {
+export type PostSentiment = "positive" | "negative" | "neutral";
+
+/** A public post. Both labels are null on a database that doesn't send them yet. */
+export interface VibePost extends ScrapedPostRow {
+  sentiment: PostSentiment | null;
+  /** A key for topicLabel() in shared/topics.ts; never show it as it is. */
+  topic: string | null;
+}
+
+export interface RecentChatterPost extends VibePost {
   models: Pick<ModelRow, "name" | "accent_color" | "slug"> | null;
 }
 
@@ -71,6 +87,12 @@ export interface ModelWithVibes {
   latestScore: number;
   /** Average of the previous 28 days' scores, or null without enough of them. */
   usualScore: number | null;
+  /** Past 7 days against the four weeks before; null with too few scores. */
+  week: WeekShift | null;
+  /** Pacific day the score is for, "2026-12-31"; null before the first score. */
+  scoreDay: string | null;
+  /** That day is today, so the score can still move. */
+  isScoreToday: boolean;
   topComplaint: string | null;
   recentPosts7d: number;
   /** Posts behind the latest score: relevant, at 0.65 confidence or higher. */
@@ -108,7 +130,7 @@ export function useModelsWithLatestVibes() {
       for (const row of sparkRows) {
         const isThinToday =
           row.score_basis_status === "thin_sample"
-          && getPacificDateLabel(new Date(row.period_start)) === todayPacific;
+          && dayOfScore(row.period_start) === todayPacific;
         if (isThinToday) continue;
         const arr = sparkByModel.get(row.model_id) ?? [];
         arr.push(row);
@@ -121,12 +143,13 @@ export function useModelsWithLatestVibes() {
         const isLatestCarryForward = latestRow?.score_basis_status === "carried_forward";
 
         // A carried-forward row repeats the day before, so it isn't counted.
-        const earlierScores = allRows
-          .slice(0, -1)
+        const measuredDays = allRows
           .filter((r) => r.score_basis_status !== "carried_forward")
-          .slice(-USUAL_SCORE_DAYS)
-          .map((r) => r.score);
+          .map((r) => ({ day: dayOfScore(r.period_start), score: r.score }));
+        // The last one is the headline score itself.
+        const earlierScores = measuredDays.slice(0, -1).slice(-USUAL_SCORE_DAYS).map(({ score }) => score);
 
+        const scoreDay = m.score_period_start ? dayOfScore(m.score_period_start) : null;
         const topComplaint = normalizePublicComplaintCategory(m.top_complaint);
 
         return {
@@ -136,6 +159,9 @@ export function useModelsWithLatestVibes() {
           accent_color: m.accent_color,
           latestScore: m.latest_score ?? 50,
           usualScore: averageScore(earlierScores),
+          week: weekShift(measuredDays, todayPacific),
+          scoreDay,
+          isScoreToday: scoreDay === todayPacific,
           topComplaint,
           recentPosts7d: m.recent_posts_7d ?? m.total_posts ?? 0,
           eligiblePosts: m.latest_score_eligible_posts ?? m.eligible_posts ?? 0,
@@ -173,6 +199,8 @@ export function useRecentChatter(enabled = true) {
         translated_content: row.translated_content,
         original_language: row.original_language,
         posted_at: row.posted_at,
+        sentiment: row.sentiment ?? null,
+        topic: row.topic ?? null,
         classification_status: "classified",
         models: row.model_name && row.model_slug
           ? { name: row.model_name, accent_color: row.accent_color, slug: row.model_slug }
@@ -323,7 +351,12 @@ function modelPostsQuery(modelId: string, limit = RECENT_POSTS_LIMIT) {
         p_since: new Date(Date.now() - RECENT_POSTS_WINDOW_DAYS * DAY_MS).toISOString(),
         p_limit: limit,
       });
-      return rows.map((row) => ({ ...row, classification_status: "classified" })) as ScrapedPostRow[];
+      return rows.map((row) => ({
+        ...row,
+        sentiment: row.sentiment ?? null,
+        topic: row.topic ?? null,
+        classification_status: "classified",
+      })) as VibePost[];
     },
   });
 }
@@ -332,14 +365,74 @@ export function useModelPosts(modelId: string | undefined, limit = RECENT_POSTS_
   return useQuery({ ...modelPostsQuery(modelId!, limit), enabled: !!modelId });
 }
 
+/** The board reads a week of topics, the model page and dashboard four. */
+export type TopicWindowDays = 7 | 28;
+const MODEL_PAGE_TOPIC_DAYS = 28;
+
+function topicsQuery(days: TopicWindowDays) {
+  return queryOptions({
+    queryKey: ["topic-breakdown", days],
+    staleTime: QUERY_STALE_TIME,
+    queryFn: async () => {
+      const rows = await callRpcIfPresent("get_public_topic_breakdown", { p_days: days });
+      return rows && topicsByModel(rows);
+    },
+  });
+}
+
+/** Likes and dislikes of every model, by slug. null means the database has no topics yet: show no panel. */
+export function useTopicBreakdown(days: TopicWindowDays) {
+  return useQuery(topicsQuery(days));
+}
+
+/** What people say about one exact version, such as "Claude Opus 5.6". */
+export interface VersionSentiment {
+  label: string;
+  releasedOn: string;
+  /** First day counted. */
+  since: string;
+  posts: number;
+  /** Share of all its posts, neutral ones included; null under 100 posts. */
+  positivePct: number | null;
+}
+
+// The function sends the releases of the last 60 days, newest first, without
+// counts for a version under 100 posts. Those are listed only for the newest
+// release, which the page names whatever its sample.
+function pickVersions(rows: RpcRow<"get_public_version_sentiment">[]): VersionSentiment[] {
+  return rows
+    .filter((row) => row.positive !== null || row.released_on === rows[0].released_on)
+    .map((row) => ({
+      label: row.version_label,
+      releasedOn: row.released_on,
+      since: row.since,
+      posts: row.posts,
+      positivePct: row.positive === null ? null : Math.round((row.positive / row.posts) * 100),
+    }));
+}
+
+const versionsQuery = queryOptions({
+  queryKey: ["version-sentiment"],
+  staleTime: QUERY_STALE_TIME,
+  queryFn: async () => (await callRpcIfPresent("get_public_version_sentiment")) ?? [],
+});
+
+/** The versions to list on a model's page. Empty means show no panel. */
+export function useVersionSentiment(slug: string | undefined) {
+  return useQuery({
+    ...versionsQuery,
+    select: (rows) => pickVersions(rows.filter((row) => row.model_slug === slug)),
+  });
+}
+
 // Hover-intent delay: react-query's prefetchQuery already skips refetching a
-// query that's still within its own staleTime (all four calls below pass
+// query that's still within its own staleTime (every call below passes
 // QUERY_STALE_TIME), so a single slug is never re-fetched within 10 minutes.
 // What that alone doesn't bound is a fast mouse pass over many model cards —
-// each onMouseEnter fires immediately, so scrubbing across N cards fires N×4
-// prefetch calls. Debouncing on the callback (reset the pending timer on every
-// invocation, same as a mouseenter/mouseleave pair would) collapses that fan-out
-// to the one slug the pointer actually settles on.
+// each onMouseEnter fires immediately, so scrubbing across N cards fires a full
+// set of prefetch calls for each. Debouncing on the callback (reset the pending
+// timer on every invocation, same as a mouseenter/mouseleave pair would)
+// collapses that fan-out to the one slug the pointer actually settles on.
 const HOVER_INTENT_DEBOUNCE_MS = 150;
 
 /** Prefetch model detail data on hover */
@@ -363,6 +456,9 @@ export function usePrefetchModelDetail() {
       queryClient.prefetchQuery(complaintsQuery(modelId));
       queryClient.prefetchQuery(sourcesQuery(modelId));
       queryClient.prefetchQuery(modelPostsQuery(modelId));
+      // One answer covers every model, so these run once, not once per model.
+      queryClient.prefetchQuery(topicsQuery(MODEL_PAGE_TOPIC_DAYS));
+      queryClient.prefetchQuery(versionsQuery);
     }, HOVER_INTENT_DEBOUNCE_MS);
   }, [queryClient]);
 }

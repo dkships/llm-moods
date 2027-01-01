@@ -5,17 +5,54 @@
  * Both calls reject on failure, which is what React Query's retry expects.
  */
 
+import type { RankingRow } from "@/data/rankings";
 import type { Database } from "@/integrations/supabase/types";
 import { rpcUrl, supabaseConfig } from "@/lib/supabase-config";
+import type { TopicRow } from "@/shared/topics";
 
-type PublicFunctions = Database["public"]["Functions"];
+type GeneratedFunctions = Database["public"]["Functions"];
+type GeneratedRow<Name extends keyof GeneratedFunctions> = GeneratedFunctions[Name]["Returns"] extends (infer Row)[] ? Row : never;
+
+// Functions and columns from the 2027-01-01 migrations, typed by hand because
+// the generated file only learns about them after they reach production. A
+// column is optional while the database may still be on the older version.
+interface NewFunctions {
+  get_public_ranking_boards: { Args: Record<PropertyKey, never>; Returns: RankingRow[] };
+  get_public_topic_breakdown: { Args: { p_days?: number }; Returns: TopicRow[] };
+  get_public_version_sentiment: {
+    Args: Record<PropertyKey, never>;
+    Returns: {
+      model_slug: string;
+      version_label: string;
+      released_on: string;
+      posts: number;
+      /** Null under 100 posts. */
+      positive: number | null;
+      negative: number | null;
+      since: string;
+    }[];
+  };
+  get_public_model_posts: {
+    Args: GeneratedFunctions["get_public_model_posts"]["Args"];
+    Returns: (GeneratedRow<"get_public_model_posts"> & { topic?: string | null })[];
+  };
+  get_public_recent_chatter: {
+    Args: GeneratedFunctions["get_public_recent_chatter"]["Args"];
+    Returns: (GeneratedRow<"get_public_recent_chatter"> & { sentiment?: string | null; topic?: string | null })[];
+  };
+}
+
+type PublicFunctions = Omit<GeneratedFunctions, keyof NewFunctions> & NewFunctions;
 type RpcName = keyof PublicFunctions;
+/** One row of what a database function returns. */
+export type RpcRow<Name extends RpcName> = PublicFunctions[Name]["Returns"] extends (infer Row)[] ? Row : never;
 // null means "not set": rpcUrl leaves it out and the function's default applies.
 type RpcArgs<Name extends RpcName> = {
   [Key in keyof PublicFunctions[Name]["Args"]]: PublicFunctions[Name]["Args"][Key] | null;
 };
 
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_NOT_FOUND = 404;
 
 const config = supabaseConfig(import.meta.env);
 
@@ -59,6 +96,21 @@ export async function callRpc<Name extends RpcName>(
     throw await toApiError(fn, response);
   }
   return response.json();
+}
+
+/** callRpc for a function the database may not have yet: null means it isn't there. */
+export async function callRpcIfPresent<Name extends RpcName>(
+  fn: Name,
+  args?: RpcArgs<Name>,
+): Promise<PublicFunctions[Name]["Returns"] | null> {
+  try {
+    return await callRpc(fn, args);
+  } catch (error) {
+    if (error instanceof PublicApiError && error.status === HTTP_NOT_FOUND) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /** GET a public Edge Function. No headers, so no preflight, and its Cache-Control applies. */

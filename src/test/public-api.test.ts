@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callRpc, getEdgeFunction, PublicApiError } from "@/lib/public-api";
+import { callRpc, callRpcIfPresent, getEdgeFunction, PublicApiError } from "@/lib/public-api";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -40,6 +40,17 @@ describe("public API helper", () => {
       code: "PGRST202",
       status: 404,
     });
+  });
+
+  it("reads a function the database does not have yet as null, and still reports real failures", async () => {
+    fetchMock.mockResolvedValue(json({ message: "no such function", code: "PGRST202" }, 404));
+    await expect(callRpcIfPresent("get_public_topic_breakdown", { p_days: 7 })).resolves.toBeNull();
+
+    fetchMock.mockResolvedValue(json([{ topic: "refuses" }]));
+    await expect(callRpcIfPresent("get_public_topic_breakdown", { p_days: 7 })).resolves.toEqual([{ topic: "refuses" }]);
+
+    fetchMock.mockResolvedValue(json({ message: "statement timeout", code: "57014" }, 500));
+    await expect(callRpcIfPresent("get_public_topic_breakdown", { p_days: 7 })).rejects.toMatchObject({ code: "57014" });
   });
 
   it("rejects on a non-JSON gateway error and on a network failure", async () => {
