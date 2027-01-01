@@ -224,6 +224,28 @@ describe("label-topics", () => {
     expect(client.queries.filter((query) => query.table === "error_log")).toHaveLength(1);
   });
 
+  // How a new prompt is checked against hand labels before it goes live.
+  it("previews another prompt on chosen posts and saves nothing", async () => {
+    useDatabase([row("a", "negative"), row("b", "positive")]);
+    useModel((text) => (text === "post a" ? "tone" : "builds"));
+
+    const { body } = await run({ preview: { ids: ["a", "b"], prompts: { negative: "New rules" }, effort: "medium" } });
+
+    expect(body).toMatchObject({ status: "success", topics: { a: "tone", b: "builds" } });
+    expect(postUpdates()).toEqual([]);
+    const sent = vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(sent.map(({ reasoning_effort }) => reasoning_effort)).toEqual(["medium", "medium"]);
+    expect(sent.map(({ messages }) => messages[0].content === "New rules").sort()).toEqual([false, true]);
+  });
+
+  it("needs the same key for a preview", async () => {
+    useDatabase([row("a", "negative")]);
+    const requests = useModel(() => "tone");
+
+    expect((await run({ preview: { ids: ["a"] } }, "anon")).status).toBe(403);
+    expect(requests).toEqual([]);
+  });
+
   it("counts an attempt when OpenAI refuses the posts, so they cannot loop forever", async () => {
     useDatabase([row("a", "negative")]);
     failWhen(() => true, openAiError(400, { code: "invalid_prompt", message: "Flagged" }));

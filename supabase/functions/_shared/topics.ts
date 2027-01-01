@@ -176,18 +176,30 @@ const MAX_OUTPUT_TOKENS = 8192;
 // The model's lowest effort: it rejects "none".
 const REASONING_EFFORT = "low";
 
-export function topicRequestBody(posts: TopicPost[], sentiment: TopicSentiment, tier: OpenAiServiceTier): string {
+// What a preview may change, to check new wording against hand labels before it
+// goes live. Anything left out is as in production.
+export interface TopicVariant {
+  prompts?: Partial<Record<TopicSentiment, string>>;
+  effort?: string;
+}
+
+export function topicRequestBody(
+  posts: TopicPost[],
+  sentiment: TopicSentiment,
+  tier: OpenAiServiceTier,
+  variant: TopicVariant = {},
+): string {
   return JSON.stringify({
     model: TOPIC_MODEL,
     // Laid out like the sentiment request. At under ~900 tokens the
     // instructions are too short for OpenAI to cache (minimum 1,024).
     messages: [
-      { role: "developer", content: TOPIC_PROMPTS[sentiment] },
+      { role: "developer", content: variant.prompts?.[sentiment] ?? TOPIC_PROMPTS[sentiment] },
       { role: "user", content: postLines(posts) },
     ],
     response_format: { type: "json_schema", json_schema: topicSchema(sentiment) },
     max_completion_tokens: MAX_OUTPUT_TOKENS,
-    reasoning_effort: REASONING_EFFORT,
+    reasoning_effort: variant.effort ?? REASONING_EFFORT,
     service_tier: tier,
   });
 }
@@ -326,10 +338,11 @@ async function askForTopics(
   sentiment: TopicSentiment,
   apiKey: string,
   hooks: TopicRequestHooks,
+  variant?: TopicVariant,
 ): Promise<TopicReply> {
   const startedAt = performance.now();
   const tier = openAiServiceTier({ model: TOPIC_MODEL });
-  let res = await sendTopicRequest(topicRequestBody(posts, sentiment, tier), apiKey);
+  let res = await sendTopicRequest(topicRequestBody(posts, sentiment, tier, variant), apiKey);
 
   const refusal = tier === "flex" && !res.ok ? await flexRefusal(res) : null;
   if (refusal === "capacity") {
@@ -337,7 +350,7 @@ async function askForTopics(
   }
   if (refusal === "rejected") {
     await hooks.logError("OpenAI rejected the flex tier; retrying topics with service_tier=auto", "topics-flex-rejected");
-    res = await sendTopicRequest(topicRequestBody(posts, sentiment, "auto"), apiKey);
+    res = await sendTopicRequest(topicRequestBody(posts, sentiment, "auto", variant), apiKey);
   }
 
   if (!res.ok) {
@@ -359,9 +372,10 @@ export async function requestTopics(
   sentiment: TopicSentiment,
   apiKey: string,
   hooks: TopicRequestHooks,
+  variant?: TopicVariant,
 ): Promise<TopicReply> {
   try {
-    return await askForTopics(posts, sentiment, apiKey, hooks);
+    return await askForTopics(posts, sentiment, apiKey, hooks, variant);
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
     await hooks.logError(`OpenAI topic request failed: ${reason}`, "topics-request-error");

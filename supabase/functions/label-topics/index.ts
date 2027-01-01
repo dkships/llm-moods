@@ -32,13 +32,14 @@ import {
   type TopicCandidate,
   type TopicFailure,
   type TopicSentiment,
+  type TopicVariant,
 } from "../_shared/topics.ts";
 import { corsHeaders, logToErrorLog } from "../_shared/utils.ts";
 
 const SOURCE = "label-topics";
 // Deploy check: bump with this file or a _shared import, then read it back from
 // a dry_run call after the redeploy.
-const CODE_VERSION = "2027-01-01.3";
+const CODE_VERSION = "2027-01-01.4";
 
 // The panels read 28 days; older posts are never labelled.
 const LABEL_WINDOW_DAYS = 30;
@@ -57,6 +58,8 @@ const START_WINDOW_MS = 200_000;
 const LOCK_TTL_SECONDS = 420;
 
 type TopicRow = PendingModelMentionRow & TopicCandidate;
+const TOPIC_ROW_COLUMNS =
+  "id, model_id, title, content, source_url, classification_attempts, sentiment, topic_attempts, models(name, slug)";
 type LogError = (msg: string, ctx?: string) => Promise<void>;
 
 interface LabelSummary {
@@ -82,7 +85,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
 async function loadUnlabelled(supabase: any, limit: number): Promise<TopicRow[]> {
   const { data, error } = await supabase
     .from("scraped_posts")
-    .select("id, model_id, title, content, source_url, classification_attempts, sentiment, topic_attempts, models(name, slug)")
+    .select(TOPIC_ROW_COLUMNS)
     .is("topic", null)
     .eq("classification_status", "classified")
     .in("sentiment", ["positive", "negative"])
@@ -96,6 +99,52 @@ async function loadUnlabelled(supabase: any, limit: number): Promise<TopicRow[]>
     throw new Error(`Failed to load unlabelled posts: ${error.message}`);
   }
   return (data ?? []) as TopicRow[];
+}
+
+interface PreviewRequest extends TopicVariant {
+  ids: string[];
+}
+
+// Ids go in the request's URL, which has a length limit.
+const PREVIEW_LOAD_SIZE = 100;
+
+const topicPosts = (rows: TopicRow[]) =>
+  rows.map((row) => ({ target: targetModelLabel(row), text: modelMentionText(row) }));
+
+// Asks about chosen posts with another prompt or effort and returns the answers
+// without saving them, so a change can be checked against hand labels first.
+async function previewTopics(supabase: any, preview: PreviewRequest, apiKey: string, logError: LogError) {
+  const rows: TopicRow[] = [];
+  for (let i = 0; i < preview.ids.length; i += PREVIEW_LOAD_SIZE) {
+    const { data, error } = await supabase
+      .from("scraped_posts")
+      .select(TOPIC_ROW_COLUMNS)
+      .in("id", preview.ids.slice(i, i + PREVIEW_LOAD_SIZE))
+      .in("sentiment", ["positive", "negative"]);
+    if (error) {
+      throw new Error(`Failed to load preview posts: ${error.message}`);
+    }
+    rows.push(...(data ?? []));
+  }
+
+  const usage = createUsageCollector();
+  const batches = planTopicBatches(rows.map((row) => ({ ...row, topic_attempts: null })));
+  const topics: Record<string, string | null> = {};
+  const lastStart = Date.now() + START_WINDOW_MS;
+  let next = 0;
+  const worker = async () => {
+    while (next < batches.length && Date.now() < lastStart) {
+      const batch = batches[next++];
+      const hooks = { onUsage: usage.onUsage, logError };
+      const reply = await requestTopics(topicPosts(batch.rows), batch.sentiment, apiKey, hooks, preview);
+      batch.rows.forEach((row, i) => {
+        topics[row.id] = reply.kind === "answered" ? reply.topics[i] : null;
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, worker));
+  await recordClassifierUsage(supabase, usage.totals(), logError);
+  return topics;
 }
 
 // Writes one update per topic in the batch. The sentiment filter drops a row
@@ -139,8 +188,7 @@ async function labelRows(supabase: any, rows: TopicRow[], apiKey: string, logErr
 
   // Saved batch by batch, so a run that is cut off keeps what it paid for.
   const labelBatch = async (batch: TopicBatch<TopicRow>) => {
-    const posts = batch.rows.map((row) => ({ target: targetModelLabel(row), text: modelMentionText(row) }));
-    const reply = await requestTopics(posts, batch.sentiment, apiKey, { onUsage: usage.onUsage, logError });
+    const reply = await requestTopics(topicPosts(batch.rows), batch.sentiment, apiKey, { onUsage: usage.onUsage, logError });
     if (reply.kind === "answered" && reply.topics.every((topic) => topic === null)) {
       // An empty answer: judged below, like a request that got no reply.
       failures.push({ batch, kind: "no_reply" });
@@ -225,6 +273,11 @@ Deno.serve(async (req) => {
   }
 
   try {
+    if (body.preview) {
+      const topics = await previewTopics(supabase, body.preview as PreviewRequest, apiKey, logError);
+      return jsonResponse({ status: "success", topics });
+    }
+
     const limit = Math.max(1, Math.min(Number(body.limit) || DEFAULT_LIMIT, MAX_LIMIT));
     const rows = await loadUnlabelled(supabase, limit);
     if (body.dry_run === true) {
