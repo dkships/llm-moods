@@ -37,7 +37,6 @@ const mockUseRecentChatter = vi.fn();
 const mockUsePrefetchModelDetail = vi.fn();
 const mockUseModelDetail = vi.fn();
 const mockUseVibesHistory = vi.fn();
-const mockUseComplaintBreakdown = vi.fn();
 const mockUseSourceBreakdown = vi.fn();
 const mockUseModelPosts = vi.fn();
 
@@ -47,7 +46,6 @@ vi.mock("@/hooks/useVibesData", () => ({
   usePrefetchModelDetail: () => mockUsePrefetchModelDetail(),
   useModelDetail: () => mockUseModelDetail(),
   useVibesHistory: () => mockUseVibesHistory(),
-  useComplaintBreakdown: () => mockUseComplaintBreakdown(),
   useSourceBreakdown: () => mockUseSourceBreakdown(),
   useModelPosts: () => mockUseModelPosts(),
   useTopicBreakdown: () => ({ data: null, isLoading: false }),
@@ -126,11 +124,6 @@ beforeEach(() => {
   });
   mockUseVibesHistory.mockReturnValue({
     data: [{ period_start: "2026-04-18T00:00:00.000Z", score: 59 }],
-    isLoading: false,
-    isError: false,
-  });
-  mockUseComplaintBreakdown.mockReturnValue({
-    data: [{ category: "reasoning", count: 10, pct: 100 }],
     isLoading: false,
     isError: false,
   });

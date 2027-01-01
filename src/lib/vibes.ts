@@ -1,4 +1,3 @@
-import { getPublicComplaintLabel } from "@/shared/public-taxonomy";
 import { BAD_VIBES_MAX, MIXED_VIBES_MAX } from "@/lib/vibe-scale";
 
 // Single source of truth for sentiment colors: score numbers, the marker on
@@ -95,11 +94,6 @@ export function formatTimeAgo(dateStr: string): string {
 // Unknown sources show their raw name.
 export function sourceLabel(source: string): string {
   return SOURCE_LABELS[source] ?? source;
-}
-
-export function formatComplaintLabel(category: string | null | undefined): string {
-  if (!category) return "Unknown";
-  return getPublicComplaintLabel(category);
 }
 
 const NAMED_ENTITIES: Record<string, string> = {

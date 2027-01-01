@@ -54,12 +54,6 @@ async function consumeEarlyVibes(): Promise<
   }
 }
 
-export interface ComplaintBreakdownItem {
-  category: string;
-  count: number;
-  pct: number;
-}
-
 export interface SourceBreakdownItem {
   source: string;
   count: number;
@@ -292,35 +286,6 @@ export function useVibesHistory(
   return useQuery({ ...historyQuery(modelId!, period, range, options), enabled: !!modelId });
 }
 
-// Two raw DB categories can normalize to the same public key (e.g. `reliability`
-// and `api_reliability` both collapse to `api_reliability`). Aggregate counts
-// by normalized key before computing percentages, otherwise React sees
-// duplicate keys when the breakdown is rendered.
-function aggregateComplaintBreakdown(rows: { category: string | null; count: number | string | bigint | null }[]): ComplaintBreakdownItem[] {
-  const totals = new Map<string, number>();
-  for (const row of rows) {
-    const cat = normalizePublicComplaintCategory(row.category);
-    if (!cat) continue;
-    totals.set(cat, (totals.get(cat) ?? 0) + Number(row.count ?? 0));
-  }
-  const total = Array.from(totals.values()).reduce((sum, v) => sum + v, 0);
-  return Array.from(totals.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([category, count]) => ({
-      category,
-      count,
-      pct: total > 0 ? Math.round((count / total) * 100) : 0,
-    }));
-}
-
-function complaintsQuery(modelId: string) {
-  return queryOptions({
-    queryKey: ["complaint-breakdown", modelId],
-    staleTime: QUERY_STALE_TIME,
-    queryFn: async () => aggregateComplaintBreakdown(await callRpc("get_complaint_breakdown", { p_model_id: modelId })),
-  });
-}
-
 function sourcesQuery(modelId: string) {
   return queryOptions({
     queryKey: ["source-breakdown", modelId],
@@ -335,10 +300,6 @@ function sourcesQuery(modelId: string) {
       }));
     },
   });
-}
-
-export function useComplaintBreakdown(modelId: string | undefined) {
-  return useQuery({ ...complaintsQuery(modelId!), enabled: !!modelId });
 }
 
 export function useSourceBreakdown(modelId: string | undefined) {

@@ -68,8 +68,8 @@
 
     /* Custom tokens */
     --warning: 38 92% 50%;
-    /* Unfilled portion of a proportional bar (BarList, TrendingComplaints
-       volume, RumorCard corroboration). This is data-bearing — it's the scale
+    /* Unfilled portion of a proportional bar (TopicList, RumorCard
+       corroboration). This is data-bearing — it's the scale
        a short bar is read against — so it needs to be genuinely visible. The
        previous `bg-border/60` composited to 1.2:1 on --card, i.e. invisible,
        which left small bars floating with no reference. */
