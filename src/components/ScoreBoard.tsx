@@ -1,25 +1,23 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import ScoreScale, { ScaleHeader } from "@/components/ScoreScale";
-import Sparkline from "@/components/Sparkline";
 import { Shimmer } from "@/components/Skeletons";
 import type { ModelWithVibes } from "@/hooks/useVibesData";
-import { formatComplaintLabel, getModelAccent, getVibeStatus } from "@/lib/vibes";
-import { trendShort, trendSuffix } from "@/lib/vibe-copy";
+import { formatComplaintLabel, getVibeStatus } from "@/lib/vibes";
+import { isUnusual, usualText } from "@/lib/vibe-copy";
+import { USUAL_SCORE_DAYS } from "@/lib/vibe-scale";
 
-// Phones stack name + score, scale, then notes. From `lg` every model is one
+// Phones stack name + score, scale, then complaint. From `lg` every model is one
 // line of a shared plot, so the four scores compare at a glance.
 // The first column never gets narrower than "ChatGPT", even at 320px.
 const ROW_GRID =
-  "grid grid-cols-[minmax(6.25rem,1fr)_auto] gap-x-2 sm:gap-x-4 lg:grid-cols-[8rem_minmax(0,1fr)_3.75rem_7rem_8rem_9rem] lg:gap-x-7";
+  "grid grid-cols-[minmax(6.25rem,1fr)_auto] gap-x-2 sm:gap-x-4 lg:grid-cols-[10rem_minmax(0,1fr)_3.75rem_9rem] lg:gap-x-7";
 
 const BoardHeader = () => (
   <div className={`${ROW_GRID} border-b border-border pb-2 text-meta text-text-tertiary`} aria-hidden="true">
     <span className="hidden lg:block" />
     <ScaleHeader className="col-span-2 lg:col-span-1" />
     <span className="hidden text-right lg:block">Score</span>
-    <span className="hidden lg:block">Change</span>
-    <span className="hidden lg:block">Last 10 days</span>
     <span className="hidden lg:block">Top complaint</span>
   </div>
 );
@@ -41,41 +39,31 @@ const BoardRow = memo(({ model, onHover }: BoardRowProps) => {
         className={`${ROW_GRID} group items-center py-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-[5.5rem] lg:py-0`}
       >
         <span className="min-w-0">
-          <span className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: getModelAccent(model) }} aria-hidden="true" />
-            <span className="truncate text-section text-foreground underline-offset-4 group-hover:underline">{model.name}</span>
-          </span>
-          <span className="mt-0.5 block text-meta text-text-tertiary">
-            {vibe.label}
+          <span className="block truncate text-section text-foreground underline-offset-4 group-hover:underline">{model.name}</span>
+          <span className={`mt-0.5 block text-meta ${isUnusual(model) ? "font-medium text-foreground" : "text-text-secondary"}`}>
+            {/* The marker's color and position show the zone to everyone else. */}
+            <span className="sr-only">{vibe.label}, </span>
+            {usualText(model)}
             {isThin && <span title="Today's score rests on a small number of posts">, few posts</span>}
           </span>
         </span>
 
         <ScoreScale
           score={model.latestScore}
-          history={model.sparkline}
+          usual={model.usualScore}
           muted={model.isStale}
           className="order-3 col-span-2 mt-3 h-8 lg:order-none lg:col-span-1 lg:mt-0 lg:h-full"
         />
 
         <span
-          className={`text-right text-score ${model.isStale ? "opacity-60" : ""}`}
+          className={`text-right text-score ${model.isStale ? "opacity-80" : ""}`}
           style={{ color: vibe.color }}
         >
           {model.latestScore}
           <span className="sr-only"> out of 100</span>
         </span>
 
-        <span className="order-4 mt-2 text-meta text-text-secondary lg:order-none lg:mt-0">
-          {trendShort(model)}
-          <span className="lg:sr-only">{trendSuffix(model)}</span>
-        </span>
-
-        <span className="hidden h-10 lg:block" aria-hidden="true">
-          {model.sparkline.length > 1 && <Sparkline data={model.sparkline} accent={getModelAccent(model)} />}
-        </span>
-
-        <span className="order-5 mt-2 text-right text-meta text-text-secondary lg:order-none lg:mt-0 lg:text-left">
+        <span className="order-4 col-span-2 mt-2 text-meta text-text-secondary lg:order-none lg:col-span-1 lg:mt-0">
           {model.topComplaint ? (
             <>
               <span className="text-text-tertiary lg:sr-only">Top complaint: </span>
@@ -106,28 +94,32 @@ const ScoreBoard = ({ models, onHover }: ScoreBoardProps) => {
           <BoardRow key={model.id} model={model} onHover={onHover} />
         ))}
       </ol>
-      <p className="mt-3 text-meta text-text-tertiary">Grey bars show each model's range over the last 10 days.</p>
+      <p className="mt-3 text-meta text-text-tertiary">
+        Usual is a model's average over the previous {USUAL_SCORE_DAYS} days. The grey bar runs from there to its latest score.
+      </p>
     </div>
   );
 };
 
+const SKELETON_ROWS = 4;
+
 /** Same row boxes as the loaded board, so nothing below it moves. */
-export const ScoreBoardSkeleton = ({ rows = 4 }: { rows?: number }) => (
+export const ScoreBoardSkeleton = () => (
   <div role="status">
     <span className="sr-only">Loading model scores</span>
     <BoardHeader />
     <div className="divide-y divide-border border-b border-border" aria-hidden="true">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`${ROW_GRID} items-center py-5 lg:min-h-[5.5rem] lg:py-0`}>
-          <div>
-            <Shimmer className="h-[27px] w-28" />
-            <Shimmer className="mt-0.5 h-5 w-20" />
+      {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+        <div key={i}>
+          <div className={`${ROW_GRID} items-center py-5 lg:min-h-[5.5rem] lg:py-0`}>
+            <div>
+              <Shimmer className="h-[27px] w-28" />
+              <Shimmer className="mt-0.5 h-5 w-20" />
+            </div>
+            <Shimmer className="order-3 col-span-2 mt-3 h-8 lg:order-none lg:col-span-1 lg:mt-0 lg:h-2" />
+            <Shimmer className="ml-auto h-11 w-14" />
+            <Shimmer className="order-4 col-span-2 mt-2 h-5 w-40 lg:order-none lg:col-span-1 lg:mt-0 lg:w-28" />
           </div>
-          <Shimmer className="order-3 col-span-2 mt-3 h-8 lg:order-none lg:col-span-1 lg:mt-0 lg:h-2" />
-          <Shimmer className="ml-auto h-11 w-14" />
-          <Shimmer className="order-4 mt-2 h-5 w-28 lg:order-none lg:mt-0" />
-          <Shimmer className="hidden h-8 w-full lg:block" />
-          <Shimmer className="order-5 ml-auto mt-2 h-5 w-28 lg:order-none lg:ml-0 lg:mt-0" />
         </div>
       ))}
     </div>

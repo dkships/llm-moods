@@ -54,6 +54,7 @@ export default {
         },
         card: "hsl(var(--card))",
         track: "hsl(var(--track))",
+        usual: "hsl(var(--usual))",
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(0 0% 98%)",

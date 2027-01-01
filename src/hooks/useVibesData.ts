@@ -4,7 +4,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { normalizePublicComplaintCategory } from "@/shared/public-taxonomy";
 import { getPacificDateLabel, getPacificDayWindowSince } from "@/lib/pacific-day";
 import { callRpc } from "@/lib/public-api";
-import { SPARKLINE_FETCH_DAYS } from "@/lib/supabase-config";
+import { SCORE_HISTORY_DAYS } from "@/lib/supabase-config";
+import { averageScore, USUAL_SCORE_DAYS } from "@/lib/vibe-scale";
 
 type PublicFunctions = Database["public"]["Functions"];
 type LandingVibesRow = PublicFunctions["get_landing_vibes"]["Returns"][number];
@@ -46,14 +47,6 @@ async function consumeEarlyVibes(): Promise<
   }
 }
 
-export interface SparklinePoint {
-  score: number;
-  isCarryForward: boolean;
-  eligiblePosts: number;
-  scoreBasisStatus?: string | null;
-  classificationCoverage?: number | null;
-}
-
 export interface ComplaintBreakdownItem {
   category: string;
   count: number;
@@ -77,8 +70,8 @@ export interface ModelWithVibes {
   accent_color: string | null;
   latestScore: number;
   vibe: number;
-  trend: { direction: "up" | "down" | "flat"; pts: number };
-  sparkline: SparklinePoint[];
+  /** Average of the previous 28 days' scores, or null without enough of them. */
+  usualScore: number | null;
   topComplaint: string | null;
   totalPosts: number;
   latestScoreTotalPosts: number;
@@ -123,13 +116,13 @@ export function useModelsWithLatestVibes() {
         ? [early.landing, early.spark]
         : await Promise.all([
           callRpc("get_landing_vibes"),
-          callRpc("get_public_vibes_sparkline", { days_back: SPARKLINE_FETCH_DAYS }),
+          callRpc("get_public_vibes_sparkline", { days_back: SCORE_HISTORY_DAYS }),
         ]);
 
       const sparkByModel = new Map<string, SparklineRow[]>();
       // Mirrors get_landing_vibes: today's row is provisional while it is
-      // still thin, so the card's sparkline ends on the same day as its
-      // headline instead of dipping to a one-post reading at noon.
+      // still thin, so the last row here is the day the headline
+      // score comes from, not a one-post reading at noon.
       const todayPacific = getPacificDateLabel(new Date());
       for (const row of sparkRows) {
         const isThinToday =
@@ -143,18 +136,16 @@ export function useModelsWithLatestVibes() {
 
       return landing.map((m): ModelWithVibes => {
         const allRows = sparkByModel.get(m.model_id) ?? [];
-        const recent = allRows.slice(-7);
-        const sparkline: SparklinePoint[] = recent.map((r) => ({
-          score: r.score,
-          isCarryForward: r.score_basis_status === "carried_forward",
-          eligiblePosts: r.eligible_posts ?? 0,
-          scoreBasisStatus: r.score_basis_status ?? null,
-          classificationCoverage: r.classification_coverage ?? null,
-        }));
-        const latestRow = recent[recent.length - 1];
+        const latestRow = allRows[allRows.length - 1];
         const isLatestCarryForward = latestRow?.score_basis_status === "carried_forward";
 
-        const trendPts = m.previous_score != null ? m.latest_score - m.previous_score : 0;
+        // A carried-forward row repeats the day before, so it isn't counted.
+        const earlierScores = allRows
+          .slice(0, -1)
+          .filter((r) => r.score_basis_status !== "carried_forward")
+          .slice(-USUAL_SCORE_DAYS)
+          .map((r) => r.score);
+
         const topComplaint = normalizePublicComplaintCategory(m.top_complaint);
         const scoreConfidence = m.score_confidence === "high" || m.score_confidence === "medium" || m.score_confidence === "low"
           ? m.score_confidence
@@ -167,11 +158,7 @@ export function useModelsWithLatestVibes() {
           accent_color: m.accent_color,
           latestScore: m.latest_score ?? 50,
           vibe: m.latest_score ?? 50,
-          trend: {
-            direction: trendPts > 0 ? "up" : trendPts < 0 ? "down" : "flat",
-            pts: Math.abs(trendPts),
-          },
-          sparkline,
+          usualScore: averageScore(earlierScores),
           topComplaint,
           totalPosts: m.recent_posts_7d ?? m.total_posts ?? 0,
           latestScoreTotalPosts: m.latest_score_total_posts ?? 0,

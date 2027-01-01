@@ -128,7 +128,7 @@ const NavBar = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub repository"
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-foreground ${FOCUS_RING}`}
+            className={`-mr-3 inline-flex h-11 w-11 items-center justify-center rounded-md text-text-tertiary transition-colors hover:text-foreground ${FOCUS_RING}`}
           >
             <GitHubIcon className="h-5 w-5" />
           </a>
@@ -141,11 +141,11 @@ const NavBar = () => {
           type="button"
           aria-expanded={isMenuOpen}
           aria-controls={menuId}
-          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpenedOn(isMenuOpen ? null : pathname)}
           className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 text-label text-text-secondary transition-colors hover:text-foreground md:hidden ${FOCUS_RING}`}
         >
           {activeItem ? <span className="text-foreground">{activeItem.label}</span> : <span>Menu</span>}
+          <span className="sr-only">{isMenuOpen ? ", close menu" : ", open menu"}</span>
           {isMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>

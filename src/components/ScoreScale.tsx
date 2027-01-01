@@ -1,4 +1,3 @@
-import type { SparklinePoint } from "@/components/Sparkline";
 import { BAD_VIBES_MAX, MIXED_VIBES_MAX, SCORE_MAX, clampScore } from "@/lib/vibe-scale";
 import { getVibeStatus } from "@/lib/vibes";
 
@@ -25,8 +24,8 @@ export const ScaleHeader = ({ className = "" }: { className?: string }) => (
 
 interface ScoreScaleProps {
   score: number;
-  /** Recent daily scores; their spread is drawn as a band behind the marker. */
-  history?: SparklinePoint[];
+  /** The model's usual score; a bar runs from here to the marker. */
+  usual?: number | null;
   muted?: boolean;
   className?: string;
 }
@@ -35,30 +34,26 @@ interface ScoreScaleProps {
  * One score on the 0–100 scale. The parent sets the height, so scales stacked
  * in rows share continuous zone lines and read as a single plot:
  *
- *   0 ───────────│─────▓▓●▓│──────────── 100
+ *   0 ───────────│───●▓▓▓▓│──────────── 100
  *               40        65
  *
- * Decorative: every caller also prints the score as text.
+ * Decorative: every caller also prints the score and its gap as text.
  */
-const ScoreScale = ({ score, history = [], muted = false, className = "" }: ScoreScaleProps) => {
-  const scores = history.map((point) => clampScore(point.score));
-  const low = scores.length > 1 ? Math.min(...scores) : null;
-  const high = scores.length > 1 ? Math.max(...scores) : null;
-
+const ScoreScale = ({ score, usual = null, muted = false, className = "" }: ScoreScaleProps) => {
   return (
     <div className={`relative ${className}`} aria-hidden="true">
       {[BAD_VIBES_MAX, MIXED_VIBES_MAX].map((bound) => (
         <span key={bound} className="absolute inset-y-0 w-px bg-border" style={{ left: `${bound}%` }} />
       ))}
-      <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-secondary" />
-      {low !== null && high !== null && (
+      <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-border" />
+      {usual !== null && (
         <span
-          className="absolute top-1/2 h-[9px] -translate-y-1/2 rounded-full bg-track"
-          style={{ left: `${low}%`, width: `${high - low}%` }}
+          className="absolute top-1/2 h-[9px] -translate-y-1/2 rounded-full bg-usual"
+          style={{ left: `${clampScore(Math.min(usual, score))}%`, width: `${Math.abs(score - usual)}%` }}
         />
       )}
       <span
-        className={`scale-marker absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background ${muted ? "opacity-60" : ""}`}
+        className={`scale-marker absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background ${muted ? "opacity-80" : ""}`}
         style={{ left: `${clampScore(score)}%`, background: getVibeStatus(score).color }}
       />
     </div>

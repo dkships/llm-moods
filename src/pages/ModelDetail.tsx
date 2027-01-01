@@ -8,7 +8,7 @@ import SectionHeader from "@/components/SectionHeader";
 import FilterChip from "@/components/FilterChip";
 import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
 import ScoreScale, { ScaleHeader } from "@/components/ScoreScale";
-import { trendText } from "@/lib/vibe-copy";
+import { usualText } from "@/lib/vibe-copy";
 import useHead from "@/hooks/useHead";
 import {
   useModelDetail, useVibesHistory, useComplaintBreakdown,
@@ -280,7 +280,7 @@ const ModelDetail = () => {
                   {enriched && (
                     <p className="mt-2 text-body text-text-secondary">
                       {vibe.label}
-                      <span className="block text-text-tertiary">{trendText(enriched)}</span>
+                      <span className="block text-text-tertiary">{usualText(enriched)}</span>
                     </p>
                   )}
                 </div>
@@ -294,7 +294,7 @@ const ModelDetail = () => {
               {enriched ? (
                 <div>
                   <ScaleHeader />
-                  <ScoreScale score={latestScore} history={enriched.sparkline} muted={enriched.isStale} className="h-10" />
+                  <ScoreScale score={latestScore} usual={enriched.usualScore} muted={enriched.isStale} className="h-10" />
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-text-tertiary">
                     <span>
                       {`${latestEligiblePosts.toLocaleString()} posts in this score, ${recentPosts7d.toLocaleString()} collected in 7 days`}

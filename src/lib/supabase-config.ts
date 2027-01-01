@@ -14,9 +14,10 @@ export interface SupabaseConfig {
   anonKey: string;
 }
 
-// Three spare days so the 7-point sparkline survives gaps. Used by both the
-// data hook and the early fetch in index.html.
-export const SPARKLINE_FETCH_DAYS = 10;
+// Today plus the 28 days behind a model's usual score, with a spare day. The
+// function caps this at 30. Used by both the data hook and the early fetch in
+// index.html.
+export const SCORE_HISTORY_DAYS = 30;
 
 /** Vite env values win; the hardcoded project is the fallback. */
 export function supabaseConfig(env: Record<string, unknown> = {}): SupabaseConfig {

@@ -78,6 +78,8 @@
        previous `bg-border/60` composited to 1.2:1 on --card, i.e. invisible,
        which left small bars floating with no reference. */
     --track: 220 12% 32%;
+    /* The bar from a model's usual score to its latest one: 3.4:1 on the page. */
+    --usual: 220 12% 42%;
 
     /* Floating layers only (chart tooltips). Cards are flat. */
     --shadow-elevated: 0 5px 16px -4px hsl(220 50% 1% / 0.7), 0 18px 38px -16px hsl(220 50% 1% / 0.72);

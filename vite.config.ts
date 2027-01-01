@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { prerenderRoutes } from "./scripts/prerender-routes";
-import { rpcUrl, SPARKLINE_FETCH_DAYS, supabaseConfig } from "./src/lib/supabase-config";
+import { rpcUrl, SCORE_HISTORY_DAYS, supabaseConfig } from "./src/lib/supabase-config";
 
 // Fills the Supabase placeholders in index.html, so the inline early fetch and
 // the app's RPC helper read one definition of the endpoint and key.
@@ -22,7 +22,7 @@ function earlyFetchUrls(): Plugin {
         .replace("__EARLY_RUMORS_URL__", rpcUrl(supabase, "get_public_rumors"))
         .replace(
           "__EARLY_SPARKLINE_URL__",
-          rpcUrl(supabase, "get_public_vibes_sparkline", { days_back: SPARKLINE_FETCH_DAYS }),
+          rpcUrl(supabase, "get_public_vibes_sparkline", { days_back: SCORE_HISTORY_DAYS }),
         );
     },
   };

@@ -19,7 +19,7 @@ Reference material moved out of `CLAUDE.md` (2026-07-07). Operating rules live i
 ## Key Routes
 
 - `/` — Landing page (hero + model preview grid)
-- `/dashboard` — All models with scores, trends, sparklines, chatter feed
+- `/dashboard` — All models with scores against their usual level, chatter feed
 - `/model/:slug` — Model detail (history chart, complaint/source breakdown, posts, vendor events overlay, recent-incident card, official status card with anomaly correlation, surface-tagged recent posts)
 - `/compare` — Side-by-side two-model comparison (score, 30-day trend, complaints, sentiment mix, recent chatter)
 - `/research` — Research index (long-form articles index)
@@ -112,7 +112,7 @@ Reddit (Apify), Hacker News (Algolia API — stories + comments since 2026-07-10
 ## Code Patterns
 
 - **Memoization:** `memo()` on model cards and list items
-- **Lazy loading:** Routes, charts, Sparkline components
+- **Lazy loading:** Routes, charts
 - **Prefetching:** Hover on model cards prefetches detail data
 - **React Query:** 10 min stale time for public queries, 30s for scraper monitor
 - **Infinite scroll:** Chatter posts (25/page cursor-based on `posted_at`)

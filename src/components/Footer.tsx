@@ -28,7 +28,7 @@ const Footer = () => (
             <Link to="/dashboard" className={`${LINK_CLASS} text-text-secondary`}>Dashboard</Link>
           </li>
           <li>
-            <Link to="/research/how-llm-vibes-classifies-sentiment" className={`${LINK_CLASS} text-text-secondary`}>Methodology</Link>
+            <Link to="/research/how-llm-vibes-classifies-sentiment" className={`${LINK_CLASS} text-text-secondary`}>How the score works</Link>
           </li>
           <li>
             <a
