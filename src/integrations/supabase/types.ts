@@ -188,6 +188,36 @@ export type Database = {
         }
         Relationships: []
       }
+      model_versions: {
+        Row: {
+          label: string
+          model_slug: string
+          pattern: string
+          released_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          label: string
+          model_slug: string
+          pattern: string
+          released_on: string
+        }
+        Update: {
+          label?: string
+          model_slug?: string
+          pattern?: string
+          released_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "model_versions_model_slug_fkey"
+            columns: ["model_slug"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       models: {
         Row: {
           accent_color: string | null
@@ -210,6 +240,34 @@ export type Database = {
           id?: string
           name?: string
           slug?: string
+        }
+        Relationships: []
+      }
+      ranking_boards: {
+        Row: {
+          as_of: string | null
+          board: string
+          fetched_at: string | null
+          last_error: string | null
+          readings: NonNullable<Json>
+          source_version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          as_of?: string | null
+          board: string
+          fetched_at?: string | null
+          last_error?: string | null
+          readings?: NonNullable<Json>
+          source_version?: string | null
+        }
+        Update: {
+          as_of?: string | null
+          board?: string
+          fetched_at?: string | null
+          last_error?: string | null
+          readings?: NonNullable<Json>
+          source_version?: string | null
         }
         Relationships: []
       }
@@ -262,6 +320,9 @@ export type Database = {
           source: string
           source_url: string | null
           title: string | null
+          topic: string | null
+          topic_attempts: number | null
+          topic_version: string | null
           translated_content: string | null
         }
         ComputedFields: never
@@ -294,6 +355,9 @@ export type Database = {
           source: string
           source_url?: string | null
           title?: string | null
+          topic?: string | null
+          topic_attempts?: number | null
+          topic_version?: string | null
           translated_content?: string | null
         }
         Update: {
@@ -325,6 +389,9 @@ export type Database = {
           source?: string
           source_url?: string | null
           title?: string | null
+          topic?: string | null
+          topic_attempts?: number | null
+          topic_version?: string | null
           translated_content?: string | null
         }
         Relationships: [
@@ -521,6 +588,40 @@ export type Database = {
           requested_at?: string
           status_code?: number | null
           vendor?: string
+        }
+        Relationships: []
+      }
+      version_sentiment: {
+        Row: {
+          computed_at: string
+          model_slug: string
+          negative: number
+          positive: number
+          posts: number
+          released_on: string
+          since: string
+          version_label: string
+        }
+        ComputedFields: never
+        Insert: {
+          computed_at?: string
+          model_slug: string
+          negative: number
+          positive: number
+          posts: number
+          released_on: string
+          since: string
+          version_label: string
+        }
+        Update: {
+          computed_at?: string
+          model_slug?: string
+          negative?: number
+          positive?: number
+          posts?: number
+          released_on?: string
+          since?: string
+          version_label?: string
         }
         Relationships: []
       }
@@ -734,7 +835,17 @@ export type Database = {
           source: string
           source_url: string
           title: string
+          topic: string
           translated_content: string
+        }[]
+      }
+      get_public_ranking_boards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          as_of: string
+          board: string
+          fetched_at: string
+          readings: Json
         }[]
       }
       get_public_recent_chatter: {
@@ -748,9 +859,11 @@ export type Database = {
           model_slug: string
           original_language: string
           posted_at: string
+          sentiment: string
           source: string
           source_url: string
           title: string
+          topic: string
           translated_content: string
         }[]
       }
@@ -792,6 +905,17 @@ export type Database = {
           total_posts: number
         }[]
       }
+      get_public_topic_breakdown: {
+        Args: { p_days?: number }
+        Returns: {
+          model_slug: string
+          posts: number
+          sentiment: string
+          topic: string
+          total_posts: number
+          untagged_posts: number
+        }[]
+      }
       get_public_vendor_incidents: {
         Args: { p_since: string; p_until?: string; p_vendor: string }
         Returns: {
@@ -801,6 +925,18 @@ export type Database = {
           title: string
           updated_at: string
           url: string
+        }[]
+      }
+      get_public_version_sentiment: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          model_slug: string
+          negative: number
+          positive: number
+          posts: number
+          released_on: string
+          since: string
+          version_label: string
         }[]
       }
       get_public_vibes_history: {
@@ -924,6 +1060,10 @@ export type Database = {
           p_service_tier: string
         }
         Returns: undefined
+      }
+      refresh_version_sentiment: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       release_service_lock: {
         Args: { p_lock_key: string; p_owner: string }
