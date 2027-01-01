@@ -61,7 +61,7 @@ describe("boardLine", () => {
 describe("weekAnswer", () => {
   it("answers whether the model is having a bad week", () => {
     expect(weekAnswer("Claude", LOWER))
-      .toBe("Yes. Claude averaged 52 over the past 7 days, against 58 in the four weeks before.");
+      .toBe("Yes, worse than usual. Claude averaged 52 over the past 7 days, against 58 in the four weeks before.");
     expect(weekAnswer("ChatGPT", STEADY))
       .toBe("No more than usual. ChatGPT averaged 60 over the past 7 days, about the same as the four weeks before.");
     expect(weekAnswer("Grok", HIGHER))

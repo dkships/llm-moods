@@ -1,6 +1,6 @@
-import { useParams, Link } from "react-router-dom";
+import { useLocation, useParams, Link } from "react-router-dom";
 import { ArrowLeft, Download } from "lucide-react";
-import { createElement, Suspense, useMemo } from "react";
+import { createElement, Suspense, useEffect, useMemo } from "react";
 import useHead from "@/hooks/useHead";
 import Tag from "@/components/Tag";
 import { controlPill } from "@/components/ControlPill";
@@ -13,6 +13,16 @@ import { AUTHOR_NAME, AUTHOR_SAMEAS } from "@/components/research/AuthorBio";
 import ShareLinks from "@/components/research/ShareLinks";
 import { formatDate } from "@/lib/format-date";
 import { keepModelNamesWhole } from "@/lib/title-format";
+
+// Articles load late, so the browser looks for a link's #heading too early.
+// Inside the Suspense boundary, this runs once the text is there.
+const ScrollToHeading = () => {
+  const { hash } = useLocation();
+  useEffect(() => {
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+  return null;
+};
 
 const ResearchPostPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -165,6 +175,7 @@ const ResearchPostPage = () => {
                 >
                   {/* A lazy component from the registry, created once at module level. */}
                   {createElement(Body)}
+                  <ScrollToHeading />
                 </Suspense>
               </div>
 

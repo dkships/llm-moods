@@ -7,6 +7,7 @@ export const PAGES = {
   "/dashboard": lazyPage(() => import("./Dashboard")),
   "/model/:slug": lazyPage(() => import("./ModelDetail")),
   "/compare": lazyPage(() => import("./Compare")),
+  "/rankings": lazyPage(() => import("./Rankings")),
   "/benchmark": lazyPage(() => import("./Benchmark")),
   "/research": lazyPage(() => import("./ResearchIndex")),
   "/research/:slug": lazyPage(() => import("./ResearchPost")),

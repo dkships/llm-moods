@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHIP_SENSE_LINEUP } from "@/data/ship-sense-snapshot";
 
@@ -50,6 +50,8 @@ vi.mock("@/hooks/useVibesData", () => ({
   useComplaintBreakdown: () => mockUseComplaintBreakdown(),
   useSourceBreakdown: () => mockUseSourceBreakdown(),
   useModelPosts: () => mockUseModelPosts(),
+  useTopicBreakdown: () => ({ data: null, isLoading: false }),
+  useVersionSentiment: () => ({ data: [], isLoading: false }),
 }));
 
 vi.mock("@/components/VibesChart", () => ({
@@ -171,7 +173,7 @@ describe("public app routes", () => {
     // the route tree can transiently remount under lazy + Suspense in jsdom,
     // detaching the first matched node before the assertion runs.
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /current vibes/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "What people say about each AI" })).toBeInTheDocument();
     });
     await waitFor(() => {
       const freshnessStatus = screen.getAllByRole("status").find((element) =>
@@ -196,7 +198,7 @@ describe("public app routes", () => {
     // generations verdict row should both be present. Read from the snapshot
     // so the daily sync can change the leader without failing this test.
     expect(screen.getAllByText(SHIP_SENSE_LINEUP[0].label).length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: /current vs\. previous generations/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /new models against the ones they replaced/i })).toBeInTheDocument();
     // Both the Footer ("GitHub" -> llm-moods) and the page header pill are
     // links named "GitHub"; the pill is the one pointing at the benchmark repo.
     const githubLinks = screen.getAllByRole("link", { name: /^github$/i });
@@ -207,35 +209,12 @@ describe("public app routes", () => {
     ).toHaveLength(1);
   });
 
-  it("renders the model detail route and chart controls", async () => {
+  it("renders the model route with its chart controls", async () => {
     await renderAt("/model/chatgpt");
 
-    expect(await screen.findByRole("heading", { name: /^chatgpt$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "30d" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("heading", { level: 1, name: "Is ChatGPT having a bad week?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { name: /recent posts about chatgpt/i })).toBeInTheDocument();
-  });
-
-  it("renders model detail with compact score metadata", async () => {
-    await renderAt("/model/chatgpt");
-
-    expect(await screen.findByText("2 posts in this score, 328 collected in 7 days")).toBeInTheDocument();
-    expect(screen.queryByText(/^low confidence$/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/100% classified/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/daily score based on/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^score recalculated\b/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/limited sample in the latest window/i)).not.toBeInTheDocument();
-  });
-
-  it("renders the negative-posts-by-product distribution", async () => {
-    await renderAt("/model/chatgpt");
-
-    const heading = await screen.findByRole("heading", { name: /negative posts by product/i });
-    // The mock post ("…ChatGPT unreliable…") resolves to the ChatGPT product surface,
-    // so the panel's bar list carries that label. Scope the lookup to the panel since
-    // "ChatGPT" appears elsewhere on the page.
-    const panel = heading.closest("header")?.parentElement ?? null;
-    expect(panel).not.toBeNull();
-    expect(within(panel as HTMLElement).getByText("ChatGPT")).toBeInTheDocument();
   });
 
   it("renders an empty recent-post state on the all filter", async () => {
@@ -250,36 +229,32 @@ describe("public app routes", () => {
     expect(await screen.findByText(/no posts in the last 7 days/i)).toBeInTheDocument();
   });
 
-  it("renders the compare route with the default (highest-scoring) pair", async () => {
+  // Picking a model rewrites the address. Counted as a new page, that scrolled to
+  // the top and took the keyboard focus off the menu.
+  it("keeps the focus and the scroll position when only the query changes", async () => {
+    await renderAt("/compare");
+    const [menu] = await screen.findAllByRole("combobox");
+    menu.focus();
+    vi.mocked(window.scrollTo).mockClear();
+
+    fireEvent.change(menu, { target: { value: "grok" } });
+
+    await waitFor(() => expect(menu).toHaveValue("grok"));
+    expect(menu).toHaveFocus();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("renders the compare route with its default pair", async () => {
     await renderAt("/compare");
 
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /compare ai models/i })).toBeInTheDocument();
-    });
-    // Default pair = the two highest scores in mockModels: ChatGPT (59), Claude (50).
-    const leftGroup = screen.getByRole("group", { name: /model a/i });
-    const rightGroup = screen.getByRole("group", { name: /model b/i });
-    expect(within(leftGroup).getByRole("button", { name: "ChatGPT" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(rightGroup).getByRole("button", { name: "Claude" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getAllByRole("heading", { name: /30-day trend/i })).toHaveLength(2);
-    expect(screen.getAllByRole("heading", { name: /top complaints/i })).toHaveLength(2);
-    expect(screen.getAllByRole("heading", { name: /sentiment mix/i })).toHaveLength(2);
-    expect(screen.getAllByRole("heading", { name: /recent posts/i })).toHaveLength(2);
+    expect(await screen.findByRole("heading", { level: 1, name: "Compare Claude and ChatGPT" })).toBeInTheDocument();
   });
 
   it("selects models from the ?a=&b= query params", async () => {
-    await renderAt("/compare?a=claude&b=chatgpt");
+    await renderAt("/compare?a=grok&b=gemini");
 
-    await waitFor(() => {
-      const leftGroup = screen.getByRole("group", { name: /model a/i });
-      expect(within(leftGroup).getByRole("button", { name: "Claude" })).toHaveAttribute("aria-pressed", "true");
-    });
-    const rightGroup = screen.getByRole("group", { name: /model b/i });
-    expect(within(rightGroup).getByRole("button", { name: "ChatGPT" })).toHaveAttribute("aria-pressed", "true");
-    // Clicking the model already active on the other side is disabled, so the
-    // two sides can never collapse onto the same model.
-    const leftGroup = screen.getByRole("group", { name: /model a/i });
-    expect(within(leftGroup).getByRole("button", { name: "ChatGPT" })).toBeDisabled();
+    expect(await screen.findByLabelText("First model")).toHaveValue("grok");
+    expect(screen.getByLabelText("Second model")).toHaveValue("gemini");
   });
 
   it("renders the not found route", async () => {

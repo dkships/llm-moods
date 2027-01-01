@@ -6,7 +6,7 @@ import { getPacificDateLabel, getPacificDayWindowSince } from "@/lib/pacific-day
 import { callRpc, callRpcIfPresent, type RpcRow } from "@/lib/public-api";
 import { SCORE_HISTORY_DAYS } from "@/lib/supabase-config";
 import { topicsByModel } from "@/lib/topic-shares";
-import { averageScore, USUAL_SCORE_DAYS } from "@/lib/vibe-scale";
+import { averageScore, CHART_HISTORY, USUAL_SCORE_DAYS } from "@/lib/vibe-scale";
 import { weekShift, type WeekShift } from "@/lib/week-shift";
 
 type LandingVibesRow = RpcRow<"get_landing_vibes">;
@@ -85,7 +85,7 @@ export interface ModelWithVibes {
   slug: string;
   accent_color: string | null;
   latestScore: number;
-  /** Average of the previous 28 days' scores, or null without enough of them. */
+  /** Average of the four weeks before the past 7 days; null with too few scores. */
   usualScore: number | null;
   /** Past 7 days against the four weeks before; null with too few scores. */
   week: WeekShift | null;
@@ -152,14 +152,18 @@ export function useModelsWithLatestVibes() {
         const scoreDay = m.score_period_start ? dayOfScore(m.score_period_start) : null;
         const topComplaint = normalizePublicComplaintCategory(m.top_complaint);
 
+        const week = weekShift(measuredDays, todayPacific);
+
         return {
           id: m.model_id,
           name: m.model_name,
           slug: m.model_slug,
           accent_color: m.accent_color,
           latestScore: m.latest_score ?? 50,
-          usualScore: averageScore(earlierScores),
-          week: weekShift(measuredDays, todayPacific),
+          // The same "usual" everywhere. A model with too few scores for a week
+          // still gets one from the days it has.
+          usualScore: week ? Math.round(week.before) : averageScore(earlierScores),
+          week,
           scoreDay,
           isScoreToday: scoreDay === todayPacific,
           topComplaint,
@@ -452,8 +456,7 @@ export function usePrefetchModelDetail() {
     timeoutRef.current = setTimeout(() => {
       timeoutRef.current = null;
 
-      queryClient.prefetchQuery(historyQuery(modelId, "daily", "30d"));
-      queryClient.prefetchQuery(complaintsQuery(modelId));
+      queryClient.prefetchQuery(historyQuery(modelId, "daily", CHART_HISTORY));
       queryClient.prefetchQuery(sourcesQuery(modelId));
       queryClient.prefetchQuery(modelPostsQuery(modelId));
       // One answer covers every model, so these run once, not once per model.

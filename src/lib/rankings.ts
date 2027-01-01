@@ -32,6 +32,13 @@ export interface JobReading {
   effort: string | null;
   /** Median US dollars for one Arena agent task; null on every other board. */
   costPerTask: number | null;
+  /** The places Ship Sense's paired tests can't rule out. Only that board has them. */
+  ranks?: RankRange;
+}
+
+export interface RankRange {
+  lo: number;
+  hi: number;
 }
 
 export interface RankedModel {
@@ -49,13 +56,13 @@ export interface Rankings {
   dates: Partial<Record<SortKey, string>>;
   /** "GPT-7 came out on Jan 3. These boards haven't scored it yet." */
   launchLines: string[];
-  /** "Not open to everyone: GPT-Ada and Grok 5." */
+  /** "Not open to everyone: GPT-Ada and Grok 5.", and whether one outscores every listed model. */
   notOpenLine: string | null;
 }
 
 export interface ShipSenseInput {
   asOf: string;
-  lineup: Pick<ShipSenseModelRow, "label" | "score" | "lo" | "hi">[];
+  lineup: Pick<ShipSenseModelRow, "label" | "score" | "lo" | "hi" | "rankLo" | "rankHi">[];
   /** Old model and the one that took its place, in Ship Sense's own labels. */
   successions: [string, string][];
 }
@@ -143,12 +150,15 @@ const LAUNCH_DAYS = 60;
 const LIMITED_DAYS = 365;
 const MAX_LIMITED = 3;
 
-// Ship Sense's own limit: 100 cases can't separate two models closer than this.
+// 100 cases reliably show a gap of about this size. Only used for a Ship Sense
+// board that comes without rank ranges.
 const SHIP_SENSE_CLOSE_POINTS = 4;
 // 97.1 - 93.1 is a hair off 4 in floating point.
 const ROUNDING_SLACK = 1e-9;
 
 const LOW_BUDGET = 5;
+// More level models than this are counted, not named.
+const MAX_NAMED_LEVEL = 2;
 const MS_PER_DAY = 86_400_000;
 
 // Lowest first. Anything else ("Thinking") can't be placed, so it is never compared.
@@ -198,6 +208,10 @@ function namesOf(models: RankedModel[]): string[] {
   return models.map(({ model }) => model);
 }
 
+function isLowBudget({ price }: RankedModel): boolean {
+  return price !== null && price.priceOut < LOW_BUDGET;
+}
+
 const SCORE_DIGITS: Record<JobKey, number> = {
   epoch: 1, arena_web: 0, arena_agent: 3, arena_chat: 0, livebench: 1, ship_sense: 1,
 };
@@ -210,13 +224,14 @@ export function formatScore(job: JobKey, score: number): string {
   return score < 0 && !isZero ? `\u2212${text}` : text;
 }
 
-/** 20 -> "$20", 0.6 -> "$0.60", 0.075 -> "$0.075". */
+/** 20 -> "$20", 0.6 -> "$0.60", 0.075 -> "$0.075", 1.413 -> "$1.41". */
 export function formatPrice(dollars: number): string {
   if (Number.isInteger(dollars)) {
     return `$${dollars}`;
   }
   const cents = dollars.toFixed(2);
-  return `$${Number(cents) === dollars ? cents : Number(dollars.toFixed(4))}`;
+  // Part of a cent only matters in a price under a dollar.
+  return `$${Number(cents) === dollars || dollars > 1 ? cents : Number(dollars.toFixed(4))}`;
 }
 
 /** "$4 in and $20 out", per million tokens. */
@@ -258,15 +273,17 @@ function isUsableRow(value: unknown): value is RankingRow {
     return false;
   }
   return (row.readings as unknown[]).every((reading) => {
-    const { model, vendor, score, lo, hi, access, priceIn, priceOut } = (reading ?? {}) as Partial<BoardReading & ModelPrice>;
+    const { model, vendor, score, lo, hi, effort, access, costPerTask, priceIn, priceOut } = (reading ?? {}) as Partial<BoardReading & ModelPrice>;
     if (typeof model !== "string" || typeof vendor !== "string") {
       return false;
     }
     if (row.board === "prices") {
       return [priceIn, priceOut].every((number) => Number.isFinite(number));
     }
-    const isMargin = (value: unknown) => value === null || value === undefined || Number.isFinite(value);
-    return Number.isFinite(score) && isMargin(lo) && isMargin(hi) && (access === "open" || access === "limited");
+    // Live rows are plain JSON, so a missing field can be absent instead of null.
+    const areNumbersOrMissing = [lo, hi, costPerTask].every((value) => (value ?? null) === null || Number.isFinite(value));
+    const isEffort = (effort ?? null) === null || typeof effort === "string";
+    return Number.isFinite(score) && areNumbersOrMissing && isEffort && (access === "open" || access === "limited");
   });
 }
 
@@ -300,6 +317,11 @@ export function olderBoards(committed: RankingRow[], next: RankingRow[]): string
 /** The day a set of rows was fetched. The first render uses it instead of the clock. */
 export function fetchedDay(rows: RankingRow[]): string {
   return rows.map((row) => row.fetched_at.slice(0, 10)).sort().pop() ?? "";
+}
+
+/** A Ship Sense row's range of places, when its board has them. */
+export function rankRange({ rankLo, rankHi }: Pick<ShipSenseModelRow, "rankLo" | "rankHi">): RankRange | undefined {
+  return rankLo === undefined || rankHi === undefined ? undefined : { lo: rankLo, hi: rankHi };
 }
 
 /** What Top models needs from the Ship Sense snapshot. */
@@ -374,12 +396,13 @@ function collectCandidates({ boards, shipSense, launches }: RankingsInput): Cand
     }
   }
 
-  for (const [index, { label, score, lo, hi }] of shipSense.lineup.entries()) {
-    const entry = byModel.get(canonicalModel(label).model);
+  for (const [index, row] of shipSense.lineup.entries()) {
+    const { score, lo, hi } = row;
+    const entry = byModel.get(canonicalModel(row.label).model);
     if (entry) {
       // Ship Sense counts as a board here, so its places match /benchmark.
       entry.bestPlace = Math.min(entry.bestPlace, index + 1);
-      entry.readings.ship_sense = { score, lo, hi, effort: null, costPerTask: null };
+      entry.readings.ship_sense = { score, lo, hi, effort: null, costPerTask: null, ranks: rankRange(row) };
     }
   }
 
@@ -473,7 +496,7 @@ export function buildRankings(input: RankingsInput): Rankings {
     models,
     dates,
     launchLines: launchLines(candidates, replaced, input),
-    notOpenLine: notOpenLine(candidates, input),
+    notOpenLine: notOpenLine(candidates, models, input),
   };
 }
 
@@ -521,7 +544,7 @@ function launchLines(candidates: Candidate[], replaced: Set<string>, { launches,
 
 // Epoch tests some models the public can't use. Its rows carry no release date
 // here, so one counts as recent when its score would put it near the top today.
-function notOpenLine(candidates: Candidate[], { launches, today }: RankingsInput): string | null {
+function notOpenLine(candidates: Candidate[], listed: RankedModel[], { launches, today }: RankingsInput): string | null {
   const launchedOn = new Map(launches.map((launch) => [canonicalModel(launch.model).model, launch.launchedOn]));
   const openScores = candidates.filter((entry) => !entry.isLimited).map((entry) => entry.readings.epoch?.score ?? -Infinity);
 
@@ -541,7 +564,21 @@ function notOpenLine(candidates: Candidate[], { launches, today }: RankingsInput
     .filter(({ access, launchedOn: day }) => access === "limited" && isWithin(day, today, LIMITED_DAYS))
     .map((launch) => canonicalModel(launch.model).model);
   const names = [...new Set([...namesOf(onEpoch), ...launchedLimited])];
-  return names.length > 0 ? `Not open to everyone: ${joinNames(names)}.` : null;
+  return names.length > 0 ? `Not open to everyone: ${joinNames(names)}.${limitedLeadText(onEpoch, listed)}` : null;
+}
+
+// The page says which listed model scores highest, so a limited one above it is worth naming.
+function limitedLeadText(limited: Candidate[], listed: RankedModel[]): string {
+  const best = listed.find(({ readings }) => readings.epoch);
+  const top = limited[0];
+  if (!best || !top || top.readings.epoch!.score <= best.readings.epoch!.score) {
+    return "";
+  }
+
+  const widest = widestMargin("epoch", listed.filter(({ readings }) => readings.epoch));
+  const isClose = widest === null || isWithinMargin(top.readings.epoch!, best.readings.epoch!, widest);
+  const score = formatScore("epoch", top.readings.epoch!.score);
+  return ` ${top.model} scores higher on general ability (${score}) than any model here${isClose ? `, but its lead over ${best.model} is too close to call` : ""}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -603,14 +640,34 @@ function scoredModels(rankings: Rankings, job: JobKey): RankedModel[] {
  * A reading without a margin borrows the board's widest, so a missing margin
  * never makes a lead look clear.
  */
-function isLevel(job: JobKey, ahead: JobReading, behind: JobReading, widest: number): boolean {
-  const gap = ahead.score - behind.score;
-  if (job === "ship_sense") {
-    return gap <= SHIP_SENSE_CLOSE_POINTS + ROUNDING_SLACK;
-  }
+function isWithinMargin(ahead: JobReading, behind: JobReading, widest: number): boolean {
   const below = ahead.lo === null ? widest : ahead.score - ahead.lo;
   const above = behind.hi === null ? widest : behind.hi - behind.score;
-  return gap <= Math.hypot(below, above) + ROUNDING_SLACK;
+  return ahead.score - behind.score <= Math.hypot(below, above) + ROUNDING_SLACK;
+}
+
+// Ship Sense runs every model on the same cases, so its paired tests separate
+// closer scores than two margins can. A model is level with the leader while
+// those tests can't rule it out as number 1.
+function isLevelWithLeader(job: JobKey, leader: JobReading, reading: JobReading, widest: number): boolean {
+  if (job !== "ship_sense") {
+    return isWithinMargin(leader, reading, widest);
+  }
+  return reading.ranks
+    ? reading.ranks.lo === 1
+    : leader.score - reading.score <= SHIP_SENSE_CLOSE_POINTS + ROUNDING_SLACK;
+}
+
+/** unknown: the source doesn't settle this pair. */
+type Gap = "clear" | "close" | "unknown";
+
+// Any two models, the leader or not. On Ship Sense only rank ranges that don't
+// touch say anything: where they overlap, the paired test may still pick one.
+function gapBetween(job: JobKey, ahead: JobReading, behind: JobReading, widest: number): Gap {
+  if (job !== "ship_sense") {
+    return isWithinMargin(ahead, behind, widest) ? "close" : "clear";
+  }
+  return ahead.ranks && behind.ranks && behind.ranks.lo > ahead.ranks.hi ? "clear" : "unknown";
 }
 
 // Null when nothing on the board has a margin.
@@ -652,7 +709,7 @@ export function answerFor(rankings: Rankings, job: JobKey): JobAnswer {
   }
 
   const leader = scored[0].readings[job]!;
-  const level = scored.filter(({ readings }) => isLevel(job, leader, readings[job]!, widest));
+  const level = scored.filter(({ readings }) => isLevelWithLeader(job, leader, readings[job]!, widest));
   return {
     ...noAnswer(level.length === 1 ? "clear" : "close"),
     level,
@@ -862,7 +919,8 @@ export function staircase(rankings: Rankings, job: JobKey): Staircase {
   };
 }
 
-// The cheapest model that is level with the leader, by output price.
+// The cheapest model that is level with the leader, by output price. Without a
+// cheaper one, whoever else is level, so the lead never looks clear when it isn't.
 function cheaperSentence(leader: RankedModel, { level }: JobAnswer, scored: RankedModel[]): { text: string; named: RankedModel[] } {
   const limit = leader.price?.priceOut ?? Infinity;
   const isCheaper = ({ price }: RankedModel) => price !== null && price.priceOut < limit;
@@ -874,13 +932,30 @@ function cheaperSentence(leader: RankedModel, { level }: JobAnswer, scored: Rank
     const [cost, be] = named.length === 1 ? ["costs", "is"] : ["cost", "are"];
     return { text: `${joinNames(namesOf(named))} ${cost} ${formatPrice(lowest)} and ${be} too close to call.`, named };
   }
-  const unpriced = level.filter((entry) => entry !== leader && entry.price === null);
+  const others = level.filter((entry) => entry !== leader);
+  const unpriced = others.filter(({ price }) => price === null);
   if (leader.price !== null && unpriced.length > 0) {
     const [be, have] = unpriced.length === 1 ? ["is", "has"] : ["are", "have"];
     return { text: `${joinNames(namesOf(unpriced))} ${be} too close to call and ${have} no list price.`, named: unpriced };
   }
+
   const hasCheaper = leader.price !== null && scored.some(isCheaper);
-  return { text: hasCheaper ? "Nothing cheaper matches it." : "", named: [] };
+  if (others.length === 0) {
+    return { text: hasCheaper ? "Nothing cheaper matches it." : "", named: [] };
+  }
+  const who = others.length > MAX_NAMED_LEVEL
+    ? `${sentenceCase(inWords(others.length))} others are`
+    : `${joinNames(namesOf(others))} ${others.length === 1 ? "is" : "are"}`;
+  return { text: `${who} too close to call${hasCheaper ? ", and nothing cheaper matches them" : ""}.`, named: others };
+}
+
+// "Under $5, the best score is GPT-6.1 Terra at $4.50, level with two others."
+function budgetSentence(budget: RankedModel, { job }: JobAnswer, scored: RankedModel[]): string {
+  const widest = widestMargin(job, scored);
+  const level = widest === null ? [] : scored.filter((model) =>
+    model !== budget && isLowBudget(model) && gapBetween(job, budget.readings[job]!, model.readings[job]!, widest) === "close");
+  const others = level.length > 0 ? `, level with ${inWords(level.length)} ${level.length === 1 ? "other" : "others"}` : "";
+  return `Under ${formatPrice(LOW_BUDGET)}, the best score is ${budget.model} at ${formatPrice(budget.price!.priceOut)}${others}.`;
 }
 
 function staircaseSentence(answer: JobAnswer, scored: RankedModel[]): string {
@@ -901,12 +976,9 @@ function staircaseSentence(answer: JobAnswer, scored: RankedModel[]): string {
     ? { text: `${SOURCE_NAMES[answer.job]} gives no margin of error, so small gaps may mean nothing.`, named: [] }
     : cheaperSentence(leader, answer, scored);
 
-  const budget = scored.find(({ price }) => price && price.priceOut < LOW_BUDGET);
+  const budget = scored.find(isLowBudget);
   const isNews = budget && budget !== leader && !middle.named.includes(budget);
-  const closing = isNews
-    ? `Under ${formatPrice(LOW_BUDGET)}, the best score is ${budget.model} at ${formatPrice(budget.price!.priceOut)}.`
-    : "";
-  return [opening, middle.text, closing].filter(Boolean).join(" ");
+  return [opening, middle.text, isNews && budgetSentence(budget, answer, scored)].filter(Boolean).join(" ");
 }
 
 // ---------------------------------------------------------------------------
@@ -981,57 +1053,36 @@ export function vendorStandings(rankings: Rankings, slug: ModelSlug): VendorStan
   return BEST_FOR_JOBS.map((job) => standingFor(rankings, slug, job));
 }
 
-/** first and second: that side is clearly ahead. unknown: a score is missing or too old. */
-export type PairState = "first" | "second" | "close" | "unknown";
-
-export interface PairVerdict {
-  /** Each side's best model on General ability; the other rows describe the same models. */
+/** One Compare row: each company's best model in a column, which can differ from job to job. */
+export interface PairRow {
+  job: JobKey;
   first: RankedModel | null;
   second: RankedModel | null;
-  general: PairState;
-  judgment: PairState;
-  /** Empty when neither test can compare the two. */
-  sentence: string;
+  /** "too close to call", "Claude clearly ahead"; null when the source doesn't settle it. */
+  verdict: string | null;
 }
 
-function comparePair(rankings: Rankings, job: JobKey, first: RankedModel, second: RankedModel): PairState {
-  const [a, b] = [first.readings[job], second.readings[job]];
+function pairVerdict(rankings: Rankings, job: JobKey, slugs: [ModelSlug, ModelSlug], best: (RankedModel | null)[]): string | null {
+  const [a, b] = best.map((model) => model?.readings[job]);
   const widest = widestMargin(job, scoredModels(rankings, job));
   if (!a || !b || widest === null || isStale(rankings, job)) {
-    return "unknown";
+    return null;
   }
+
   const isFirstAhead = a.score >= b.score;
-  const [ahead, behind] = isFirstAhead ? [a, b] : [b, a];
-  if (isLevel(job, ahead, behind, widest)) {
-    return "close";
+  const gap = isFirstAhead ? gapBetween(job, a, b, widest) : gapBetween(job, b, a, widest);
+  if (gap === "unknown") {
+    return null;
   }
-  return isFirstAhead ? "first" : "second";
+  return gap === "close" ? "too close to call" : `${productName(slugs[isFirstAhead ? 0 : 1])} clearly ahead`;
 }
 
-/** Compare's verdict on two companies: their best models against each other, by the same margin rule. */
-export function compareVendors(rankings: Rankings, firstSlug: ModelSlug, secondSlug: ModelSlug): PairVerdict {
-  const [first, second] = [bestOfVendor(rankings, firstSlug), bestOfVendor(rankings, secondSlug)];
-  if (!first || !second) {
-    return { first, second, general: "unknown", judgment: "unknown", sentence: "" };
-  }
-
-  const general = comparePair(rankings, "epoch", first, second);
-  const judgment = comparePair(rankings, "ship_sense", first, second);
-  const claim = (state: PairState) => {
-    if (state === "close") {
-      return `${first.model} and ${second.model} are too close to call`;
-    }
-    const [ahead, behind] = state === "first" ? [first, second] : [second, first];
-    return `${ahead.model} is clearly ahead of ${behind.model}`;
-  };
-
-  const results: [PairState, JobKey][] = [[general, "epoch"], [judgment, "ship_sense"]];
-  const known = results.filter(([state]) => state !== "unknown");
-  const isSame = known.length === 2 && general === judgment;
-  const sentence = isSame
-    ? `${claim(general)} on general ability and on product judgment.`
-    : known.map(([state, job]) => `On ${jobLabel(job).toLowerCase()}, ${claim(state)}.`).join(" ");
-  return { first, second, general, judgment, sentence };
+/** Two companies job by job: their best models against each other, by the same margin rule. */
+export function comparePair(rankings: Rankings, firstSlug: ModelSlug, secondSlug: ModelSlug): PairRow[] {
+  return BEST_FOR_JOBS.map((job) => {
+    const [first, second] = [bestOfVendor(rankings, firstSlug, job), bestOfVendor(rankings, secondSlug, job)];
+    return { job, first, second, verdict: pairVerdict(rankings, job, [firstSlug, secondSlug], [first, second]) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1040,7 +1091,7 @@ export function compareVendors(rankings: Rankings, firstSlug: ModelSlug, secondS
 
 // From the Ship Sense README; the snapshot doesn't carry these.
 const LED_SHIP_SENSE = ["Claude Fable 5.2", "Claude Opus 5.6"];
-const DISPUTED_KEYS = "OpenAI's 28.4%, Google's 8.0%, Anthropic's 1.4%";
+const DISPUTED_KEYS = "OpenAI's disputed 28.4% of them, Google's 8.0% and Anthropic's 1.4%";
 
 /** Who made Ship Sense and why to read it with care. `lineup` must be best first. */
 export function shipSenseDisclosure(lineup: { label: string }[], length: "full" | "short" = "full"): string {
@@ -1056,7 +1107,7 @@ export function shipSenseDisclosure(lineup: { label: string }[], length: "full" 
   const conflict = places.includes(0)
     ? ""
     : `, and the two that led the work, ${joinNames(LED_SHIP_SENSE)}, ${standing}`;
-  return `${maker} Claude agents drafted the cases and answer keys${conflict}. AI judges disputed some keys: ${DISPUTED_KEYS}.`;
+  return `${maker} Claude agents drafted the cases and answer keys${conflict}. Three AI judges checked the answer keys. ${DISPUTED_KEYS}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1072,6 +1123,8 @@ export interface TeaserJob {
   price: string | null;
   /** "about $11 a task"; null where the board doesn't measure it. */
   taskCost: string | null;
+  /** The date of this job's own data; empty when there is none. */
+  asOf: string;
 }
 
 export interface RankingsTeaser {
@@ -1093,6 +1146,7 @@ export function buildTeaser(rankings: Rankings): RankingsTeaser {
       verdict: answerVerdict(answer),
       price: answerPrice(answer),
       taskCost: answerTaskCost(answer),
+      asOf: answer.asOf ?? "",
     })),
   };
 }

@@ -1,138 +1,95 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { OUTLINE_BUTTON_CLASS } from "@/lib/button-class";
-import SectionHeader from "@/components/SectionHeader";
-import PageHeader from "@/components/PageHeader";
-import Surface from "@/components/Surface";
+import TopicsByModel from "@/components/dashboard/TopicsByModel";
 import ModelScores from "@/components/ModelScores";
-import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
+import PageHeader from "@/components/PageHeader";
+import PostFeed from "@/components/PostFeed";
+import { DASHBOARD_META } from "@/data/page-meta";
 import useHead from "@/hooks/useHead";
 import { useRecentChatter } from "@/hooks/useVibesData";
-import { ChatterSkeleton } from "@/components/Skeletons";
-import TrendingComplaints from "@/components/TrendingComplaints";
+
+// Start fetching posts shortly before they scroll into view.
+const POSTS_ROOT_MARGIN = "200px";
 
 const Dashboard = () => {
   useHead({
-    title: "Dashboard — LLM Vibes",
-    description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
+    ...DASHBOARD_META,
     url: "/dashboard",
   });
 
-  const chatterRef = useRef<HTMLDivElement>(null);
-  const [chatterVisible, setChatterVisible] = useState(false);
+  const postsRef = useRef<HTMLElement>(null);
+  const [isNearPosts, setIsNearPosts] = useState(false);
   useEffect(() => {
-    const el = chatterRef.current;
-    if (!el) return;
+    const el = postsRef.current;
+    if (!el) {
+      return;
+    }
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setChatterVisible(true); observer.disconnect(); } },
-      { rootMargin: "200px" }
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsNearPosts(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: POSTS_ROOT_MARGIN },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  const { data: chatterData, isLoading: chatterLoading, isError: chatterError, fetchNextPage, hasNextPage, isFetchingNextPage } = useRecentChatter(chatterVisible);
-
-  // Dedupe multi-model fanout: the same scraped post is stored once per
-  // matched model, so the feed otherwise shows the exact same text twice in a
-  // row. Collapse to one row and collect the matched model names into the meta
-  // line. Memoized: the infinite-scroll list grows and this runs over all of it.
-  const dedupedChatter = useMemo(() => {
-    const rows = (chatterData?.pages ?? []).flatMap((p) => p);
-    const seen = new Map<string, { post: typeof rows[number]; models: string[] }>();
-    for (const post of rows) {
-      const key =
-        post.source_url ||
-        `${post.source}::${(post.translated_content || post.content || post.title || "").slice(0, 200)}`;
-      const existing = seen.get(key);
-      const modelName = post.models?.name ?? null;
-      if (existing) {
-        if (modelName && !existing.models.includes(modelName)) {
-          existing.models.push(modelName);
-        }
-      } else {
-        seen.set(key, {
-          post,
-          models: modelName ? [modelName] : [],
-        });
-      }
-    }
-    return Array.from(seen.values());
-  }, [chatterData]);
+  const chatter = useRecentChatter(isNearPosts);
+  const posts = useMemo(() => chatter.data?.pages.flat() ?? [], [chatter.data]);
+  const postsHeading = <h2 className="text-page text-foreground">Recent posts</h2>;
 
   return (
     <>
-          <section className="container pb-14">
-            <ModelScores header={({ updated }) => (
-              <PageHeader
-                className="page-intro"
-                title="Current vibes"
-                description="How people feel about the models they use, scored from 0 to 100. Higher means happier."
-                aside={updated && (
-                  <p className="text-meta text-text-tertiary" role="status">{updated}</p>
-                )}
-              />
-            )} />
-            <Link
-              to="/research/how-llm-vibes-classifies-sentiment"
-              className="mt-2 inline-flex min-h-11 items-center rounded-md text-meta text-text-secondary underline decoration-track underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              How the score works
-            </Link>
-          </section>
+      <section className="container pb-10 sm:pb-14">
+        <ModelScores header={({ updated }) => (
+          <PageHeader
+            className="page-intro"
+            title="What people say about each AI"
+            description="How people feel about the models they use, scored from 0 to 100. Higher means happier."
+            aside={(
+              <p className="text-meta text-text-tertiary" role="status">
+                {/* Holds the line on phones, where it sits under the title. */}
+                {updated ?? <span className="invisible">Updated just now</span>}
+              </p>
+            )}
+          />
+        )} />
+        <Link
+          to="/research/how-llm-vibes-classifies-sentiment"
+          className="mt-2 inline-flex min-h-11 items-center rounded-md text-meta text-text-secondary underline decoration-track underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          How the score works
+        </Link>
+      </section>
 
-          {/* Trending Complaints */}
-          <section className="container pb-14">
-            <TrendingComplaints />
-          </section>
+      <TopicsByModel />
 
-          {/* Community Chatter — lazy loaded on scroll */}
-          <section className="container pb-12" ref={chatterRef}>
-            <SectionHeader
-              title="Recent posts"
+      <section className="border-t border-border" ref={postsRef}>
+        <div className="container py-12 sm:py-16">
+          {/* Not the query's error flag: a failed "Show more" keeps the posts it had. */}
+          {chatter.isLoadingError ? (
+            <>
+              {postsHeading}
+              <p className="mt-5 text-body text-foreground" role="status">
+                Recent posts didn't load. Refresh the page to try again.
+              </p>
+            </>
+          ) : (
+            <PostFeed
+              header={postsHeading}
+              posts={posts}
+              isLoading={!isNearPosts || chatter.isLoading || chatter.isFetchingNextPage}
+              showModel="show"
+              hasMore={chatter.hasNextPage}
+              onLoadMore={chatter.fetchNextPage}
+              loadMoreState={chatter.isFetchNextPageError ? "failed" : "ok"}
             />
-
-            {chatterError ? (
-              <Surface role="status" aria-live="polite">
-                <p className="text-section text-foreground">Couldn't load recent posts</p>
-                <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
-              </Surface>
-            ) : !chatterVisible || chatterLoading ? (
-              <div className={POST_LIST_CLASS} role="status" aria-live="polite">
-                {Array.from({ length: 6 }).map((_, i) => <ChatterSkeleton key={i} />)}
-              </div>
-            ) : dedupedChatter.length === 0 ? (
-              <Surface className="text-center">
-                <p className="text-body text-text-tertiary">No posts in the last 7 days.</p>
-              </Surface>
-            ) : (
-              <div className={POST_LIST_CLASS}>
-                {dedupedChatter.map(({ post, models }) => (
-                  <ChatterPost
-                    key={post.id}
-                    post={{
-                      ...post,
-                      models: models.length > 0 ? { name: models.join(", ") } : post.models,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {hasNextPage && (
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetchingNextPage}
-                  aria-label="Load more community posts"
-                  className={OUTLINE_BUTTON_CLASS}
-                >
-                  {isFetchingNextPage ? "Loading…" : "Load more"}
-                </button>
-              </div>
-            )}
-          </section>
+          )}
+        </div>
+      </section>
     </>
   );
 };

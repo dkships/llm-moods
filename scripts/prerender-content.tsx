@@ -18,6 +18,8 @@ import { preloadPage } from "../src/pages/registry";
 
 const SITE_NAME = "LLM Vibes";
 
+const MAIN_HEADING = /<main[\s>][\s\S]*<h1[\s>]/;
+
 const MAIN_LINKS = [
   { href: "/", label: "Home" },
   { href: "/dashboard", label: "Dashboard" },
@@ -26,7 +28,8 @@ const MAIN_LINKS = [
   { href: "/model/gemini", label: "Gemini" },
   { href: "/model/grok", label: "Grok" },
   { href: "/compare", label: "Compare" },
-  { href: "/benchmark", label: "Benchmark" },
+  { href: "/rankings", label: "Top models" },
+  { href: "/benchmark", label: "Ship Sense benchmark" },
   { href: "/research", label: "Research" },
   { href: "/rumors", label: "Rumors" },
   { href: "/privacy", label: "Privacy" },
@@ -71,6 +74,11 @@ async function renderShell(path: string): Promise<string> {
 /** Markup for one route; React escapes every string it prints. */
 export async function renderPageContent(page: PageSummary): Promise<string> {
   const shell = await renderShell(page.path);
+  // A page that reads `window` or throws while rendering leaves only the
+  // loading shell. Without this check it would ship blank and nobody would know.
+  if (!MAIN_HEADING.test(shell)) {
+    throw new Error(`${page.path} rendered no <h1> inside <main>`);
+  }
   // An article is complete as it is.
   if (page.path.startsWith("/research/")) {
     return shell;

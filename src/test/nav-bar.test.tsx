@@ -34,7 +34,7 @@ describe("NavBar phone menu", () => {
     const menu = document.getElementById(menuButton().getAttribute("aria-controls") ?? "");
     expect(menu).not.toBeNull();
     const labels = Array.from(menu?.querySelectorAll("a") ?? []).map((a) => a.textContent);
-    expect(labels).toEqual(["Dashboard", "Compare", "Benchmark", "Research", "Rumors", "GitHub"]);
+    expect(labels).toEqual(["Dashboard", "Compare", "Top models", "Research", "Rumors", "GitHub"]);
   });
 
   it("closes on Escape", () => {

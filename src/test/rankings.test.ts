@@ -16,7 +16,7 @@ import {
   buildTeaser,
   cheapestText,
   COLUMN_ORDER,
-  compareVendors,
+  comparePair,
   effortLine,
   fetchedDay,
   firstView,
@@ -137,11 +137,11 @@ const CURRENT = build(
   {
     shipSense: {
       lineup: [
-        { label: "Claude Opus 5.6", score: 97.1, lo: 95.5, hi: 98.5 },
-        { label: "Claude Fable 5.2", score: 96.8, lo: 95, hi: 98 },
-        { label: "Claude Sonnet 5.6", score: 95.3, lo: 93, hi: 97 },
-        { label: "GPT-6.3 Astra", score: 93.1, lo: 91, hi: 95 },
-        { label: "Grok 4.7", score: 80, lo: 77, hi: 83 },
+        { label: "Claude Opus 5.6", score: 97.1, lo: 95.5, hi: 98.5, rankLo: 1, rankHi: 3 },
+        { label: "Claude Fable 5.2", score: 96.8, lo: 95, hi: 98, rankLo: 1, rankHi: 3 },
+        { label: "Claude Sonnet 5.6", score: 95.3, lo: 93, hi: 97, rankLo: 1, rankHi: 4 },
+        { label: "GPT-6.3 Astra", score: 94.1, lo: 91, hi: 95, rankLo: 2, rankHi: 4 },
+        { label: "Grok 4.7", score: 80, lo: 77, hi: 83, rankLo: 5, rankHi: 5 },
       ],
     },
   },
@@ -166,8 +166,16 @@ describe("who leads a job", () => {
     expect(answerNames(answerFor(CURRENT, "epoch"))).toBe("Claude Opus 5.6, level with two others");
   });
 
-  it("uses Ship Sense's own limit: exactly 4 points is still too close", () => {
-    expect(levelNames(CURRENT, "ship_sense")).toEqual(["Claude Opus 5.6", "Claude Fable 5.2", "Claude Sonnet 5.6", "GPT-6.3 Astra"]);
+  // GPT-6.3 Astra is 3 points behind, but Ship Sense's own tests rule it out as number 1.
+  it("uses Ship Sense's rank ranges: level until number 1 is ruled out", () => {
+    expect(levelNames(CURRENT, "ship_sense")).toEqual(["Claude Opus 5.6", "Claude Fable 5.2", "Claude Sonnet 5.6"]);
+  });
+
+  it("falls back to 4 points on a Ship Sense board without rank ranges", () => {
+    const scores: Score[] = [["Claude A", 10, 1], ["GPT-7", 9, 1], ["Gemini C", 8, 1]];
+    const lineup = [["Claude A", 97.1], ["GPT-7", 93.1], ["Gemini C", 93]].map(([label, score]) =>
+      ({ label: String(label), score: Number(score), lo: 90, hi: 99 }));
+    expect(levelNames(build([board("epoch", scores), alsoOnLiveBench(scores)], { shipSense: { lineup } }), "ship_sense")).toEqual(["Claude A", "GPT-7"]);
   });
 
   it("names the cheapest level model with its price", () => {
@@ -232,7 +240,7 @@ describe("words for the page", () => {
     expect(formatScore("arena_agent", -0.008)).toBe("\u22120.008");
     expect(formatScore("arena_agent", -0.0001)).toBe("0.000");
     expect(formatScore("arena_web", 1932.9)).toBe("1,933");
-    expect([20, 0.6, 7.5, 0.075, 1.25].map(formatPrice)).toEqual(["$20", "$0.60", "$7.50", "$0.075", "$1.25"]);
+    expect([20, 0.6, 7.5, 0.075, 1.25, 1.413].map(formatPrice)).toEqual(["$20", "$0.60", "$7.50", "$0.075", "$1.25", "$1.41"]);
     expect([11.09, 2.45, 3.94, 0.798, 0.001].map(formatTaskCost)).toEqual([
       "about $11 a task", "about $2.50 a task", "about $3.90 a task", "about $0.80 a task", "under $0.01 a task"]);
   });
@@ -240,8 +248,8 @@ describe("words for the page", () => {
   it("derives the Ship Sense disclosure from the lineup", () => {
     const lineup = ["Claude Opus 5.6", "Claude Fable 5.2", "GPT-6.3 Astra"].map((label) => ({ label }));
     expect(shipSenseDisclosure(lineup)).toBe(
-      "David Kelly, who runs this site, made Ship Sense. Claude agents drafted the cases and answer keys, and the two that led the work, Claude Fable 5.2 and Claude Opus 5.6, have the top two scores. AI judges disputed some keys: OpenAI's 28.4%, Google's 8.0%, Anthropic's 1.4%.");
-    expect(shipSenseDisclosure([{ label: "GPT-7" }, ...lineup])).toContain("Claude Fable 5.2 and Claude Opus 5.6, are number 3 and 2. AI");
+      "David Kelly, who runs this site, made Ship Sense. Claude agents drafted the cases and answer keys, and the two that led the work, Claude Fable 5.2 and Claude Opus 5.6, have the top two scores. Three AI judges checked the answer keys. OpenAI's disputed 28.4% of them, Google's 8.0% and Anthropic's 1.4%.");
+    expect(shipSenseDisclosure([{ label: "GPT-7" }, ...lineup])).toContain("Claude Fable 5.2 and Claude Opus 5.6, are number 3 and 2. Three AI judges");
     expect(shipSenseDisclosure([{ label: "GPT-7" }])).not.toContain("led the work");
     expect(shipSenseDisclosure(lineup, "short")).not.toContain("28.4%");
   });
@@ -284,6 +292,24 @@ describe("score against price", () => {
       "GPT-6.3 Astra scores highest, at $40 per million output tokens. LiveBench gives no margin of error, so small gaps may mean nothing. Under $5, the best score is GPT-6.1 Terra at $4.50.");
   });
 
+  // With both at $40 the sentence once said only "Nothing cheaper matches it."
+  it("names a level model that isn't cheaper", () => {
+    const scores: Score[] = [["Claude A", 100, 5], ["GPT-7", 99, 5], ["Gemini C", 50, 5]];
+    const costs: Parameters<typeof prices>[0] = { "Claude A": [5, 40], "GPT-7": [5, 40], "Gemini C": [1, 6] };
+    expect(staircase(general(scores, costs), "epoch").sentence).toBe(
+      "Claude A scores highest, at $40 per million output tokens. GPT-7 is too close to call, and nothing cheaper matches them.");
+    expect(staircase(general([...scores, ["Claude B", 99, 5], ["Grok 4.7", 98, 5]], { ...costs, "Claude B": [5, 40], "Grok 4.7": [5, 50] }), "epoch").sentence).toBe(
+      "Claude A scores highest, at $40 per million output tokens. Three others are too close to call, and nothing cheaper matches them.");
+  });
+
+  it("counts the budget models level with the one it names", () => {
+    const rankings = general(
+      [["Claude A", 100, 1], ["GPT-7 Mini", 50, 3], ["Gemini C", 49, 3], ["Kimi K3", 48, 3], ["Grok 4.7", 40, 1]],
+      { "Claude A": [5, 40], "GPT-7 Mini": [1, 4], "Gemini C": [1, 3], "Kimi K3": [1, 2], "Grok 4.7": [1, 1] },
+    );
+    expect(staircase(rankings, "epoch").sentence).toContain("Under $5, the best score is GPT-7 Mini at $4, level with two others.");
+  });
+
   it("doesn't claim nothing cheaper matches when a level model has no price", () => {
     const rankings = general([["Claude A", 100, 5], ["GPT-7", 99, 5], ["Gemini C", 50, 5]], { "Claude A": [5, 40], "Gemini C": [1, 6] });
     expect(staircase(rankings, "epoch").sentence).toBe(
@@ -305,7 +331,7 @@ describe("one company", () => {
       ["arena_web", "close", "Too close to call", "GPT-6.3 Astra and Claude Opus 5.6"],
       ["arena_agent", "trails", "ChatGPT trails", "Claude Fable 5.2 leads. GPT-6.3 Astra is number 2 of 3."],
       ["arena_chat", "leads", "ChatGPT leads", "GPT-6.3 Astra"],
-      ["ship_sense", "close", "Too close to call", "GPT-6.3 Astra, Claude Opus 5.6 and two others"],
+      ["ship_sense", "trails", "ChatGPT trails", "Claude Opus 5.6 scores highest. GPT-6.3 Astra is number 4 of 5."],
     ]);
   });
 
@@ -321,7 +347,7 @@ describe("one company", () => {
     expect(grok[0].detail).toBe("Claude Opus 5.6 scores highest. Grok 4.7 is number 5 of 5.");
     expect(grok[1]).toMatchObject({ state: "unscored", best: null, detail: "No Grok model has a score here." });
     expect(bestOfVendor(CURRENT, "gemini")).toBeNull();
-    expect(compareVendors(CURRENT, "gemini", "grok")).toMatchObject({ first: null, general: "unknown", sentence: "" });
+    expect(comparePair(CURRENT, "gemini", "grok")[0]).toMatchObject({ job: "epoch", first: null, second: { model: "Grok 4.7" }, verdict: null });
   });
 
   it("leads when everyone at the top is its own", () => {
@@ -329,24 +355,22 @@ describe("one company", () => {
     expect(vendorStandings(rankings, "claude")[0]).toMatchObject({ state: "leads", detail: "Claude A or Claude B" });
   });
 
-  it("compares two companies by the same margin rule, whichever comes first", () => {
-    expect(compareVendors(CURRENT, "claude", "chatgpt")).toMatchObject({
-      general: "close",
-      judgment: "close",
-      sentence: "Claude Opus 5.6 and GPT-6.3 Astra are too close to call on general ability and on product judgment.",
-    });
-    const ahead = "Claude Opus 5.6 is clearly ahead of Grok 4.7 on general ability and on product judgment.";
-    expect(compareVendors(CURRENT, "claude", "grok")).toMatchObject({ general: "first", sentence: ahead });
-    expect(compareVendors(CURRENT, "grok", "claude")).toMatchObject({ general: "second", sentence: ahead });
+  it("compares two companies job by job, each with its best model there", () => {
+    const rows = comparePair(CURRENT, "claude", "chatgpt").map(({ job, first, second, verdict }) => [job, first?.model, second?.model, verdict]);
+    expect(rows).toEqual([
+      ["epoch", "Claude Opus 5.6", "GPT-6.3 Astra", "too close to call"],
+      ["arena_web", "Claude Opus 5.6", "GPT-6.3 Astra", "too close to call"],
+      ["arena_agent", "Claude Fable 5.2", "GPT-6.3 Astra", "Claude clearly ahead"],
+      ["arena_chat", "Claude Opus 5.6", "GPT-6.3 Astra", "ChatGPT clearly ahead"],
+      // Their rank ranges overlap, which doesn't settle this pair either way.
+      ["ship_sense", "Claude Opus 5.6", "GPT-6.3 Astra", null],
+    ]);
   });
 
-  it("splits the sentence when the two tests disagree or one is missing", () => {
-    const scores: Score[] = [["Claude A", 100, 2], ["GPT-7", 50, 2]];
-    const boards = [board("epoch", scores), alsoOnLiveBench(scores)];
-    const lineup = [{ label: "Claude A", score: 90, lo: 88, hi: 92 }, { label: "GPT-7", score: 89, lo: 87, hi: 91 }];
-    expect(compareVendors(build(boards, { shipSense: { lineup } }), "claude", "chatgpt").sentence).toBe(
-      "On general ability, Claude A is clearly ahead of GPT-7. On product judgment, Claude A and GPT-7 are too close to call.");
-    expect(compareVendors(build(boards), "claude", "chatgpt").sentence).toBe("On general ability, Claude A is clearly ahead of GPT-7.");
+  it("gives the same verdict whichever company comes first", () => {
+    const verdicts = (rows: ReturnType<typeof comparePair>) => rows.map(({ verdict }) => verdict);
+    expect(verdicts(comparePair(CURRENT, "grok", "claude"))).toEqual(verdicts(comparePair(CURRENT, "claude", "grok")));
+    expect(comparePair(CURRENT, "grok", "claude")[4]).toMatchObject({ job: "ship_sense", verdict: "Claude clearly ahead" });
   });
 });
 
@@ -450,6 +474,18 @@ describe("lines under the table", () => {
     expect(build(boards).notOpenLine).toBeNull();
   });
 
+  // "Claude Opus 5.6 scores highest" was on the page while Epoch had GPT-Ada above it.
+  it("says when a limited model scores above every listed one", () => {
+    const withLimited = (score: number) => {
+      const open: Score[] = [["Claude A", 100, 3], ["GPT-7", 90, 3]];
+      return build([board("epoch", [["GPT-Ada", score, 3, { access: "limited" }], ...open]), alsoOnLiveBench(open)]).notOpenLine;
+    };
+    expect(withLimited(101.2)).toBe(
+      "Not open to everyone: GPT-Ada. GPT-Ada scores higher on general ability (101.2) than any model here, but its lead over Claude A is too close to call.");
+    expect(withLimited(120)).toBe("Not open to everyone: GPT-Ada. GPT-Ada scores higher on general ability (120.0) than any model here.");
+    expect(withLimited(99)).toBe("Not open to everyone: GPT-Ada.");
+  });
+
   it("leaves out a limited model that is old news", () => {
     const open = Array.from({ length: 30 }, (_, index): Score => [`Claude ${String.fromCharCode(65 + index)}x`, 100 - index, 1]);
     expect(build([board("epoch", [...open, ["Llama 2 34B", 9, 1, { access: "limited" }]])]).notOpenLine).toBeNull();
@@ -525,7 +561,7 @@ describe("unusual data", () => {
     const answer = answerFor(rankings, "epoch");
     expect(answer.state).toBe("close");
     expect([answerPrice(answer), cheapestText(answer)]).toEqual([null, null]);
-    expect(staircase(rankings, "epoch")).toMatchObject({ points: [], unpriced: 2, sentence: "Claude A scores highest and has no list price." });
+    expect(staircase(rankings, "epoch")).toMatchObject({ points: [], unpriced: 2, sentence: "Claude A scores highest and has no list price. GPT-7 is too close to call." });
     expect(rankBy(rankings, "price").every(({ place }) => place === null)).toBe(true);
   });
 
@@ -547,7 +583,7 @@ describe("unusual data", () => {
     expect(levelBands(stale, "epoch")).toEqual([]);
     expect(staircase(stale, "epoch").sentence).toBe("These scores are from Nov 16, 2026, too old to name a leader.");
     expect(leadSentence(stale)).toBe("The scores for general ability are too old to name a leader.");
-    expect(compareVendors(stale, "claude", "chatgpt").general).toBe("unknown");
+    expect(comparePair(stale, "claude", "chatgpt")[0].verdict).toBeNull();
     expect(vendorStandings(stale, "claude")[0]).toMatchObject({ state: "unknown", detail: "Last updated Nov 16, 2026." });
   });
 
@@ -603,6 +639,8 @@ describe("newer copies of the boards", () => {
     ["no date", [{ ...held[0], as_of: null }]],
     ["no access field", [{ ...held[0], as_of: TODAY, readings: [{ ...reading(["Claude A", 1, 1]), access: undefined }] }]],
     ["no company", [{ ...held[0], as_of: TODAY, readings: [{ ...reading(["Claude A", 1, 1]), vendor: undefined }] }]],
+    ["an effort that isn't text", [{ ...held[0], as_of: TODAY, readings: [{ ...reading(["Claude A", 1, 1]), effort: 3 }] }]],
+    ["a task cost that isn't a number", [{ ...held[0], as_of: TODAY, readings: [{ ...reading(["Claude A", 1, 1]), costPerTask: "1" }] }]],
     ["a margin that isn't a number", [{ ...held[0], as_of: TODAY, readings: [{ ...reading(["Claude A", 1, 1]), lo: "low" }] }]],
   ])("ignores %s", (_case, incoming) => {
     expect(mergeBoards(held, incoming)).toEqual(held);
@@ -670,7 +708,7 @@ describe("the committed snapshot", () => {
       rankings.notOpenLine ?? "",
       ...jobs.flatMap((job) => [staircase(rankings, job).sentence, effortLine(rankings, job) ?? "", answerVerdict(answerFor(rankings, job))]),
       ...slugs.flatMap((slug) => vendorStandings(rankings, slug).flatMap(({ verdict, detail }) => [verdict, detail])),
-      ...slugs.flatMap((first) => slugs.filter((slug) => slug !== first).map((second) => compareVendors(rankings, first, second).sentence)),
+      ...slugs.flatMap((first) => slugs.filter((slug) => slug !== first).map((second) => comparePair(rankings, first, second).map(({ verdict }) => verdict ?? ""))).flat(),
     ];
     for (const line of text) {
       expect(line).not.toMatch(/undefined|null|NaN|Infinity|\s{2}| \.|\btie\b/);
@@ -680,5 +718,8 @@ describe("the committed snapshot", () => {
   it("gives Home five short rows in a small file", () => {
     expect(RANKINGS_TEASER.jobs.map(({ job }) => job)).toEqual(buildTeaser(rankings).jobs.map(({ job }) => job));
     expect(JSON.stringify(RANKINGS_TEASER).length).toBeLessThan(2_000);
+    // Home drops a row once its own data is old, so each row needs its date.
+    expect(RANKINGS_TEASER.jobs.map(({ asOf }) => asOf)).toEqual(buildTeaser(rankings).jobs.map(({ asOf }) => asOf));
+    expect(RANKINGS_TEASER.jobs.every(({ asOf }) => /^\d{4}-\d{2}-\d{2}$/.test(asOf))).toBe(true);
   });
 });

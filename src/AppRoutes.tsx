@@ -8,8 +8,8 @@ import { PAGES } from "./pages/registry";
 // Admin / generator pages are dev-only — production bundles physically exclude
 // the lazy import below thanks to Vite tree-shaking on the `import.meta.env.DEV`
 // flag. See AGENTS.md: public route inventory stays fixed to /, /dashboard,
-// /model/:slug, /compare, /benchmark, /research, /research/:slug, /rumors,
-// /privacy, *.
+// /model/:slug, /compare, /rankings, /benchmark, /research, /research/:slug,
+// /rumors, /privacy, *.
 const ScraperMonitor = import.meta.env.DEV
   ? lazy(() => import("./pages/ScraperMonitor"))
   : null;
@@ -28,9 +28,15 @@ const PageFallback = () => (
 const ScrollToTop = () => {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
-  const isFirstRender = useRef(true);
+  const shownPath = useRef(pathname);
 
   useEffect(() => {
+    // The first paint, or a new query on the same page (the Compare menus).
+    if (shownPath.current === pathname) {
+      return;
+    }
+    shownPath.current = pathname;
+
     // Back, Forward and reload keep the position the browser restores.
     if (navigationType !== NavigationType.Pop) {
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -41,10 +47,6 @@ const ScrollToTop = () => {
     // page's position. Move focus to <main> (tabIndex={-1} in PublicLayout) on
     // client navigations only; stealing focus on first paint would fight the
     // browser's own restoration and skip the skip-link.
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
     document.getElementById("main-content")?.focus({ preventScroll: true });
   }, [pathname, navigationType]);
 

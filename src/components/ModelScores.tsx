@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { useModelsWithLatestVibes, usePrefetchModelDetail } from "@/hooks/useVibesData";
+import { useModelsWithLatestVibes, usePrefetchModelDetail, useTopicBreakdown } from "@/hooks/useVibesData";
 import { formatTimeAgo } from "@/lib/vibes";
 import ScoreBoard, { ScoreBoardSkeleton } from "./ScoreBoard";
 import Surface from "./Surface";
+
+const TOP_COMPLAINT_DAYS = 7;
 
 interface ScoresContext {
   /** "Updated 1h ago", or null before the scores load. */
@@ -11,6 +13,7 @@ interface ScoresContext {
 
 const ModelScores = ({ header }: { header: (context: ScoresContext) => ReactNode }) => {
   const { data: models = [], isLoading } = useModelsWithLatestVibes();
+  const { data: topics } = useTopicBreakdown(TOP_COMPLAINT_DAYS);
   const prefetch = usePrefetchModelDetail();
 
   // Use the oldest ingest so a healthy scraper cannot mask a stalled one.
@@ -33,7 +36,7 @@ const ModelScores = ({ header }: { header: (context: ScoresContext) => ReactNode
           <p className="mt-2 text-body text-text-secondary">Refresh the page to try again.</p>
         </Surface>
       ) : (
-        <ScoreBoard models={models} onHover={prefetch} />
+        <ScoreBoard models={models} topics={topics} onHover={prefetch} />
       )}
     </>
   );

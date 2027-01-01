@@ -37,7 +37,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", isActive: (p) => p === "/dashboard" || p.startsWith("/model/") },
   { to: "/compare", label: "Compare", isActive: (p) => p === "/compare" },
-  { to: "/benchmark", label: "Benchmark", isActive: (p) => p === "/benchmark" },
+  { to: "/rankings", label: "Top models", isActive: (p) => p === "/rankings" || p === "/benchmark" },
   { to: "/research", label: "Research", isActive: (p) => p === "/research" || p.startsWith("/research/") },
   { to: "/rumors", label: "Rumors", isActive: (p) => p === "/rumors" },
 ];

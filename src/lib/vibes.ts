@@ -22,7 +22,7 @@ const SOURCE_LABELS: Record<string, string> = {
   medium: "Medium",
   discourse: "Discourse",
   github: "GitHub",
-  twitter: "𝕏",
+  twitter: "X",
   appstore: "App Store",
   openrouter: "OpenRouter",
   threads: "Threads",

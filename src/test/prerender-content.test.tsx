@@ -47,7 +47,7 @@ describe("static page content", () => {
     expect(doc.querySelector('a[href="/research"]')).not.toBeNull();
   });
 
-  it.each(["/", "/dashboard", "/model/claude", "/compare", "/benchmark", "/rumors", "/privacy"])("draws the real layout of %s", async (path) => {
+  it.each(["/", "/dashboard", "/model/claude", "/compare", "/rankings", "/benchmark", "/rumors", "/privacy"])("draws the real layout of %s", async (path) => {
     const doc = parse(await renderPageContent(page(path)));
     expect(doc.querySelectorAll("h1").length).toBe(1);
     expect(doc.querySelector("main#main-content h1")).not.toBeNull();
@@ -56,7 +56,7 @@ describe("static page content", () => {
 
   it("names the model before its score loads", async () => {
     const doc = parse(await renderPageContent(page("/model/claude")));
-    expect(doc.querySelector("h1")?.textContent).toBe("Claude");
+    expect(doc.querySelector("h1")?.textContent).toBe("Is Claude having a bad week?");
     expect(doc.querySelector('[aria-current="page"][href="/model/claude"]')).not.toBeNull();
   });
 

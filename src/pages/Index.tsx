@@ -1,16 +1,16 @@
 import { Link } from "react-router-dom";
 import ModelScores from "@/components/ModelScores";
 import { controlPill } from "@/components/ControlPill";
+import { INLINE_LINK_CLASS, SPLIT_SECTION_CLASS, TEXT_LINK_CLASS } from "@/components/home/styles";
+import TopModels from "@/components/home/TopModels";
+import { HOME_META } from "@/data/page-meta";
 import useHead from "@/hooks/useHead";
 import { formatDate } from "@/lib/format-date";
 import { keepModelNamesWhole } from "@/lib/title-format";
 import { RESEARCH_POSTS } from "@/data/research-posts";
-// Teaser-only generated module — Index is in the entry chunk, and importing
-// the full snapshot here would hoist the whole lineup into the entry bundle
-// (a module shared with the lazy /benchmark chunk isn't split per-export).
-import { SHIP_SENSE_TEASER, SHIP_SENSE_TEASER_RUN } from "@/data/ship-sense-teaser";
 
-const LATEST_RESEARCH_COUNT = 3;
+const METHOD_PATH = "/research/how-llm-vibes-classifies-sentiment";
+const LATEST_RESEARCH_COUNT = 2;
 const LATEST_RESEARCH = [...RESEARCH_POSTS]
   .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   .slice(0, LATEST_RESEARCH_COUNT);
@@ -22,7 +22,7 @@ const STEPS = [
   },
   {
     title: "Read",
-    body: "GPT-6.1 Sol drops off-topic posts and marks the rest positive, neutral or negative. Negative posts also get one of 12 complaint types.",
+    body: "GPT-6.1 Sol drops off-topic posts and marks the rest positive, neutral or negative. Praise and complaints are also sorted by topic.",
   },
   {
     title: "Score",
@@ -30,15 +30,9 @@ const STEPS = [
   },
 ];
 
-const TEXT_LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-md text-body text-foreground underline decoration-track underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const SECTION_CLASS = "container grid gap-x-12 gap-y-6 py-12 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]";
-
 const Index = () => {
   useHead({
-    title: "LLM Vibes — Is your AI having a bad day?",
-    description: "A daily 0–100 score for how people feel about Claude, ChatGPT, Gemini, and Grok, based on public posts and reviews. Updated throughout the day.",
+    ...HOME_META,
     url: "/",
   });
 
@@ -59,13 +53,13 @@ const Index = () => {
           )}
         />
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Link to="/dashboard" className={controlPill()}>See posts and complaints</Link>
+          <Link to="/dashboard" className={controlPill()}>See what people say</Link>
           <Link to="/compare" className={controlPill()}>Compare two models</Link>
         </div>
       </section>
 
       <section className="border-t border-border" aria-labelledby="landing-how">
-        <div className="container py-12 sm:py-16">
+        <div className="container py-10 sm:py-16">
           <h2 id="landing-how" className="text-page text-foreground">How the score works</h2>
           <ol className="mt-6 divide-y divide-border lg:mt-8 lg:grid lg:grid-cols-3 lg:gap-x-12 lg:divide-y-0">
             {STEPS.map((step) => (
@@ -75,20 +69,18 @@ const Index = () => {
               </li>
             ))}
           </ol>
-          <Link to="/research/how-llm-vibes-classifies-sentiment" className={`mt-4 ${TEXT_LINK_CLASS}`}>
-            Read the full method
-          </Link>
+          <p className="mt-6 max-w-[72ch] text-pretty text-body text-text-secondary lg:mt-8">
+            An AI does the sorting, and it makes mistakes. When a second AI checked a sample, 94% of the positive, neutral
+            and negative labels held up. Topics are less exact. Read the{" "}
+            <Link to={`${METHOD_PATH}#known-limitations`} className={INLINE_LINK_CLASS}>known limitations</Link>.
+          </p>
+          <Link to={METHOD_PATH} className={`mt-2 ${TEXT_LINK_CLASS}`}>Read the full method</Link>
         </div>
       </section>
 
       <section className="border-t border-border" aria-labelledby="landing-research">
-        <div className={SECTION_CLASS}>
-          <div>
-            <h2 id="landing-research" className="text-page text-foreground">Research</h2>
-            <p className="mt-3 max-w-[42ch] text-body text-text-secondary">
-              Longer reads on model launches, company claims and what users complain about.
-            </p>
-          </div>
+        <div className={SPLIT_SECTION_CLASS}>
+          <h2 id="landing-research" className="text-page text-foreground">Research</h2>
           <div>
             <ul className="divide-y divide-border">
               {LATEST_RESEARCH.map((post) => (
@@ -110,34 +102,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Vibes track how models feel to use; Ship Sense tests how they judge. */}
-      <section className="border-t border-border" aria-labelledby="landing-benchmark">
-        <div className={SECTION_CLASS}>
-          <div>
-            <h2 id="landing-benchmark" className="text-page text-foreground">Ship Sense benchmark</h2>
-            <p className="mt-3 max-w-[46ch] text-body text-text-secondary">
-              Vibes show how people feel about a model. Ship Sense tests its judgment
-              on {SHIP_SENSE_TEASER_RUN.bankItems} cases drawn from real product decisions: what it refuses to
-              build, what it won't claim from thin evidence, and whether it holds a call under pressure.
-            </p>
-          </div>
-          <div>
-            <p className="text-meta text-text-tertiary lg:pt-4">Top {SHIP_SENSE_TEASER.length} by judgment score, out of 100</p>
-            <ol className="divide-y divide-border">
-              {SHIP_SENSE_TEASER.map((m, i) => (
-                <li key={m.label} className="flex items-baseline gap-4 py-5">
-                  <span className="w-4 text-body tabular-nums text-text-tertiary">{i + 1}</span>
-                  <span className="min-w-0 flex-1 text-section text-foreground">{m.label}</span>
-                  <span className="text-section tabular-nums text-foreground">{m.score.toFixed(1)}</span>
-                </li>
-              ))}
-            </ol>
-            <Link to="/benchmark" className={TEXT_LINK_CLASS}>
-              See all {SHIP_SENSE_TEASER_RUN.currentCount} models
-            </Link>
-          </div>
-        </div>
-      </section>
+      <TopModels />
     </>
   );
 };

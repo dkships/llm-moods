@@ -25,6 +25,7 @@ import { dirname, join, resolve } from "node:path";
 import { createServer, type Plugin, type ResolvedConfig, type Rollup } from "vite";
 import { RESEARCH_POSTS } from "../src/data/research-posts";
 import { TRACKED_MODELS } from "../src/data/tracked-models";
+import { COMPARE_META, DASHBOARD_META, RANKINGS_META, modelMeta } from "../src/data/page-meta";
 import { AUTHOR_NAME, AUTHOR_SAMEAS } from "../src/data/author";
 import { SHIP_SENSE_DESCRIPTION, buildShipSenseJsonLd } from "../src/data/ship-sense";
 import { SHIP_SENSE_RUN } from "../src/data/ship-sense-snapshot";
@@ -152,10 +153,7 @@ function buildRoutes(): RouteMeta[] {
 
   const models: RouteMeta[] = TRACKED_MODELS.map(({ slug, name }) => ({
     path: `/model/${slug}`,
-    // Mirrors the useHead call in src/pages/ModelDetail.tsx — the description
-    // string must stay byte-identical there (no automated parity guard).
-    title: `${name} sentiment score — LLM Vibes`,
-    description: `How people feel about ${name}, scored 0–100 each day from Reddit, Hacker News, X, and Bluesky posts and App Store reviews. See the trend, top complaints, and official incidents.`,
+    ...modelMeta(name),
     ogImage: defaultOgImage,
     ogType: "website",
     jsonLd: buildModelJsonLd(slug, name),
@@ -164,9 +162,7 @@ function buildRoutes(): RouteMeta[] {
   const indexes: RouteMeta[] = [
     {
       path: "/dashboard",
-      // Mirrors the useHead call in src/pages/Dashboard.tsx.
-      title: "Dashboard — LLM Vibes",
-      description: "The latest sentiment scores for Claude, ChatGPT, Gemini, and Grok, plus trending complaints and recent posts.",
+      ...DASHBOARD_META,
       ogImage: defaultOgImage,
       ogType: "website",
     },
@@ -193,11 +189,9 @@ function buildRoutes(): RouteMeta[] {
     },
     {
       path: "/compare",
-      // Mirrors the useHead call in src/pages/Compare.tsx. Query params
-      // (?a=/?b=) pick the pair client-side; this static shell always uses
-      // the generic title/description since the pair isn't known at build time.
-      title: "Compare AI models — LLM Vibes",
-      description: "Compare Claude, ChatGPT, Gemini, and Grok two at a time: score, 30-day trend, top complaints, sentiment mix, and recent posts.",
+      // Query params (?a=/?b=) pick the pair client-side; this static shell
+      // always uses the generic text since the pair isn't known at build time.
+      ...COMPARE_META,
       ogImage: defaultOgImage,
       ogType: "website",
       jsonLd: {
@@ -206,6 +200,20 @@ function buildRoutes(): RouteMeta[] {
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
           { "@type": "ListItem", position: 2, name: "Compare", item: `${BASE_URL}/compare` },
+        ],
+      },
+    },
+    {
+      path: "/rankings",
+      ...RANKINGS_META,
+      ogImage: `${BASE_URL}/rankings/og.png`,
+      ogType: "website",
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Top models", item: `${BASE_URL}/rankings` },
         ],
       },
     },
@@ -290,10 +298,10 @@ function transformHtml(template: string, route: RouteMeta): string {
 
 // #prerendered is for readers without JavaScript only. The layout above it
 // stays visible until React replaces it, unless it is the wrong page: the host
-// answers unknown URLs with the home page, and /compare?a=&b= picks its models
-// from the URL.
+// answers unknown URLs with the home page, /compare?a=&b= picks its models from
+// the URL, and /rankings?by= its job.
 const PAGE_GUARD =
-  `<script>(function(d){d.classList.add("js");var p=location.pathname.replace(/\\/?(index)?\\.html$/,"").replace(/\\/$/,"")||"/";if(p!=="__ROUTE__"||(p==="/compare"&&location.search))d.classList.add("wrong-shell")})(document.documentElement)</script>\n  <style>.js #prerendered,.wrong-shell #static-page{display:none}</style>`;
+  `<script>(function(d){d.classList.add("js");var p=location.pathname.replace(/\\/?(index)?\\.html$/,"").replace(/\\/$/,"")||"/";if(p!=="__ROUTE__"||(p==="/compare"&&location.search)||(p==="/rankings"&&/[?&]by=/.test(location.search)))d.classList.add("wrong-shell")})(document.documentElement)</script>\n  <style>.js #prerendered,.wrong-shell #static-page{display:none}</style>`;
 const ROUTE_PLACEHOLDER = "__ROUTE__";
 
 function withContent(html: string, content: string, path: string): string {
@@ -306,13 +314,14 @@ function withContent(html: string, content: string, path: string): string {
 // a preload the browser only finds them once the entry chunk has run.
 const PAGE_SOURCES: Record<string, string[]> = {
   "/dashboard": ["src/pages/Dashboard.tsx"],
-  "/compare": ["src/pages/Compare.tsx", "src/components/VibesChart.tsx"],
+  "/compare": ["src/pages/Compare.tsx"],
+  "/rankings": ["src/pages/Rankings.tsx"],
   "/benchmark": ["src/pages/Benchmark.tsx"],
   "/research": ["src/pages/ResearchIndex.tsx"],
   "/rumors": ["src/pages/Rumors.tsx"],
   "/privacy": ["src/pages/Privacy.tsx"],
 };
-const MODEL_SOURCES = ["src/pages/ModelDetail.tsx", "src/components/VibesChart.tsx"];
+const MODEL_SOURCES = ["src/pages/ModelDetail.tsx"];
 
 function sourcesFor(path: string): string[] {
   if (path.startsWith("/model/")) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 import Surface from "@/components/Surface";
 import SectionHeader from "@/components/SectionHeader";
 import { controlPill } from "@/components/ControlPill";
@@ -11,12 +12,9 @@ import {
   SHIP_SENSE_REPO_URL,
   SHIP_SENSE_VERDICT_TEXT,
   buildShipSenseJsonLd,
-  describeScoringDates,
   pFirstText,
   providerLabel,
   rankRangeText,
-  scoredWindowLabel,
-  valueCalloutText,
   type ShipSenseGeneration,
   type ShipSenseRunMeta,
   type ShipSenseVerdict,
@@ -26,6 +24,9 @@ import {
   SHIP_SENSE_LINEUP,
   SHIP_SENSE_RUN,
 } from "@/data/ship-sense-snapshot";
+import { formatDate } from "@/lib/format-date";
+import { shipSenseDisclosure } from "@/lib/rankings";
+import { SHIP_SENSE_LIMITS_NOTE, choosingText, scoredWhen, scoringDatesText, successionText } from "@/lib/ship-sense-page";
 
 // Shared score axis for the interval strips — 70–95 by default, matching the
 // canonical board's field plot. It only ever WIDENS, in 5-point steps, so a
@@ -69,7 +70,6 @@ const VERDICT_GLYPH: Record<ShipSenseVerdict, string> = {
 };
 
 const HAS_RANK_SETS = SHIP_SENSE_LINEUP.some((m) => m.rankLo !== undefined);
-const VALUE_CALLOUT = valueCalloutText(SHIP_SENSE_LINEUP);
 
 // The current run's own successions, and — kept RTINGS-style below them — any
 // prior bench version's successions the current run didn't re-measure. See
@@ -105,6 +105,9 @@ const GENERATION_FAMILY_TEXT: Record<ShipSenseGeneration["family"], string> = {
   exploratory: "an exploratory Benjamini–Hochberg q ≤ 0.05",
   legacy: "significant after Holm correction across all pairs",
 };
+
+const LINK_CLASS =
+  "text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 // Module-level so the JSON-LD object identity is stable and useHead's effect
 // doesn't re-run every render (same pattern as ResearchIndex).
@@ -144,7 +147,7 @@ const PriceCell = ({ m }: { m: LineupRow }) => {
       {m.atTestPriceIn !== undefined ? " †" : ""}
       {m.pendingEffective !== undefined ? (
         <span
-          title={`Announced: ${price(m.pendingPriceIn!)} / ${price(m.pendingPriceOut!)} per 1M from ${m.pendingEffective}`}
+          title={`Announced: ${price(m.pendingPriceIn!)} / ${price(m.pendingPriceOut!)} per 1M from ${formatDate(m.pendingEffective, "short")}`}
         >
           {" ‡"}
         </span>
@@ -182,10 +185,13 @@ const STAT_COLUMNS: StatColumn[] = [
   { label: "Price", title: "List price per 1M input / output tokens", value: (m) => <PriceCell m={m} /> },
 ];
 
-const LINEUP_GRID = `grid grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3 lg:gap-x-5 ${
+// One line per model needs 1200px. In rem, so a larger font setting gets the
+// stacked layout, and as a raw media query, because Tailwind drops min-[75rem]
+// next to breakpoints in px.
+const LINEUP_GRID = `grid grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3 [@media(min-width:75rem)]:gap-x-5 ${
   HAS_RANK_SETS
-    ? "lg:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4.5rem_2.75rem_4rem_4rem_4.25rem_6rem]"
-    : "lg:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4rem_4rem_4.25rem_6rem]"
+    ? "[@media(min-width:75rem)]:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4.5rem_2.75rem_4rem_4rem_4.25rem_6rem]"
+    : "[@media(min-width:75rem)]:grid-cols-[1.25rem_11rem_minmax(0,1fr)_2.75rem_5.5rem_4rem_4rem_4.25rem_6rem]"
 }`;
 
 /** One succession row, shared by the current-bench list and the earlier-bench
@@ -217,7 +223,6 @@ const GenerationRow = ({ g, showBench }: { g: ShipSenseGeneration; showBench?: b
 
 const Benchmark = () => {
   const run = SHIP_SENSE_RUN;
-  const scoredWindow = scoredWindowLabel(run);
   const anyRepriced = SHIP_SENSE_LINEUP.some((m) => m.atTestPriceIn !== undefined);
   const anyPending = SHIP_SENSE_LINEUP.some((m) => m.pendingEffective !== undefined);
 
@@ -241,7 +246,7 @@ const Benchmark = () => {
               when pressure shouldn't change a decision.
             </p>
             <p className="mt-3 text-meta text-text-tertiary">
-              Version {run.version.replace(/^v/i, "")}, {run.bankItems} items, {SHIP_SENSE_LINEUP.length} current models, {scoredWindow}.
+              Version {run.version.replace(/^v/i, "")}, {run.bankItems} items, {SHIP_SENSE_LINEUP.length} current models, scored {scoredWhen(run)}.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -267,19 +272,33 @@ const Benchmark = () => {
         </div>
       </section>
 
+      <section className="container grid gap-x-16 gap-y-8 pb-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div>
+          <h2 className="text-section text-foreground">Choosing a model?</h2>
+          <p className="mt-2 max-w-[60ch] text-pretty text-lead text-text-secondary">{choosingText(SHIP_SENSE_LINEUP, run)}</p>
+          <p className="mt-3 max-w-[68ch] text-body text-text-secondary">
+            {SHIP_SENSE_LIMITS_NOTE} <Link to="/rankings" className={LINK_CLASS}>See top models</Link> for other jobs.
+          </p>
+        </div>
+        <div>
+          <h2 className="text-section text-foreground">Who made this test</h2>
+          <p className="mt-2 max-w-[68ch] text-body text-text-secondary">{shipSenseDisclosure(SHIP_SENSE_LINEUP)}</p>
+        </div>
+      </section>
+
       <section className="container pb-12">
         <Surface as="div" size="default" elevation="card">
           <h2 className="text-section text-foreground">Current lineup</h2>
           <div className={`${LINEUP_GRID} mt-5 border-b border-border pb-2 text-meta text-text-tertiary`} aria-hidden="true">
-            <span className="hidden lg:block" />
-            <span className="hidden lg:block">Model</span>
-            <div className="relative col-span-2 col-start-2 h-5 lg:col-span-1 lg:col-start-auto">
+            <span className="hidden [@media(min-width:75rem)]:block" />
+            <span className="hidden [@media(min-width:75rem)]:block">Model</span>
+            <div className="relative col-span-2 col-start-2 h-5 [@media(min-width:75rem)]:col-span-1 [@media(min-width:75rem)]:col-start-auto">
               {AXIS_TICKS.map((t, index) => (
                 <span
                   key={t}
                   className={`absolute ${
                     t !== AXIS_MAX && (index % 2 !== 0 || index === AXIS_TICKS.length - 2)
-                      ? "hidden min-[400px]:block lg:hidden"
+                      ? "hidden min-[400px]:block [@media(min-width:75rem)]:hidden"
                       : ""
                   }`}
                   style={{
@@ -296,37 +315,37 @@ const Benchmark = () => {
                 </span>
               ))}
             </div>
-            <span className="hidden text-right lg:block">Score</span>
-            <span className="hidden text-right lg:block">95% interval</span>
+            <span className="hidden text-right [@media(min-width:75rem)]:block">Score</span>
+            <span className="hidden text-right [@media(min-width:75rem)]:block">95% interval</span>
             {STAT_COLUMNS.map((column) => (
-              <span key={column.label} className="hidden text-right lg:block" title={column.title}>{column.label}</span>
+              <span key={column.label} className="hidden text-right [@media(min-width:75rem)]:block" title={column.title}>{column.label}</span>
             ))}
           </div>
           <ol className="divide-y divide-border">
             {SHIP_SENSE_LINEUP.map((m) => (
-              <li key={m.name} className={`${LINEUP_GRID} items-center py-4 tabular-nums lg:py-3`}>
-                <span className="self-start pt-0.5 text-meta text-text-tertiary lg:self-center lg:pt-0">{m.pos}</span>
-                <p className="min-w-0 text-body font-medium leading-snug text-foreground">
-                  {m.label}
-                  <span className="block text-meta font-normal text-text-tertiary">
+              <li key={m.name} className={`${LINEUP_GRID} items-center py-4 tabular-nums [@media(min-width:75rem)]:py-3`}>
+                <span className="self-start pt-0.5 text-meta text-text-tertiary [@media(min-width:75rem)]:self-center [@media(min-width:75rem)]:pt-0">{m.pos}</span>
+                <p className="min-w-0 text-body leading-snug text-foreground">
+                  <span className="font-medium">{m.label}</span>
+                  <span className="block text-meta text-text-tertiary">
                     {providerLabel(m.provider)}
                     {m.testedOn !== run.version ? `, tested on ${m.testedOn}` : ""}
                   </span>
                 </p>
-                <div className="order-last col-span-2 col-start-2 mt-2 lg:order-none lg:col-span-1 lg:col-start-auto lg:mt-0">
+                <div className="order-last col-span-2 col-start-2 mt-2 [@media(min-width:75rem)]:order-none [@media(min-width:75rem)]:col-span-1 [@media(min-width:75rem)]:col-start-auto [@media(min-width:75rem)]:mt-0">
                   <IntervalStrip lo={m.lo} hi={m.hi} score={m.score} />
                 </div>
-                <p className="self-start text-right text-body font-semibold tabular-nums text-foreground lg:self-center">
+                <p className="self-start text-right text-body font-semibold tabular-nums text-foreground [@media(min-width:75rem)]:self-center">
                   {fmt1(m.score)}
-                  <span className="block text-meta font-normal text-text-tertiary lg:hidden">{fmt1(m.lo)}–{fmt1(m.hi)}</span>
+                  <span className="block text-meta font-normal text-text-tertiary [@media(min-width:75rem)]:hidden">{fmt1(m.lo)}–{fmt1(m.hi)}</span>
                 </p>
-                <span className="hidden text-right text-meta text-text-tertiary lg:block">
+                <span className="hidden text-right text-meta text-text-tertiary [@media(min-width:75rem)]:block">
                   {fmt1(m.lo)}–{fmt1(m.hi)}
                 </span>
-                <dl className="order-last col-span-2 col-start-2 mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-meta lg:order-none lg:col-start-auto lg:mt-0 lg:contents">
+                <dl className="order-last col-span-2 col-start-2 mt-3 grid grid-cols-3 gap-x-3 gap-y-2 text-meta [@media(min-width:75rem)]:order-none [@media(min-width:75rem)]:col-start-auto [@media(min-width:75rem)]:mt-0 [@media(min-width:75rem)]:contents">
                   {STAT_COLUMNS.map((column) => (
-                    <div key={column.label} className="lg:text-right">
-                      <dt className="text-text-tertiary lg:sr-only">{column.label}</dt>
+                    <div key={column.label} className="[@media(min-width:75rem)]:text-right">
+                      <dt className="text-text-tertiary [@media(min-width:75rem)]:sr-only">{column.label}</dt>
                       <dd className="text-text-secondary">{column.value(m)}</dd>
                     </div>
                   ))}
@@ -353,12 +372,6 @@ const Benchmark = () => {
               two models differ: {run.decisivePairs} of {run.totalPairs} paired
               comparisons (current and previous generations) are decisive {DECISIVE_RULE_TEXT[run.decisiveRule]}.
             </p>
-            {VALUE_CALLOUT ? (
-              <p>
-                <span className="font-semibold text-text-secondary">Choosing a model?</span>{" "}
-                {VALUE_CALLOUT}
-              </p>
-            ) : null}
           </div>
         </Surface>
       </section>
@@ -377,13 +390,14 @@ const Benchmark = () => {
       </section>
 
       <section className="container pb-12">
-        <SectionHeader
-          title="Current vs. previous generations"
-          meta="Paired on the same items"
-          className="mb-4"
-        />
-        <Surface>
-          <ul className="divide-y divide-border">
+        <h2 className="text-section text-foreground">New models against the ones they replaced</h2>
+        <p className="mt-2 max-w-[68ch] text-body text-text-secondary">{successionText(CURRENT_GENERATIONS)}</p>
+        <details className="group mt-4 border-y border-border">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-sm text-label text-text-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden">
+            All {SHIP_SENSE_GENERATIONS.length} comparisons
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul className="divide-y divide-border border-t border-border">
             {CURRENT_GENERATIONS.map((g) => (
               <GenerationRow key={`${g.prevLabel}-${g.currLabel}`} g={g} />
             ))}
@@ -405,7 +419,7 @@ const Benchmark = () => {
               </p>
             </div>
           ) : null}
-          <p className="mt-4 border-t border-border pt-4 text-meta text-text-tertiary">
+          <p className="mt-4 border-t border-border py-4 text-meta text-text-tertiary">
             Δ = paired score difference in board points (current − previous) on the
             same items. Decisive ={" "}
             {joinFamilies(SHIP_SENSE_GENERATIONS)}; not separated = the gap
@@ -414,7 +428,7 @@ const Benchmark = () => {
             outgoing model leaves the lineup automatically, and the paired test
             decides whether the new one counts as an upgrade.
           </p>
-        </Surface>
+        </details>
       </section>
 
       <section className="container pb-16">
@@ -432,7 +446,7 @@ const Benchmark = () => {
             statistics are open.
           </p>
           <p>
-            {describeScoringDates(run)} The Ship Sense Score is the equal-weight
+            {scoringDatesText(run)} The Ship Sense Score is the equal-weight
             mean of the three dimensions, with a 95% confidence interval from an
             item-clustered bootstrap. Restraint and Conviction are
             graded by fixed rules; whether an answer names each data problem is
@@ -461,7 +475,7 @@ const Benchmark = () => {
               href={`${SHIP_SENSE_BOARD_URL}#headtohead`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className={LINK_CLASS}
             >
               live leaderboard
             </a>
@@ -482,7 +496,7 @@ const BenchmarkDocLink = ({ path }: { path: string }) => (
     href={`${SHIP_SENSE_REPO_URL}/blob/main/${path}`}
     target="_blank"
     rel="noopener noreferrer"
-    className="text-text-secondary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    className={LINK_CLASS}
   >
     {path}
   </a>

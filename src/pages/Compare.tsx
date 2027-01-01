@@ -1,228 +1,108 @@
-import { lazy, Suspense } from "react";
-import { useSearchParams } from "react-router-dom";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import Surface from "@/components/Surface";
-import SectionHeader from "@/components/SectionHeader";
-import PageHeader from "@/components/PageHeader";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import CompareTable, { type RowState } from "@/components/compare/CompareTable";
+import PairPicker from "@/components/compare/PairPicker";
 import FilterChip from "@/components/FilterChip";
-import ModelCard from "@/components/ModelCard";
-import ChatterPost, { POST_LIST_CLASS } from "@/components/ChatterPost";
-import BarList from "@/components/BarList";
+import ScoreTrend, { type TrendSeries } from "@/components/ScoreTrend";
+import { Shimmer } from "@/components/Skeletons";
+import { COMPARE_META } from "@/data/page-meta";
+import { PRICE_CREDIT, RANKING_BOARDS, type RankingCredit } from "@/data/rankings";
+import { SHIP_SENSE_LINEUP } from "@/data/ship-sense-snapshot";
+import { TRACKED_MODELS } from "@/data/tracked-models";
+import type { ModelSlug } from "@/data/vendor-events";
 import useHead from "@/hooks/useHead";
-import {
-  useModelsWithLatestVibes, useVibesHistory, useComplaintBreakdown, useModelPosts,
-} from "@/hooks/useVibesData";
-import type { ModelWithVibes } from "@/hooks/useVibesData";
-import { useDailyChartData } from "@/lib/use-chart-data";
-import { formatComplaintLabel, getModelAccent, toWholePercents } from "@/lib/vibes";
-import { computeYDomain, type YDomain } from "@/lib/chart-scale";
-import { normalizeSentiment } from "@/shared/public-taxonomy";
-import { ChartSkeleton, BarsSkeleton, ChatterSkeleton, CardSkeleton } from "@/components/Skeletons";
+import { useRankings } from "@/hooks/useRankings";
+import { useModelsWithLatestVibes, useTopicBreakdown, useVibesHistory, type ModelWithVibes } from "@/hooks/useVibesData";
+import { API_PRICE_NOTE, COMPARE_LIMITS_NOTE, pairWeekText, pickModel, readPair, type Side } from "@/lib/compare";
+import { comparePair, shipSenseDisclosure } from "@/lib/rankings";
+import { trendPoints, type TrendRange } from "@/lib/score-trend";
+import { scoreDayText } from "@/lib/vibe-copy";
+import { CHART_HISTORY } from "@/lib/vibe-scale";
 
-const LazyVibesChart = lazy(() => import("@/components/VibesChart"));
+const CHART_RANGES: TrendRange[] = [7, 30];
+// The chart gives up height first, so the table stays above the fold.
+const CHART_HEIGHT_CLASS = "[--trend-h:clamp(212px,calc(100svh-604px),360px)]";
 
-const CHART_DAYS = 30;
-const RECENT_POSTS_LIMIT = 3;
+const GENERAL_ABILITY = RANKING_BOARDS.find(({ key }) => key === "epoch")!;
 
-// A disabled chip is the model already picked on the other side. It keeps
-// full-strength tertiary text (the old opacity-40 was unreadable) and reads
-// as unavailable through a dashed border and inert hover instead.
-const TAKEN_CHIP_CLASS = "cursor-not-allowed border-dashed disabled:hover:border-border disabled:hover:text-text-tertiary disabled:active:scale-100";
+const LINK_CLASS =
+  "rounded-sm text-text-secondary underline decoration-track underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-type TrendSeries = ReturnType<typeof useTrendSeries>;
+// As many lines as the sentence takes, so the chart below doesn't move.
+const WEEK_TEXT_LINES = "min-h-[5.8em] min-[412px]:min-h-[4.35em] md:min-h-[2.9em]";
 
-function useTrendSeries(model: ModelWithVibes) {
-  const { data: history, isLoading, isError } = useVibesHistory(model.id, "daily", "30d");
-  const { chartData } = useDailyChartData(history, CHART_DAYS);
-  return { chartData, isLoading, isError };
+const SourceLink = ({ source }: { source: RankingCredit }) => (
+  <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>{source.sourceName}</a>
+);
+
+const WeekTextSkeleton = () => (
+  <div role="status" className="flex flex-col gap-[0.5em] pt-[0.25em]">
+    <span className="sr-only">Loading scores</span>
+    <Shimmer className="h-[0.95em] max-w-2xl" />
+    <Shimmer className="h-[0.95em] max-w-md" />
+    <Shimmer className="h-[0.95em] max-w-60 md:hidden" />
+  </div>
+);
+
+const nameOf = (slug: ModelSlug): string => TRACKED_MODELS.find((model) => model.slug === slug)!.name;
+
+const LoadFailure = ({ what }: { what: string }) => (
+  <p className="text-body text-text-tertiary" role="status">Couldn't load {what}. Refresh the page to try again.</p>
+);
+
+interface TrendChartProps {
+  sides: { slug: ModelSlug; name: string; model: ModelWithVibes | undefined }[];
+  days: TrendRange;
+  isLoadingScores: boolean;
 }
 
-// Both trend charts share one y-scale. Independently fitted domains made a
-// 10-point swing on one side look as steep as a 30-point swing on the other.
-function ChartRow({ modelA, modelB }: { modelA: ModelWithVibes; modelB: ModelWithVibes }) {
-  const seriesA = useTrendSeries(modelA);
-  const seriesB = useTrendSeries(modelB);
-  const yDomain = computeYDomain([...seriesA.chartData, ...seriesB.chartData]);
+const TrendChart = ({ sides, days, isLoadingScores }: TrendChartProps) => {
+  const first = useVibesHistory(sides[0].model?.id, "daily", CHART_HISTORY);
+  const second = useVibesHistory(sides[1].model?.id, "daily", CHART_HISTORY);
+  const histories = [first, second];
 
-  return (
-    <>
-      <ChartCell model={modelA} series={seriesA} yDomain={yDomain} />
-      <ChartCell model={modelB} series={seriesB} yDomain={yDomain} />
-    </>
-  );
-}
-
-interface ChartCellProps {
-  model: ModelWithVibes;
-  series: TrendSeries;
-  yDomain: YDomain;
-}
-
-function ChartCell({ model, series, yDomain }: ChartCellProps) {
-  const accent = getModelAccent(model);
-  const { chartData, isLoading, isError } = series;
-
-  return (
-    <Surface>
-      <SectionHeader title={`${model.name} 30-day trend`} />
-      {isError ? (
-        <p className="py-6 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-          Couldn't load the chart. Refresh the page to try again.
-        </p>
-      ) : isLoading ? (
-        <div role="status" aria-live="polite">
-          <span className="sr-only">Loading {model.name} sentiment history</span>
-          <ChartSkeleton />
-        </div>
-      ) : chartData.every((d) => d.score == null) ? (
-        <p className="py-6 text-center text-body text-text-tertiary">
-          No scores in the last 30 days.
-        </p>
-      ) : (
-        <div className="h-40 sm:h-48">
-          <ErrorBoundary
-            fallback={
-              <p className="py-6 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-                Couldn't draw the chart. Refresh the page to try again.
-              </p>
-            }
-          >
-            <Suspense fallback={<div className="h-full animate-pulse rounded bg-secondary/40" />}>
-              <LazyVibesChart chartData={chartData} accent={accent} timeRange="30d" yDomain={yDomain} />
-            </Suspense>
-          </ErrorBoundary>
-        </div>
-      )}
-    </Surface>
-  );
-}
-
-function ComplaintsCell({ model }: { model: ModelWithVibes }) {
-  const accent = getModelAccent(model);
-  const { data: complaints, isLoading, isError } = useComplaintBreakdown(model.id);
-  const top3 = (complaints ?? []).slice(0, 3);
-
-  return (
-    <Surface>
-      <SectionHeader title={`${model.name} top complaints`} meta="Last 30 days" />
-      {isError ? (
-        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load complaints. Refresh the page to try again.</p>
-      ) : isLoading ? (
-        <div role="status" aria-live="polite">
-          <span className="sr-only">Loading {model.name} complaint breakdown</span>
-          <BarsSkeleton count={3} />
-        </div>
-      ) : top3.length > 0 ? (
-        <BarList
-          max={100}
-          accent={accent}
-          items={top3.map((c) => ({ label: formatComplaintLabel(c.category), value: c.pct }))}
-        />
-      ) : (
-        <p className="text-body text-text-tertiary">No complaints in the last 30 days.</p>
-      )}
-    </Surface>
-  );
-}
-
-// There is no public breakdown of praise categories (praise_category never
-// leaves the backend — no get_praise_breakdown RPC, and get_public_model_posts
-// / get_public_recent_chatter don't select it; see AGENTS.md Definition of
-// Done: anon reads only go through get_public_* RPCs, so it can't be read
-// around). `sentiment` on the recent-posts RPC is the closest real public
-// signal, so this renders the positive/neutral/negative mix over the same
-// last-7-days window as the Recent posts panel below instead of fabricating
-// a category list.
-function SentimentMixCell({ model }: { model: ModelWithVibes }) {
-  const accent = getModelAccent(model);
-  const { data: posts, isLoading, isError } = useModelPosts(model.id, 25);
-
-  const counts = { positive: 0, neutral: 0, negative: 0 };
-  for (const post of posts ?? []) {
-    const sentiment = normalizeSentiment(post.sentiment);
-    if (sentiment) counts[sentiment] += 1;
+  // Not isError: a refresh that fails later keeps the chart it had.
+  if (histories.some(({ isLoadingError }) => isLoadingError)) {
+    return <LoadFailure what="the chart" />;
   }
-  const total = counts.positive + counts.neutral + counts.negative;
-  const rows = [
-    { label: "Positive", count: counts.positive },
-    { label: "Neutral", count: counts.neutral },
-    { label: "Negative", count: counts.negative },
-  ];
-  const percents = toWholePercents(rows.map((r) => r.count));
 
-  return (
-    <Surface>
-      <SectionHeader title={`${model.name} sentiment mix`} meta="Last 7 days" />
-      {isError ? (
-        <p className="text-body text-text-tertiary" role="status" aria-live="polite">Couldn't load recent posts. Refresh the page to try again.</p>
-      ) : isLoading ? (
-        <div role="status" aria-live="polite">
-          <span className="sr-only">Loading {model.name} sentiment mix</span>
-          <BarsSkeleton count={3} />
-        </div>
-      ) : total > 0 ? (
-        <BarList
-          max={100}
-          accent={accent}
-          items={rows.map((r, i) => ({ label: r.label, value: percents[i] }))}
-        />
-      ) : (
-        <p className="text-body text-text-tertiary">No posts in the last 7 days.</p>
-      )}
-    </Surface>
-  );
-}
-
-function RecentPostsCell({ model }: { model: ModelWithVibes }) {
-  const { data: posts, isLoading, isError } = useModelPosts(model.id, 25);
-  const recent = (posts ?? []).slice(0, RECENT_POSTS_LIMIT);
-
-  return (
-    <div>
-      <SectionHeader title={`Recent posts about ${model.name}`} />
-      {isError ? (
-        <p className="py-4 text-center text-body text-text-tertiary" role="status" aria-live="polite">
-          Couldn't load posts. Refresh the page to try again.
-        </p>
-      ) : isLoading ? (
-        <div className={POST_LIST_CLASS} role="status" aria-live="polite">
-          <span className="sr-only">Loading {model.name} recent posts</span>
-          {Array.from({ length: RECENT_POSTS_LIMIT }).map((_, i) => <ChatterSkeleton key={i} />)}
-        </div>
-      ) : recent.length > 0 ? (
-        <div className={POST_LIST_CLASS}>
-          {recent.map((post) => (
-            <ChatterPost key={post.id} post={post} hideModel layout="stacked" />
-          ))}
-        </div>
-      ) : (
-        <p className="py-4 text-center text-body text-text-tertiary">No posts in the last 7 days.</p>
-      )}
-    </div>
-  );
-}
+  const isLoading = isLoadingScores || histories.some((history) => history.isLoading);
+  const series = sides.map(({ slug, name, model }, index): TrendSeries => {
+    const rows = histories[index].data;
+    return {
+      slug,
+      name,
+      points: rows && model ? trendPoints(rows, model) : [],
+      latestScore: model?.latestScore ?? null,
+      caption: (model && scoreDayText(model)) ?? "",
+    };
+  });
+  return <ScoreTrend series={series} days={days} isLoading={isLoading} />;
+};
 
 const Compare = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: models, isLoading: modelsLoading, isError: modelsError } = useModelsWithLatestVibes();
+  const [days, setDays] = useState<TrendRange>(30);
+  const { data: models, isLoading, isLoadingError } = useModelsWithLatestVibes();
+  const { data: topics, isLoading: isLoadingTopics } = useTopicBreakdown(7);
+  const rankings = useRankings();
 
-  const sortedByScore = [...(models ?? [])].sort((a, b) => b.latestScore - a.latestScore);
-  const aSlug = searchParams.get("a");
-  const bSlug = searchParams.get("b");
+  // The static page has no query. The page guard in prerender-routes.ts hides
+  // it when a link names a pair, so reading the query here is safe.
+  const pair = readPair(searchParams);
+  const describeSide = (slug: ModelSlug) => ({
+    slug,
+    name: nameOf(slug),
+    model: models?.find((model) => model.slug === slug),
+    topics: topics?.[slug],
+  });
+  const first = describeSide(pair.a);
+  const second = describeSide(pair.b);
 
-  const modelA = (aSlug && (models ?? []).find((m) => m.slug === aSlug)) || sortedByScore[0];
-  let modelB = (bSlug && (models ?? []).find((m) => m.slug === bSlug)) || sortedByScore[1];
-  if (modelA && modelB && modelB.slug === modelA.slug) {
-    modelB = sortedByScore.find((m) => m.slug !== modelA.slug) ?? modelB;
-  }
-
-  const title = modelA && modelB
-    ? `Compare ${modelA.name} vs ${modelB.name} — LLM Vibes`
-    : "Compare AI models — LLM Vibes";
-
+  const isPicked = searchParams.has("a") || searchParams.has("b");
   useHead({
-    title,
-    description: "Compare Claude, ChatGPT, Gemini, and Grok two at a time: score, 30-day trend, top complaints, sentiment mix, and recent posts.",
+    title: isPicked ? `Compare ${first.name} and ${second.name} — LLM Vibes` : COMPARE_META.title,
+    description: COMPARE_META.description,
     url: "/compare",
     jsonLd: {
       "@context": "https://schema.org",
@@ -234,97 +114,66 @@ const Compare = () => {
     },
   });
 
-  const selectModel = (slot: "a" | "b", slug: string) => {
+  const handlePick = (side: Side, slug: ModelSlug) => {
     const next = new URLSearchParams(searchParams);
-    next.set(slot, slug);
+    Object.entries(pickModel(pair, side, slug)).forEach(([key, value]) => next.set(key, value));
     setSearchParams(next, { replace: true });
   };
 
+  const rowState = (hasData: boolean, isPending: boolean): RowState => {
+    if (isPending) {
+      return "loading";
+    }
+    return hasData ? "ready" : "hidden";
+  };
+
   return (
-    <>
-      <section className="container page-intro">
-        <PageHeader
-          title="Compare AI models"
-          description="Pick two models to see their scores, trends, complaints, and recent posts side by side."
-        />
-      </section>
+    <section className="container pb-14 pt-6">
+      <h1 className="sr-only">Compare {first.name} and {second.name}</h1>
 
-      <section className="container min-h-svh pb-8">
-        {modelsLoading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-live="polite">
-            <span className="sr-only">Loading models</span>
-            <CardSkeleton />
-            <CardSkeleton />
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+        <div>
+          <PairPicker pair={pair} onPick={handlePick} />
+          <div className={`mt-2.5 max-w-[62ch] text-pretty text-lead text-text-secondary ${WEEK_TEXT_LINES}`}>
+            {isLoading && <WeekTextSkeleton />}
+            {models && first.model && second.model && (
+              <p>{pairWeekText([{ name: first.name, week: first.model.week }, { name: second.name, week: second.model.week }])}</p>
+            )}
+            {isLoadingError && <LoadFailure what="the scores" />}
           </div>
-        ) : modelsError ? (
-          <Surface className="text-center" role="status" aria-live="polite">
-            <p className="text-section text-foreground">Couldn't load model scores</p>
-            <p className="mt-2 text-body text-text-tertiary">Refresh the page to try again.</p>
-          </Surface>
-        ) : !modelA || !modelB ? (
-          <Surface className="text-center">
-            <p className="text-body text-text-tertiary">Fewer than two models have scores right now. Refresh the page to try again.</p>
-          </Surface>
-        ) : (
-          <>
-            <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
-              {(["a", "b"] as const).map((slot) => {
-                const [selected, taken] = slot === "a" ? [modelA, modelB] : [modelB, modelA];
-                const labelId = `compare-pick-${slot}`;
-
-                return (
-                  <div
-                    key={slot}
-                    role="group"
-                    aria-labelledby={labelId}
-                    className="grid grid-cols-2 items-center gap-2 min-[420px]:grid-cols-4 sm:grid-cols-[4rem_repeat(4,minmax(0,1fr))]"
-                  >
-                    <span id={labelId} className="col-span-full text-meta text-text-tertiary sm:col-span-1">
-                      Model {slot.toUpperCase()}
-                    </span>
-                    {(models ?? []).map((m) => (
-                      <FilterChip
-                        key={m.slug}
-                        pressed={m.slug === selected.slug}
-                        disabled={m.slug === taken.slug}
-                        className={m.slug === taken.slug ? TAKEN_CHIP_CLASS : ""}
-                        onClick={() => selectModel(slot, m.slug)}
-                      >
-                        {m.name}
-                      </FilterChip>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* One grid with shared row tracks (not two independent column
-                stacks): cells are emitted in A, B pairs per row (header,
-                header / chart, chart / …) so each row track's height is
-                driven by the taller of the two sides and "Claude's chart"
-                always lines up with "ChatGPT's chart". On mobile the grid
-                drops to one column but keeps the same interleaved order, so
-                adjacent sections stay comparable while scrolling instead of
-                requiring a scroll back up to compare. */}
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-x-6 md:gap-y-6">
-              <ModelCard m={modelA} />
-              <ModelCard m={modelB} />
-
-              <ChartRow modelA={modelA} modelB={modelB} />
-
-              <ComplaintsCell model={modelA} />
-              <ComplaintsCell model={modelB} />
-
-              <SentimentMixCell model={modelA} />
-              <SentimentMixCell model={modelB} />
-
-              <RecentPostsCell model={modelA} />
-              <RecentPostsCell model={modelB} />
-            </div>
-          </>
+        </div>
+        {!isLoadingError && (
+          <div role="group" aria-label="Chart range" className="flex gap-2">
+            {CHART_RANGES.map((range) => (
+              <FilterChip key={range} pressed={range === days} onClick={() => setDays(range)}>{range} days</FilterChip>
+            ))}
+          </div>
         )}
-      </section>
-    </>
+      </div>
+
+      {!isLoadingError && (
+        <div className={`mt-4 ${CHART_HEIGHT_CLASS}`}>
+          <TrendChart sides={[first, second]} days={days} isLoadingScores={isLoading} />
+        </div>
+      )}
+
+      <CompareTable
+        sides={[first, second]}
+        jobs={comparePair(rankings, pair.a, pair.b)}
+        scores={rowState(Boolean(models), isLoading)}
+        topics={rowState(Boolean(topics), isLoadingTopics)}
+      />
+
+      <div className="mt-4 max-w-[78ch] space-y-1.5 text-meta text-text-tertiary">
+        <p>
+          Each job shows the company's highest-scoring model for it. General ability is the <SourceLink source={GENERAL_ABILITY} />, which combines results from many public AI tests into one score.
+          Web apps, agent work, and chat are from <a href="https://arena.ai/leaderboard" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Arena</a>.{" "}
+          <Link to="/benchmark" className={LINK_CLASS}>Ship Sense</Link> tests product judgment. {shipSenseDisclosure(SHIP_SENSE_LINEUP, "short")}
+        </p>
+        <p>{API_PRICE_NOTE} They come from <SourceLink source={PRICE_CREDIT} />.</p>
+        <p>{COMPARE_LIMITS_NOTE} <Link to="/rankings" className={LINK_CLASS}>See top models</Link></p>
+      </div>
+    </section>
   );
 };
 

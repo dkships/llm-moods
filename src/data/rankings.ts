@@ -33,7 +33,7 @@ export const RANKING_BOARDS: BoardInfo[] = [
   {
     key: "epoch",
     label: "General ability",
-    description: "Combines results from many public AI tests into one score.",
+    description: "Combines results from many public AI tests into one score. Epoch gives a range for each model, not for the gap between two, so some models we call too close may really be behind.",
     sourceName: "Epoch Capabilities Index",
     sourceUrl: "https://epoch.ai/eci",
     ...CC_BY,

@@ -70,7 +70,7 @@ export function boardLine(model: BoardModel): BoardLine {
 
 const WEEK_ANSWERS = {
   higher: "No, a better one than usual.",
-  lower: "Yes.",
+  lower: "Yes, worse than usual.",
   lowerButGood: "Lower than usual, but still good.",
   steady: "No more than usual.",
 } as const;

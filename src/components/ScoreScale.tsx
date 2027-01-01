@@ -27,6 +27,8 @@ interface ScoreScaleProps {
   /** The model's usual score; a bar runs from here to the marker. */
   usual?: number | null;
   muted?: boolean;
+  /** open: that day isn't over, so the marker is hollow, as on the chart. */
+  day?: "open" | "over";
   className?: string;
 }
 
@@ -39,7 +41,7 @@ interface ScoreScaleProps {
  *
  * Decorative: every caller also prints the score and its gap as text.
  */
-const ScoreScale = ({ score, usual = null, muted = false, className = "" }: ScoreScaleProps) => {
+const ScoreScale = ({ score, usual = null, muted = false, day = "over", className = "" }: ScoreScaleProps) => {
   return (
     <div className={`relative ${className}`} aria-hidden="true">
       {[BAD_VIBES_MAX, MIXED_VIBES_MAX].map((bound) => (
@@ -55,7 +57,9 @@ const ScoreScale = ({ score, usual = null, muted = false, className = "" }: Scor
       <span
         className={`scale-marker absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background ${muted ? "opacity-80" : ""}`}
         style={{ left: `${clampScore(score)}%`, background: getVibeStatus(score).color }}
-      />
+      >
+        {day === "open" && <span className="absolute inset-[3.5px] rounded-full bg-background" data-hollow="" />}
+      </span>
     </div>
   );
 };

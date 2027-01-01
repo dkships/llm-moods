@@ -2,17 +2,18 @@
 
 > A dashboard that scores how people feel about Claude, ChatGPT, Gemini, and Grok from 0 to 100 every day. It helps answer "Is this LLM acting dumber today, or is it just me?" using public posts and reviews labeled by an LLM.
 
-LLM Vibes takes no user-submitted reports or votes. It collects posts from Reddit, Hacker News, Bluesky, and X/Twitter, plus App Store reviews, one to three times a day. An LLM removes off-topic posts and marks the rest positive, neutral, or negative; negative posts also get one of 12 complaint categories. Scores refresh throughout the day, and each source is held at its usual share of a model's score. Higher means happier users.
+LLM Vibes takes no user-submitted reports or votes. It collects posts from Reddit, Hacker News, Bluesky, and X/Twitter, plus App Store reviews, one to three times a day. An LLM removes off-topic posts and marks the rest positive, neutral, or negative; each positive or negative post also gets one plain topic, such as "Usage limits and price" or "Builds apps and games". Scores refresh throughout the day, and each source is held at its usual share of a model's score. Higher means happier users.
 
 ## Pages
 
 - [Home](https://llmvibes.ai/): Current scores for all four models and a short explanation of how scoring works.
-- [Dashboard](https://llmvibes.ai/dashboard): Current scores, trends, trending complaints, and recent posts for every model.
-- [Claude](https://llmvibes.ai/model/claude): Score history, complaint breakdown, sources, and official incidents for Claude.
-- [ChatGPT](https://llmvibes.ai/model/chatgpt): Score history, complaint breakdown, sources, and official incidents for ChatGPT.
-- [Gemini](https://llmvibes.ai/model/gemini): Score history, complaint breakdown, sources, and official incidents for Gemini.
-- [Grok](https://llmvibes.ai/model/grok): Score history, complaint breakdown, sources, and official incidents for Grok.
+- [Dashboard](https://llmvibes.ai/dashboard): Current scores, what people like and complain about most, and recent posts for every model.
+- [Claude](https://llmvibes.ai/model/claude): Whether Claude is having a bad week, its daily scores, what people like and don't like, opinion by version, where its models lead on public tests, and official incidents.
+- [ChatGPT](https://llmvibes.ai/model/chatgpt): Whether ChatGPT is having a bad week, its daily scores, what people like and don't like, opinion by version, where its models lead on public tests, and official incidents.
+- [Gemini](https://llmvibes.ai/model/gemini): Whether Gemini is having a bad week, its daily scores, what people like and don't like, opinion by version, where its models lead on public tests, and official incidents.
+- [Grok](https://llmvibes.ai/model/grok): Whether Grok is having a bad week, its daily scores, what people like and don't like, opinion by version, where its models lead on public tests, and official incidents.
 - [Compare](https://llmvibes.ai/compare): Any two of the four models side by side.
+- [Top models](https://llmvibes.ai/rankings): Which model to pick for general ability, web apps, agent work, chat and product judgment, with list prices. Uses scores from Epoch AI, Arena, LiveBench and Ship Sense, and says when a lead is too close to call.
 - [Research](https://llmvibes.ai/research): Articles on model launches and regressions, built on LLM Vibes data.
 - [Benchmark](https://llmvibes.ai/benchmark): Ship Sense, a benchmark of product judgment under uncertainty. It scores frontier models on restraint, honesty, and conviction against ten years of documented product decisions. Full harness at github.com/dkships/ship-sense.
 - [Rumors](https://llmvibes.ai/rumors): What people are saying about unreleased AI models, with sources. Launch dates are unconfirmed community estimates, not forecasts.
@@ -20,6 +21,7 @@ LLM Vibes takes no user-submitted reports or votes. It collects posts from Reddi
 
 ## Research
 
+- [AI labs made 1,400 launch claims in 2026. Just 2% were about trust, a top user complaint.](https://llmvibes.ai/research/ai-launch-claims-vs-complaints-2026): 42 launch posts compared with 3,977 Hacker News comments.
 - [Claude flagged family trees as a biology risk. Codex flagged video games as hacking.](https://llmvibes.ai/research/claude-codex-refusals-december-2026): 5,473 posts graded for AI refusals, and why Claude got the outrage when Codex drew as many reports.
 - [In August SemiAnalysis put Google's odds of leading AI again at zero. The market now says 88%.](https://llmvibes.ai/research/google-gemini-4-comeback-2026): Gemini 4 against the frontier, betting odds, and public posts, which went from 39% positive to 61%.
 - [The first Astra opened at 69% positive. GPT-6.2 opened at 43%.](https://llmvibes.ai/research/gpt-6-2-astra-launch-claims-vs-reception-2026): What OpenAI claimed for GPT-6.2 Astra and Sol, and how public posts received them.

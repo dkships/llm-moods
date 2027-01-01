@@ -6,11 +6,12 @@ import {
   useModelPosts, useModelsWithLatestVibes, usePrefetchModelDetail, useRecentChatter, useTopicBreakdown,
   useVersionSentiment, useVibesHistory,
 } from "@/hooks/useVibesData";
+import { CHART_HISTORY } from "@/lib/vibe-scale";
 
 const rpc = vi.fn();
 vi.stubGlobal("fetch", rpc);
 
-const PREFETCHED_QUERIES = 6;
+const PREFETCHED_QUERIES = 5;
 const HTTP_NOT_FOUND = 404;
 
 function setup() {
@@ -49,7 +50,7 @@ describe("model hover prefetch", () => {
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(PREFETCHED_QUERIES));
 
     const { result } = renderHook(
-      () => [useVibesHistory("claude-id", "daily", "30d"), useTopicBreakdown(28), useVersionSentiment("claude")],
+      () => [useVibesHistory("claude-id", "daily", CHART_HISTORY), useTopicBreakdown(28), useVersionSentiment("claude")],
       { wrapper },
     );
     expect(result.current.map(({ isSuccess }) => isSuccess)).toEqual([true, true, true]);
@@ -101,11 +102,12 @@ describe("useModelsWithLatestVibes", () => {
     expect(asked?.searchParams.get("days_back")).toBe("42");
   });
 
-  it("keeps usual at the 28 days before the latest score, and adds the week", async () => {
+  // The board once used the 28 days before the latest score and the model page
+  // the four weeks before the past week, so "usual" was 55 on one and 58 on the other.
+  it("takes usual from the four weeks before the past week, like the chart", async () => {
     const claude = await loadClaude([...finishedDays, daily(0, 54)], landing(TODAY));
 
-    // (21 x 60 + 7 x 50) / 28 = 57.5; the days at 90 are too old to count.
-    expect(claude.usualScore).toBe(58);
+    expect(claude.usualScore).toBe(68);
     expect(claude).toMatchObject({ isScoreToday: true, scoreDay: TODAY });
     // The 28 days before the week: 7 x 90 and 21 x 60.
     expect(claude.week).toEqual({ average: 50, before: 67.5, direction: "lower" });
@@ -116,8 +118,7 @@ describe("useModelsWithLatestVibes", () => {
 
     const claude = await loadClaude(spark, landing(dayBefore(1), { latest_score: 10 }));
 
-    // Days 2 to 29 back: 1 x 90, 21 x 60 and 6 x 50.
-    expect(claude.usualScore).toBe(59);
+    expect(claude.usualScore).toBe(68);
     expect(claude.isScoreToday).toBe(false);
   });
 
@@ -131,6 +132,8 @@ describe("useModelsWithLatestVibes", () => {
     const claude = await loadClaude(finishedDays.slice(-10), landing(dayBefore(1)));
 
     expect(claude.week).toBeNull();
+    // 9 earlier days are enough for a usual score, if not for a week.
+    expect(claude.usualScore).toBe(53);
   });
 });
 

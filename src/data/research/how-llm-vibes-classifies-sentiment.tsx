@@ -9,12 +9,22 @@
 
 import AuthorBio from "@/components/research/AuthorBio";
 import ResearchTableFrame from "@/components/research/ResearchTableFrame";
+import { COMPLAINT_TOPIC_LABELS, PRAISE_TOPIC_LABELS } from "@/shared/topics";
 
 const ExternalLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer">
     {children}
   </a>
 );
+
+const COMPLAINT_TOPICS = Object.values(COMPLAINT_TOPIC_LABELS);
+const PRAISE_TOPICS = Object.values(PRAISE_TOPIC_LABELS);
+
+// The site's own labels, run into a sentence: "refuses or blocks requests; ...".
+// Semicolons, because some labels hold a comma.
+function inSentence(labels: string[]): string {
+  return labels.map((label) => label.charAt(0).toLowerCase() + label.slice(1)).join("; ");
+}
 
 const HowLlmVibesClassifiesSentimentBody = () => (
   <>
@@ -33,7 +43,7 @@ const HowLlmVibesClassifiesSentimentBody = () => (
 
     <h2>What gets scraped</h2>
     <p>Five sources feed the score, each with its own edge function and its own cron schedule.</p>
-    <ResearchTableFrame label="LLM Vibes sources as of December 2026">
+    <ResearchTableFrame label="LLM Vibes sources as of January 2027">
       <table className="w-full">
         <caption className="sr-only">The five scored sources with access method and cadence.</caption>
         <thead>
@@ -47,7 +57,7 @@ const HowLlmVibesClassifiesSentimentBody = () => (
           <tr>
             <td>Reddit</td>
             <td>
-              Apify <code>harshmaur/reddit-scraper-pro</code>, the newest 20 posts a day from each of 9
+              Apify <code>harshmaur/reddit-scraper-pro</code>, the newest 20 posts a day from each of 8
               subreddits
             </td>
             <td className="whitespace-nowrap">1–2×/day</td>
@@ -59,13 +69,13 @@ const HowLlmVibesClassifiesSentimentBody = () => (
           </tr>
           <tr>
             <td>Bluesky</td>
-            <td>AT Protocol search over 9 configured terms plus active rumor terms; link shares and noisy accounts skipped</td>
+            <td>AT Protocol search over 11 configured terms plus active rumor terms; link shares and noisy accounts skipped</td>
             <td className="whitespace-nowrap">3×/day</td>
           </tr>
           <tr>
             <td>X</td>
             <td>
-              Apify <code>apidojo/tweet-scraper</code>, 6 query lanes, up to 300 posts per run
+              Apify <code>apidojo/tweet-scraper</code>, 7 query lanes, up to 300 posts per run
             </td>
             <td className="whitespace-nowrap">2×/day</td>
           </tr>
@@ -78,9 +88,10 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       </table>
     </ResearchTableFrame>
     <p>
-      The nine subreddits are r/ChatGPT, r/ChatGPTPro, r/codex and r/OpenAI for ChatGPT, r/ClaudeAI and
-      r/ClaudeCode for Claude, r/GeminiAI and r/Bard for Gemini, and r/grok. r/OpenAI is on trial until late
-      December. The scraper reads each one's <code>/new</code> listing page, because the
+      The eight subreddits are r/ChatGPT, r/ChatGPTPro and r/codex for ChatGPT, r/ClaudeAI and r/ClaudeCode
+      for Claude, r/GeminiAI and r/Bard for Gemini, and r/grok. I added r/OpenAI on December 10 and
+      dropped it on January 1. More than 40% of its posts were relevant in the first week but only about 26% since
+      December 22, and my bar was 30%. The scraper reads each subreddit's <code>/new</code> listing page, because the
       actor's default subreddit mode ignored sort order and returned mostly days-old posts. I moved to the
       harshmaur actors after Reddit's public <code>.json</code> API started returning 403s in May 2026, and to
       the cheaper <code>-pro</code> version of the same actor in October. Reddit runs once a day and X twice
@@ -90,8 +101,9 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       posts in each of two runs twelve hours apart.
     </p>
     <p>
-      The six X lanes are ChatGPT, Claude, Gemini, Grok, rumored models, and a roundup of known leakers and
-      tech press. The last two exist mainly for the{" "}
+      The seven X lanes are ChatGPT, Claude, Gemini, Grok, rumored models, a roundup of known leakers and tech
+      press, and one leaker whose rare posts got crowded out of the roundup. The last three exist mainly for
+      the{" "}
       <a href="/rumors">rumors radar</a>. Gemini shared Claude's lane until December 10 and got about ten
       relevant posts a day from it. The same day I went back to the apidojo actor: the cheaper one I'd used
       since October fell from 250 posts a run to about 40 between December 4 and 10 while still reporting
@@ -130,7 +142,9 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       runtime. Specific names match outright: <code>ChatGPT</code>, <code>GPT-6</code>, <code>Claude Code</code>,{" "}
       <code>Gemini 3 Pro</code>, <code>SuperGrok</code>. Bare names that also mean other things only match next to
       a context word. <code>Claude</code> needs a word like “model”, “prompt” or “coding” nearby, and{" "}
-      <code>Grok</code> needs “xAI” or “Elon Musk”. <code>gpt</code> and <code>openai</code> also don't match
+      <code>Grok</code> needs “xAI” or “Elon Musk”. Since January 1, <code>Neon</code> and{" "}
+      <code>Antigravity</code> count for Gemini when a word like “Google”, “Opus” or “Codex” is in the same
+      post. <code>gpt</code> and <code>openai</code> also don't match
       ChatGPT when the post points at a self-hosted model (<code>gpt-oss</code>, <code>ollama</code>,{" "}
       <code>huggingface.co/openai/gpt-oss</code>).
     </p>
@@ -166,8 +180,14 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       <code>refusals</code>, <code>coding_quality</code>, <code>speed</code>, <code>general_drop</code>,{" "}
       <code>pricing_value</code>, <code>censorship</code>, <code>context_window</code>,{" "}
       <code>api_reliability</code>, <code>multimodal_quality</code>, and <code>reasoning</code>. A negative
-      post that fits none of them is stored as <code>other</code>, the 13th value the schema allows. They're
-      deliberately coarse, because readers of a public dashboard need labels they can recognize over time.
+      post that fits none of them is stored as <code>other</code>, the 13th value the schema allows. Since
+      January 1, <code>censorship</code> is stored as <code>refusals</code>, because 43 of 45 sampled posts
+      under the two made the same complaint.
+    </p>
+    <p>
+      My older research articles quote these categories. The rest of the site now uses topics, because{" "}
+      <code>other</code> had become the biggest category for every model. It held 30% of Claude's negative posts
+      over the 30 days to January 1.
     </p>
     <p>
       The relevance test is strict on purpose. The prompt asks whether the author is expressing satisfaction or
@@ -180,6 +200,42 @@ const HowLlmVibesClassifiesSentimentBody = () => (
       Non-English posts are translated by the same call and stored alongside the original. Original-language
       text stays in <code>content</code>; the translation goes into <code>translated_content</code>. The
       detected ISO code goes into <code>original_language</code>. There is no separate translation API call.
+    </p>
+
+    <h2>How a post gets a topic</h2>
+    <p>
+      Since January 1, a second pass gives each positive or negative post one topic. It's a separate function,{" "}
+      <code>label-topics</code>, with its prompt in{" "}
+      <ExternalLink href="https://github.com/dkships/llm-moods/blob/main/supabase/functions/_shared/topics.ts">
+        <code>supabase/functions/_shared/topics.ts</code>
+      </ExternalLink>
+      . It runs every ten minutes on GPT-6.1 Sol and reads the same first 2,000 characters. The sentiment is
+      already settled by then and this pass can't change it, so a topic never moves a score.
+    </p>
+    <p>
+      A negative post gets one of {COMPLAINT_TOPICS.length}: {inSentence(COMPLAINT_TOPICS)}.
+    </p>
+    <p>
+      A positive post gets one of {PRAISE_TOPICS.length}: {inSentence(PRAISE_TOPICS)}.
+    </p>
+    <p>
+      If a post names several faults, its topic is the one it's mostly about. A specific fault wins over “got
+      worse” and “another AI is better”, so “it went downhill, now it blocks everything” counts as blocking
+      requests. Some posts only say they love or hate a model. Those stay in the total, so each share is out of
+      all of that model's negative (or positive) posts from the last 28 days, and the page says how many gave no
+      clear reason.
+    </p>
+    <p>
+      I'd only compare topics within one model. Each model's posts come from a different mix of sites, and a
+      bigger share for one model than another can come from that mix alone.
+    </p>
+    <p>
+      Topics are a looser call than sentiment. To test them, three Claude readers labeled the same 296 posts
+      without seeing GPT-6.1 Sol's answers. The readers agreed with each other 77% of the time, and GPT-6.1 Sol
+      agreed with them 74.5% of the time. Against the topic most readers picked, no topic's share was off by more
+      than 5 points. That's good enough to show what people complain about most, but not to read much into a gap
+      of a few points. My first version of the prompt missed the 78% I had asked for, so I rewrote it before any
+      topic went live. No person has labeled these posts yet.
     </p>
 
     <h2>How a daily score gets computed</h2>
@@ -264,7 +320,10 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       posts and shows the last settled day instead. Charts draw today as a dashed provisional tail, and any day
       with fewer than 5 high-confidence posts gets a hollow marker and a “limited sample” note.
     </p>
-    <p>The top-complaint label per day is the highest-weighted complaint category from negative posts that day.</p>
+    <p>
+      The top complaint next to a score is the topic that came up most in the model's negative posts over the
+      last seven days. It stays blank if there were fewer than 20.
+    </p>
 
     <h2>How anomaly detection works</h2>
     <p>
@@ -296,13 +355,11 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       builds via <code>import.meta.env.DEV</code> so production bundles physically exclude the route).
     </p>
     <p>
-      The same anomaly stream feeds the status-correlation chip on each model's{" "}
-      <a href="/model/claude">Official Status</a> card. When a vendor publishes a status incident, the card
-      cross-references its date against any breach or watch anomalies for that model within ±2 days and shows
-      the match inline.
+      Each model's page also lists its vendor's official incidents by date, without linking them to changes in
+      the score.
     </p>
 
-    <h2>Known limitations</h2>
+    <h2 id="known-limitations" className="scroll-mt-4">Known limitations</h2>
     
     <p>
       One model grades everything. Every label comes from a single classifier, so its mistakes move every
@@ -320,7 +377,19 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       samples cover all four models, so they test accuracy more than self-preference.
     </p>
     <p>
-      The closer test came with the{" "}
+      On January 1 I had Claude Opus 5.6 label 320 relevant posts from the week before without seeing GPT-6.1
+      Sol's answers. It then read the full text of the 74 where the two disagreed, with both answers in view.
+      Weighted back to the real mix of posts, 94% of the sentiment labels held up, or 89% if every judgment call
+      counts as a mistake. One of the 273 positive or negative labels was the wrong way round.
+    </p>
+    <p>
+      The mistake that moves the score most is a showcase post (“I built X with Claude”) marked as praise when
+      the author never says how the model did. I estimate that all the label errors together lift ChatGPT, Claude
+      and Gemini by roughly one to two points, and Grok by almost nothing. The check used one AI judge, itself a
+      model I track. It only saw posts the classifier had kept, so it can't say what was wrongly thrown out.
+    </p>
+    <p>
+      The closer test for bias came with the{" "}
       <a href="/research/gpt-6-2-astra-launch-claims-vs-reception-2026">GPT-6.2 launch article</a>. Claude Sonnet
       regraded 99 relevant posts about GPT-6.2 that GPT-6.2 Sol had graded, and the two agreed on sentiment for
       94, with no post flipping between positive and negative. That's one check on one launch. It doesn't prove
@@ -403,6 +472,11 @@ score = round((effective_positive / total_weight) × 100)`}</code>
         r/Bard and r/OpenAI added; the four busiest subreddits read twice a day.
       </li>
       <li>December 21: back to GPT-6.1 Sol, which graded as well as 6.2 for about a third of the cost.</li>
+      <li>
+        January 1, 2027: a topic for each positive or negative post; r/OpenAI dropped; posts that say “Neon” or
+        “Antigravity” without “Gemini” now count for Gemini, which I estimate will lift its usual score by about
+        1.4 points.
+      </li>
     </ul>
     <p>
       The <a href="/research/claude-april-2026">Claude April 2026</a> and{" "}
@@ -416,7 +490,8 @@ score = round((effective_positive / total_weight) × 100)`}</code>
     </p>
     <p>
       r/ChatGPTPro's early 59% relevance didn't hold: over the 28 days to December 10 it was 40%, close to
-      r/ChatGPT's 43%. Next on my list is checking whether r/OpenAI earns its place.
+      r/ChatGPT's 43%. After January 10 I'll check whether r/Bard earns its place, and
+      whether to match “Grok Bot” and “Grok Build” for Grok.
     </p>
 
     <AuthorBio />
