@@ -39,7 +39,7 @@ const TIME_RANGES = ["24h", "7d", "30d"] as const;
 interface ModelTabsProps {
   models: { slug: string; name: string; id?: string }[];
   current: string | undefined;
-  onHover?: (slug: string, id: string) => void;
+  onHover?: (id: string) => void;
 }
 
 const ModelTabs = ({ models, current, onHover }: ModelTabsProps) => (
@@ -49,7 +49,7 @@ const ModelTabs = ({ models, current, onHover }: ModelTabsProps) => (
         <li key={m.slug}>
           <Link
             to={`/model/${m.slug}`}
-            onMouseEnter={() => m.id && onHover?.(m.slug, m.id)}
+            onMouseEnter={() => m.id && onHover?.(m.id)}
             aria-current={m.slug === current ? "page" : undefined}
             className={`relative inline-flex min-h-11 items-center px-3 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
               m.slug === current
@@ -127,7 +127,7 @@ const ModelDetail = () => {
 
 
   const latestScore = enriched?.latestScore ?? 50;
-  const recentPosts7d = enriched?.recentPosts7d ?? enriched?.totalPosts ?? 0;
+  const recentPosts7d = enriched?.recentPosts7d ?? 0;
   const latestEligiblePosts = enriched?.eligiblePosts ?? 0;
   const failedPosts = enriched?.failedPosts ?? 0;
   const vibe = getVibeStatus(latestScore);

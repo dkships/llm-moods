@@ -56,10 +56,6 @@ vi.mock("@/components/VibesChart", () => ({
   default: () => <div data-testid="vibes-chart">Chart</div>,
 }));
 
-vi.mock("@/components/Sparkline", () => ({
-  default: () => <div data-testid="sparkline">Sparkline</div>,
-}));
-
 const mockModels = [
   {
     id: "chatgpt-id",
@@ -67,22 +63,12 @@ const mockModels = [
     slug: "chatgpt",
     accent_color: "#10b981",
     latestScore: 59,
-    vibe: 59,
     usualScore: 56,
     topComplaint: "reasoning",
-    totalPosts: 328,
-    latestScoreTotalPosts: 2,
     recentPosts7d: 328,
     eligiblePosts: 2,
     lastUpdated: "2026-04-29T10:00:00.000Z",
-    scoreComputedAt: "2026-04-29T11:30:00.000Z",
-    latestPostPostedAt: "2026-04-29T09:00:00.000Z",
-    latestPostIngestedAt: "2026-04-29T10:00:00.000Z",
-    scorePeriodStart: "2026-04-29T07:00:00.000Z",
-    scorePeriodEnd: "2026-04-30T07:00:00.000Z",
     scoreBasisStatus: "measured",
-    measurementPeriodStart: "2026-04-29T07:00:00.000Z",
-    carriedFromPeriodStart: null,
     isLatestCarryForward: false,
   },
   {
@@ -91,22 +77,12 @@ const mockModels = [
     slug: "claude",
     accent_color: "#f59e0b",
     latestScore: 50,
-    vibe: 50,
     usualScore: 56,
     topComplaint: "general_drop",
-    totalPosts: 281,
-    latestScoreTotalPosts: 38,
     recentPosts7d: 281,
     eligiblePosts: 24,
     lastUpdated: "2026-04-29T10:00:00.000Z",
-    scoreComputedAt: "2026-04-29T11:30:00.000Z",
-    latestPostPostedAt: "2026-04-29T09:00:00.000Z",
-    latestPostIngestedAt: "2026-04-29T10:00:00.000Z",
-    scorePeriodStart: "2026-04-29T07:00:00.000Z",
-    scorePeriodEnd: "2026-04-30T07:00:00.000Z",
     scoreBasisStatus: "measured",
-    measurementPeriodStart: "2026-04-29T07:00:00.000Z",
-    carriedFromPeriodStart: null,
     isLatestCarryForward: false,
   },
 ];

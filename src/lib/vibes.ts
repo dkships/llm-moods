@@ -2,8 +2,8 @@ import { getPublicComplaintLabel } from "@/shared/public-taxonomy";
 import { BAD_VIBES_MAX, MIXED_VIBES_MAX } from "@/lib/vibe-scale";
 
 // Single source of truth for sentiment colors: score numbers, the marker on
-// the 0-100 scale and the research charts. Everything else (labels, trend
-// captions, sparklines) uses the neutral text colors.
+// the 0-100 scale and the research charts. Labels use the neutral text colors;
+// trend lines use the model's own color.
 const SENTIMENT_HSL = {
   good: "hsl(142 72% 50%)",
   mixed: "hsl(38 92% 50%)",

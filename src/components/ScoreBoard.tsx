@@ -30,7 +30,7 @@ const BoardNote = () => (
 
 interface BoardRowProps {
   model: ModelWithVibes;
-  onHover: (slug: string, id: string) => void;
+  onHover: (id: string) => void;
 }
 
 const BoardRow = memo(({ model, onHover }: BoardRowProps) => {
@@ -41,7 +41,7 @@ const BoardRow = memo(({ model, onHover }: BoardRowProps) => {
     <li>
       <Link
         to={`/model/${model.slug}`}
-        onMouseEnter={() => onHover(model.slug, model.id)}
+        onMouseEnter={() => onHover(model.id)}
         className={`${ROW_GRID} group items-center py-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-[5.5rem] lg:py-0`}
       >
         <span className="min-w-0">
@@ -85,7 +85,7 @@ BoardRow.displayName = "BoardRow";
 
 interface ScoreBoardProps {
   models: ModelWithVibes[];
-  onHover: (slug: string, id: string) => void;
+  onHover: (id: string) => void;
 }
 
 /** All tracked models on one scale, happiest first. */

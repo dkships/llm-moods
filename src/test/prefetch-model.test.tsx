@@ -15,7 +15,7 @@ function setup() {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const { result } = renderHook(() => usePrefetchModelDetail(), { wrapper });
-  return { wrapper, hover: () => result.current("claude", "claude-id") };
+  return { wrapper, hover: () => result.current("claude-id") };
 }
 
 describe("model hover prefetch", () => {

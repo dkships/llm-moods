@@ -2,7 +2,6 @@ import type { Config } from "tailwindcss";
 import typography from "@tailwindcss/typography";
 
 export default {
-  darkMode: ["class"],
   content: ["./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
@@ -29,23 +28,15 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
+        primary: "hsl(var(--primary))",
+        secondary: "hsl(var(--secondary))",
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
           // `text-destructive-text` — use for red text at body/meta sizes.
           // Plain `text-destructive` fails AA below large-text size.
           text: "hsl(var(--destructive-text))",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
         },
         accent: {
@@ -55,10 +46,7 @@ export default {
         card: "hsl(var(--card))",
         track: "hsl(var(--track))",
         usual: "hsl(var(--usual))",
-        warning: {
-          DEFAULT: "hsl(var(--warning))",
-          foreground: "hsl(0 0% 98%)",
-        },
+        warning: "hsl(var(--warning))",
         // Semantic muted text. text-foreground = primary; secondary/tertiary
         // are the only two muted levels permitted in new code.
         "text-secondary": "hsl(var(--foreground) / 0.78)",

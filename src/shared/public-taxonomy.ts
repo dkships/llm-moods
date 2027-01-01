@@ -16,22 +16,8 @@ export const PUBLIC_COMPLAINT_CATEGORIES = [
   "other",
 ] as const;
 
-export const PRAISE_CATEGORIES = [
-  "output_quality",
-  "coding_quality",
-  "speed",
-  "reasoning",
-  "creativity",
-  "value",
-  "reliability",
-  "context_handling",
-  "multimodal_quality",
-  "general_improvement",
-] as const;
-
 export type NormalizedSentiment = (typeof VALID_SENTIMENTS)[number];
 export type PublicComplaintCategory = (typeof PUBLIC_COMPLAINT_CATEGORIES)[number];
-export type PraiseCategory = (typeof PRAISE_CATEGORIES)[number];
 
 export const PUBLIC_COMPLAINT_LABELS: Record<PublicComplaintCategory, string> = {
   lazy_responses: "Lazy responses",
@@ -55,7 +41,6 @@ const PUBLIC_COMPLAINT_ALIASES: Record<string, PublicComplaintCategory> = {
 
 const sentimentSet = new Set<string>(VALID_SENTIMENTS);
 const complaintSet = new Set<string>(PUBLIC_COMPLAINT_CATEGORIES);
-const praiseSet = new Set<string>(PRAISE_CATEGORIES);
 
 export function normalizeSentiment(sentiment: string | null | undefined): NormalizedSentiment | null {
   if (!sentiment || !sentimentSet.has(sentiment)) {
@@ -77,14 +62,6 @@ export function normalizePublicComplaintCategory(category: string | null | undef
   }
 
   return normalized as PublicComplaintCategory;
-}
-
-export function normalizePraiseCategory(category: string | null | undefined): PraiseCategory | null {
-  if (!category || !praiseSet.has(category)) {
-    return null;
-  }
-
-  return category as PraiseCategory;
 }
 
 export function getPublicComplaintLabel(category: string | null | undefined): string {

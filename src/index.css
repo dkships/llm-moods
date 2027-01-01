@@ -41,12 +41,9 @@
     --card: 220 20% 9%;
 
     --primary: 142 70% 52%;
-    --primary-foreground: 222 24% 6%;
 
     --secondary: 220 15% 15%;
-    --secondary-foreground: 160 5% 80%;
 
-    --muted: 220 15% 13%;
     --muted-foreground: 220 10% 62%;
 
     /* --accent is the neutral outline/ghost button hover tint (not a brand
@@ -55,7 +52,6 @@
     --accent-foreground: 160 6% 90%;
 
     --destructive: 0 70% 55%;
-    --destructive-foreground: 0 0% 98%;
     /* Lightened red for SMALL text only. --destructive itself measures 4.16:1
        on --card, which fails WCAG AA (4.5:1) for normal-size text; it stays
        reserved for large score numerals and tint fills, which only need 3:1.
@@ -113,8 +109,7 @@
      label. This set is the entire type universe — every piece of text on the
      site picks exactly one rung. Anything outside it (text-3xl/2xl/xl/lg/base,
      text-[10px]/[11px]/[13px], font-mono text-xs as metadata, "text-xs uppercase
-     tracking-wide") is type drift and gets replaced mechanically during review.
-     See "ONE RHYTHM" in the UX & UI polish doc. */
+     tracking-wide") is type drift and gets replaced mechanically during review. */
   .text-hero {
     @apply font-display font-bold;
     font-size: clamp(2.5rem, 7.2vw, 5.25rem);
@@ -217,7 +212,7 @@
   }
 
   .skip-link {
-    @apply absolute left-4 z-[60] rounded-md bg-background px-3 py-2 text-sm text-foreground shadow-lg ring-2 ring-ring ring-offset-2 ring-offset-background;
+    @apply absolute left-4 z-[60] rounded-md bg-background px-3 py-2 text-label text-foreground shadow-lg ring-2 ring-ring ring-offset-2 ring-offset-background;
     top: -100vh;
     transition: top 0.2s ease;
   }
@@ -233,16 +228,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:focus-within {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

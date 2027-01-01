@@ -69,36 +69,17 @@ export interface ModelWithVibes {
   slug: string;
   accent_color: string | null;
   latestScore: number;
-  vibe: number;
   /** Average of the previous 28 days' scores, or null without enough of them. */
   usualScore: number | null;
   topComplaint: string | null;
-  totalPosts: number;
-  latestScoreTotalPosts: number;
   recentPosts7d: number;
-  /** Eligible posts (confidence ≥ 0.65) backing the latest score. Drives the
-   *  confidence tier chip on dashboard cards and headers. */
+  /** Posts behind the latest score: relevant, at 0.65 confidence or higher. */
   eligiblePosts: number;
-  queuedPosts: number;
-  /** Posts that exhausted classification retries; surfaced as "abandoned" in the UI.
-   * Distinct from queuedPosts so the dashboard can differentiate work-in-progress
-   * (drain will still attempt) from dead posts (only recoverable via reset_failed). */
+  /** Posts that ran out of classification retries. */
   failedPosts: number;
-  unclassifiedPosts: number;
-  classificationCoverage: number;
-  scoreConfidence: "high" | "medium" | "low";
   lastUpdated: string | null;
-  scoreComputedAt: string | null;
-  latestPostPostedAt: string | null;
-  latestPostIngestedAt: string | null;
-  scorePeriodStart: string | null;
-  scorePeriodEnd: string | null;
   scoreBasisStatus: string;
-  measurementPeriodStart: string | null;
-  latestMeasurementPeriodStart: string | null;
-  carriedFromPeriodStart: string | null;
   isStale: boolean;
-  pendingClassifications: number;
   /** Latest daily row had zero scraped posts — score is carried forward from
    * the previous day. UI should soften the trend chip and mark the chart point. */
   isLatestCarryForward: boolean;
@@ -147,9 +128,6 @@ export function useModelsWithLatestVibes() {
           .map((r) => r.score);
 
         const topComplaint = normalizePublicComplaintCategory(m.top_complaint);
-        const scoreConfidence = m.score_confidence === "high" || m.score_confidence === "medium" || m.score_confidence === "low"
-          ? m.score_confidence
-          : "low";
 
         return {
           id: m.model_id,
@@ -157,30 +135,14 @@ export function useModelsWithLatestVibes() {
           slug: m.model_slug,
           accent_color: m.accent_color,
           latestScore: m.latest_score ?? 50,
-          vibe: m.latest_score ?? 50,
           usualScore: averageScore(earlierScores),
           topComplaint,
-          totalPosts: m.recent_posts_7d ?? m.total_posts ?? 0,
-          latestScoreTotalPosts: m.latest_score_total_posts ?? 0,
           recentPosts7d: m.recent_posts_7d ?? m.total_posts ?? 0,
           eligiblePosts: m.latest_score_eligible_posts ?? m.eligible_posts ?? 0,
-          queuedPosts: m.pending_classifications ?? m.queued_posts ?? 0,
           failedPosts: m.failed_classifications ?? m.failed_posts ?? 0,
-          unclassifiedPosts: m.unclassified_posts ?? 0,
-          classificationCoverage: Number(m.classification_coverage ?? 1),
-          scoreConfidence,
           lastUpdated: m.latest_post_ingested_at ?? m.latest_post_posted_at ?? null,
-          scoreComputedAt: m.score_computed_at ?? m.last_updated ?? null,
-          latestPostPostedAt: m.latest_post_posted_at ?? null,
-          latestPostIngestedAt: m.latest_post_ingested_at ?? null,
-          scorePeriodStart: m.score_period_start ?? null,
-          scorePeriodEnd: m.score_period_end ?? null,
           scoreBasisStatus: m.score_basis_status ?? (isLatestCarryForward ? "carried_forward" : "measured"),
-          measurementPeriodStart: m.measurement_period_start ?? null,
-          latestMeasurementPeriodStart: m.latest_measurement_period_start ?? m.measurement_period_start ?? null,
-          carriedFromPeriodStart: m.carried_from_period_start ?? null,
           isStale: Boolean(m.is_stale),
-          pendingClassifications: m.pending_classifications ?? m.queued_posts ?? 0,
           isLatestCarryForward: (m.score_basis_status ?? null) === "carried_forward" || isLatestCarryForward,
         };
       });
@@ -391,7 +353,7 @@ export function usePrefetchModelDetail() {
     };
   }, []);
 
-  return useCallback((slug: string, modelId: string) => {
+  return useCallback((modelId: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
     timeoutRef.current = setTimeout(() => {
