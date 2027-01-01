@@ -55,7 +55,9 @@ const SOURCE = "scrape-twitter";
 // 2026-12-21.1 = a dropped status poll no longer loses the run it was polling;
 // title dedup reads all 48 hours.
 // 2026-12-31.1 = Apify requests time out and polling stops at a fixed time.
-const CODE_VERSION = "2026-12-31.1";
+// 2027-01-01.1 = tweets are stored as full posts, so they count in full; rows
+// from before keep "title_only" and its 0.6 weight.
+const CODE_VERSION = "2027-01-01.1";
 const ACTOR_TIMEOUT_SECS = 180;
 const POLL_INTERVAL_MS = 10_000;
 // Outlasts the actor's own limit, so a run that hits it is still read.
@@ -398,7 +400,7 @@ async function runApifyPath(
         source_url: candidate.sourceUrl,
         title: candidate.title.slice(0, 120),
         content: candidate.text.slice(0, 2000),
-        content_type: "title_only",
+        content_type: "full_content",
         score: candidate.engagementScore,
         posted_at: candidate.createdAt,
         author_handle: candidate.authorHandle,

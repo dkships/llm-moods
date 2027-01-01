@@ -425,6 +425,42 @@ describe("scrapers when an upstream stops answering", () => {
     expect(await finishesInBudget(() => handleScrapeHackerNews(serviceRequest()))).toBe(true);
   });
 
+  // A "title_only" post counts for 0.6, which is meant for a headline with no
+  // body. A tweet's text is the whole post.
+  it("scrape-twitter stores a tweet as a full post", async () => {
+    setClient((q) => {
+      if (q.table === "models") {
+        return { data: [{ id: "claude-id", slug: "claude" }] };
+      }
+      if (q.table === "model_keywords") {
+        return { data: [{ keyword: "claude", tier: "high", context_words: null, model_id: "claude-id" }] };
+      }
+      return q.action === "insert" ? { data: { id: "run-row" } } : { data: [] };
+    });
+    const tweet = {
+      id: "1",
+      url: "https://x.com/someone/status/1",
+      text: "Claude rewrote my whole test suite this morning and every single test still passes",
+      createdAt: new Date().toISOString(),
+      author: { userName: "someone" },
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown, init?: RequestInit) => {
+      if (String(url).includes("/datasets/")) {
+        return json([tweet]);
+      }
+      const status = init?.method === "POST" ? "READY" : "SUCCEEDED";
+      return json({ data: { id: "apify-run", defaultDatasetId: "ds", status } });
+    }));
+    const { handleScrapeTwitter } = await import("../../supabase/functions/scrape-twitter/index");
+    expect(await finishesInBudget(() => handleScrapeTwitter(serviceRequest()))).toBe(true);
+
+    const stored = client.queries
+      .filter((q) => q.table === "scraped_posts" && q.action !== "select")
+      .flatMap((q) => q.values as Record<string, unknown>[] | Record<string, unknown>);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ content: tweet.text, content_type: "full_content" });
+  });
+
   // CLAUDE.md: comment ingestion stays off, even if the config read comes back empty.
   it("scrape-reddit-apify leaves comments off without a config row", async () => {
     const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => hang(init));

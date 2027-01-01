@@ -284,6 +284,7 @@ n = eligible posts from that source today`}</code>
 engagement = clamp(ln(upvotes + 1), 1.0, ln(1001))
 content_multiplier = 0.6 if title-only else 1.0`}</code>
     </pre>
+    <p>A title-only post is a headline with no text under it.</p>
     <p>
       I added the engagement clamp in July 2026 after an accuracy audit. The raw <code>ln(score + 1)</code> made
       a 1-upvote post weigh <em>less</em> than a 0-upvote post, and an uncapped value let one viral tweet supply
@@ -411,6 +412,11 @@ score = round((effective_positive / total_weight) × 100)`}</code>
       mostly on App Store reviews, r/grok and X.
     </p>
     <p>
+      App Store reviews are much more positive than the other sources, so they hold scores up. Over the 28 days to
+      December 31, 2026, leaving them out would have made the average daily score about 20 points lower for Grok,
+      13 for Gemini, 7.5 for ChatGPT and 4 for Claude.
+    </p>
+    <p>
       Samples are small for Grok and often for Gemini. At noon Pacific, Grok's current day often holds 1 to 3
       eligible posts, which is why the headline skips thin current days and why the smoothing leans on the
       previous day.
@@ -476,6 +482,13 @@ score = round((effective_positive / total_weight) × 100)`}</code>
         January 1, 2027: a topic for each positive or negative post; r/OpenAI dropped; posts that say “Neon” or
         “Antigravity” without “Gemini” now count for Gemini, which I estimate will lift its usual score by about
         1.4 points.
+      </li>
+      <li>
+        Also January 1: new posts from X count in full. They had been stored as title-only, at 0.6, although
+        their text is the whole post. Posts collected earlier keep the old weight, so this phases in over 28 days.
+        I estimate it will lift the usual score by about 2.5 points for Grok, 1.6 for Gemini and less than 1 for
+        Claude, and barely move ChatGPT. Until early February, about a point of Grok's or Gemini's weekly change
+        can come from this.
       </li>
     </ul>
     <p>

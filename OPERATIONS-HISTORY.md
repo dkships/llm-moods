@@ -41,7 +41,25 @@ A blind audit of 320 labels held up at 94% after a full read (95% interval 92 to
 - Four Gemini keywords added for the current model names, estimated to move Gemini's usual score by about +1.4. Grok keywords wait for a re-measure around January 10, so they don't blur the Grok 5 launch.
 - Relevance fell on four of five sources when GPT-6.1 Sol replaced 6.2, because 6.2 kept 14 to 16 wrong posts per 300 and 6.1 keeps 4 to 7. Judge a source only on posts since 2026-12-21.
 - Apify store survey: no actor is proven better than the two in use. None was run.
-- Not changed: every tweet counts at 0.6 weight because `scrape-twitter` marks it `title_only`, a factor meant for headlines without a body. Full weight would move the usual score by +0.3 ChatGPT, +0.5 Claude, +1.6 Gemini and +2.6 Grok.
+- Tweets counted at 0.6 weight because `scrape-twitter` marked them `title_only`, a factor meant for headlines without a body. Fixed the same day; see the next section.
+
+### Tweets count in full
+
+A tweet's stored text is the whole post: 315 characters on average, against 190 on Bluesky, which always counted in full. Real title-only posts average 61 (HN) and 86 (Reddit). The label audit found X as accurate as Bluesky (91% each). The daily scores from October 26 to December 31 were rebuilt with the real cap code at both weights:
+
+| | Mean change | Largest day | Average daily move | X share of the weight |
+|---|---|---|---|---|
+| ChatGPT | -0.3 | 2 | 2.62 to 2.55 | 13% to 19% |
+| Claude | +0.8 | 2 | 3.42 to 3.52 | 11% to 17% |
+| Gemini | +1.7 | 3 | 2.47 to 2.27 | 13% to 20% |
+| Grok | +2.6 | 5 | 2.61 to 3.05 | 29% to 37% |
+
+- Only new rows get the full weight, so the change phases in over 28 days. Recomputing history was rejected because three articles pin charts after 2026-09-28 and quote scores. Changing the rule for every row at once was rejected because it makes a step in one week: up to +3.3 for Grok in the weekly comparison, against a label that turns on at 4.
+- Cost of the ramp: in simulated starts it added 1.3 points on average (2.4 at worst) to Grok's weekly comparison in days 21 to 27, 0.8 (1.8) to Gemini's, and changed Grok's label on 17 to 18% of days between 21 and 34, always from "lower" to "steady". It ends around February 5. The simulated starts overlap, so these are rough.
+
+### App Store reviews stay
+
+The source was reviewed and kept: about 12 requests a day, no replacement was found, and dropping it would break comparison with every earlier score. Without it the average daily score over the 28 days to December 31 is 19.6 points lower for Grok, 12.6 for Gemini, 7.5 for ChatGPT and 4.4 for Claude. The rebuilt scores match the published 28-day averages to one decimal for all four models. The method article now gives these figures.
 
 ### Top models
 
